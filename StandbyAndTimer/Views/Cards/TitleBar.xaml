@@ -44,16 +44,23 @@
                         shell:WindowChrome.IsHitTestVisibleInChrome="True">
 
                 <!-- Administrator badge = button: opens System settings
-                     (SystemOverlay), where settings that change Windows go. -->
+                     (SystemOverlay), where settings that change Windows go.
+                     The word has no descenders, so its ink sits low in the
+                     line: one padding pixel moves from the top to the bottom
+                     to centre it in the box, and the bottom margin lifts the
+                     box (18 px, centred in the 28 px row: (28 - 20) / 2 = 4
+                     instead of 5). Its letters then start on the same row as
+                     the ? and the ✕ (they ended one row lower; UiRender checks
+                     both). -->
                 <Button Command="{Binding SystemSettings.OpenCommand}"
                         ToolTip="{DynamicResource Str_TitleBar_AdminTip}"
                         Cursor="Hand"
                         Focusable="False"
                         VerticalAlignment="Center"
-                        Margin="0,0,8,0">
+                        Margin="0,0,8,2">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="badge" Style="{StaticResource SuccessBadgeStyle}">
+                            <Border x:Name="badge" Style="{StaticResource SuccessBadgeStyle}" Padding="7,1,7,2">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="M5,0 L5,3 L9,3 L9,8 L1,8 L1,3 L5,3 M3,3 L3,1.5 A2,2 0 0 1 7,1.5 L7,3"
                                           Stroke="{DynamicResource AccentText}"
