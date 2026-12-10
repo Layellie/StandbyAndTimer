@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -215,6 +216,59 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     private Task RefreshLogsAsync() => LoadLogTailAsync();
+
+    // ── Copy for report ───────────────────────────────────────────────────────
+    // Versions, the app's state and the last log lines on the clipboard, for a
+    // GitHub issue (DiagnosticsReport). The button says "Copied" for a moment.
+
+    private const int DiagnosticsLogLines = 60;
+    internal TimeSpan DiagnosticsCopiedFor { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Set by MainViewModel: the app's state right now.</summary>
+    internal Func<DiagnosticsInfo>? DiagnosticsProvider { get; set; }
+
+    /// <summary>Replaced in tests (no clipboard there).</summary>
+    internal Action<string> SetClipboardText { get; set; } = Clipboard.SetText;
+
+    [ObservableProperty] private bool _diagnosticsCopied;
+    private int _diagnosticsCopyTicket;
+
+    [RelayCommand]
+    private async Task CopyDiagnosticsAsync()
+    {
+        if (DiagnosticsProvider is null) return;
+        string text;
+        try
+        {
+            var state = DiagnosticsProvider();
+            string tail = await _logTailReader.ReadTailAsync(DiagnosticsLogLines).ConfigureAwait(true);
+            text = DiagnosticsReport.Build(state, UpdateService.CurrentVersion(), DiagnosticsReport.WindowsVersion(),
+                RuntimeInformation.FrameworkDescription, DiagnosticsReport.IsElevated(), tail);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("CopyDiagnostics: building the report", ex);
+            UpdateStatus = _localization.GetString("Str_Settings_ReportFailed");
+            return;
+        }
+
+        try
+        {
+            SetClipboardText(text);
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or InvalidOperationException)
+        {
+            // Another program holds the clipboard open; WPF has already retried.
+            Logger.Warn($"CopyDiagnostics: clipboard busy: {ex.Message}");
+            UpdateStatus = _localization.GetString("Str_Settings_ReportFailed");
+            return;
+        }
+
+        int ticket = ++_diagnosticsCopyTicket;
+        DiagnosticsCopied = true;
+        await Task.Delay(DiagnosticsCopiedFor).ConfigureAwait(true);
+        if (ticket == _diagnosticsCopyTicket) DiagnosticsCopied = false;   // a newer copy keeps it
+    }
 
     // IsOpen = "the Settings tab is on screen" (bound to the main TabControl).
     // Auto-refresh whenever the tab is shown so the user always sees current

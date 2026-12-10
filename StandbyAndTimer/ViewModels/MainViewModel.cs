@@ -165,12 +165,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ApplySettings(imported);
         };
         Settings.SnapshotProvider  = BuildCurrentSettings;
+        Settings.DiagnosticsProvider = BuildDiagnostics;
 
         SystemSettings = systemViewModel ?? SystemViewModel.Inert();
 
-        _purgeStore = purgeStats ?? new InMemoryPurgeStatsStore();
-        _purgeStats = _purgeStore.Load();
-        foreach (var r in _purgeStats.Recent) PurgeHistory.Add(RowFor(r));
+        _purgeStore = purgeStats ?? new InMemoryPurgeStatsStore();   // read on first use (LoadedPurgeStats)
         SystemSettings.SettingsChanged += (_, _) =>
         {
             SyncMonitorThresholds();
@@ -387,6 +386,30 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>The state "Copy for report" describes (Settings → Recent logs).</summary>
+    internal DiagnosticsInfo BuildDiagnostics() => new()
+    {
+        TimerOn            = TimerActive,
+        ActualTimerMs      = ActualTimerMs,
+        TimerLock          = TimerLock,
+        GlobalTimerOn      = SystemSettings.GlobalTimerEnabled,
+        GlobalTimerRestart = SystemSettings.RestartPending,
+        AutoPurge          = AutoPurgeEnabled,
+        AutoPurgeIdleOnly  = AutoPurgeIdleOnly,
+        AutoPurgeInGames   = AutoPurgeOnlyInGames,
+        StandbyLimitMb     = StandbyLimitMb,
+        FreeLimitMb        = FreeLimitMb,
+        LightPurge         = LightPurge,
+        DeepPurge          = DeepPurge,
+        TotalRamMb         = TotalRamMb,
+        FreeRamMb          = FreeRamMb,
+        StandbyRamMb       = StandbyRamMb,
+        GameMode           = GameModeEnabled,
+        Games              = Games.ToList(),
+        Language           = Settings.SelectedLanguage.ToString(),
+        Theme              = Settings.SelectedTheme.ToString(),
+    };
+
     internal AppSettings BuildCurrentSettings() => new()
     {
         StandbyLimitMb        = StandbyLimitMb,
@@ -508,6 +531,53 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             Logger.Warn($"Auto maintenance: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    // ── Other programs doing the same job ────────────────────────────────────
+
+    // The running processes among OtherTools.Names; tests set their own.
+    internal Func<IReadOnlySet<string>> RunningOtherToolNames { get; set; } =
+        () => RunningGames.Take(OtherTools.Names).Names;
+
+    private readonly HashSet<string> _otherToolsTold = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Says on the status line, once per session and program, that another
+    /// program does a job the app does too: a second standby cleaner (ISLC)
+    /// purges as well while auto purge is on; a timer tool's own value (e.g.
+    /// 0.507 ms) is overridden while the app's timer can be on. Called when
+    /// the window is on screen (visible start, open from the tray), never on
+    /// a timer. One program at a time: the next show tells the next one.
+    /// </summary>
+    public async Task CheckOtherToolsAsync()
+    {
+        IReadOnlySet<string> running;
+        try
+        {
+            running = await Task.Run(RunningOtherToolNames).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Looking for other tools failed: {ex.GetType().Name}: {ex.Message}");
+            return;
+        }
+
+        foreach (var tool in OtherTools.Known)
+        {
+            if (!running.Contains(tool.ExeName) || _otherToolsTold.Contains(tool.ExeName)) continue;
+            bool overlaps = tool.Kind == OtherToolKind.StandbyCleaner
+                ? AutoPurgeEnabled
+                : TimerActive || TimerLock != TimerLockMode.Unlocked;
+            if (!overlaps) continue;
+
+            _otherToolsTold.Add(tool.ExeName);
+            Logger.Info($"Also running: {tool.DisplayName} ({tool.Kind})");
+            StatusMessage = string.Format(CultureInfo.CurrentCulture,
+                _localization.GetString(tool.Kind == OtherToolKind.StandbyCleaner
+                    ? "Str_Status_OtherStandbyCleaner" : "Str_Status_OtherTimerTool"),
+                tool.DisplayName);
+            return;
         }
     }
 

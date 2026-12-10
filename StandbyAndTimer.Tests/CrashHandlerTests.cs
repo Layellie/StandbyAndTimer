@@ -52,4 +52,27 @@ public class CrashHandlerTests
         Assert.False(handled);
         Assert.Equal(1, timer.Disposals);
     }
+
+    // The crash text goes into a public GitHub issue: it must say which
+    // version crashed and must not carry the account name.
+    [Fact]
+    public void The_crash_text_names_the_versions_and_hides_the_user_folder()
+    {
+        Exception ex;
+        try
+        {
+            throw new System.IO.IOException(@"Access to C:\Users\Jane Doe\AppData\Local\x.json denied",
+                                  new UnauthorizedAccessException(@"D:\users\jane\games\a.exe"));
+        }
+        catch (System.IO.IOException caught) { ex = caught; }
+
+        string text = CrashHandler.FormatCrash(ex, "3.0.10", "Windows 11 Pro 24H2 (build 26100.1), X64");
+
+        Assert.StartsWith("StandbyAndTimer 3.0.10" + Environment.NewLine + "Windows 11 Pro 24H2 (build 26100.1), X64", text);
+        Assert.Contains(@"C:\Users\<user>\AppData\Local\x.json", text);
+        Assert.Contains(@"D:\users\<user>\games\a.exe", text);
+        Assert.DoesNotContain("Jane", text);
+        Assert.DoesNotContain("jane", text);
+        Assert.Contains("Type: System.IO.IOException", text);
+    }
 }

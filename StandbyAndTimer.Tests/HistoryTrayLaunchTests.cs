@@ -94,12 +94,46 @@ public class PurgeHistoryViewModelTests
 
         var second = new Harness(purgeStats: store);   // the app started again
         second.Main.Now = () => new DateTime(2026, 10, 14, 22, 0, 0);
+        second.Main.ShowPurgeHistoryCommand.Execute(null);
 
         Assert.Equal(2, second.Main.PurgeHistory.Count);
         Assert.Equal(512, second.Main.PurgeHistory[0].Result.FreedMb);
         Assert.Equal("512 MB", second.Main.StatsTodayFreed);
         Assert.Equal("1.5 GB", second.Main.StatsWeekFreed.Replace(',', '.'));
         Assert.Equal(0, second.Main.PurgeCount);   // the card counts this session only
+    }
+
+    // Start-up does not read the file (the first JSON read cost ~40 ms there);
+    // the first purge of the session reads it and keeps the earlier rows.
+    [Fact]
+    public void The_history_is_read_on_first_use_not_at_start_up()
+    {
+        var saved = new PurgeStats();
+        saved.Add(R(new DateTime(2026, 10, 13, 20, 0, 0), 1024));
+        var store = new CountingStore(saved);
+
+        var h = new Harness(purgeStats: store);
+        h.Main.Now = () => new DateTime(2026, 10, 14, 22, 0, 0);
+        Assert.Equal(0, store.Loads);
+        Assert.Empty(h.Main.PurgeHistory);
+
+        h.Main.RecordPurge(R(new DateTime(2026, 10, 14, 21, 0, 0), 512));
+
+        Assert.Equal(1, store.Loads);
+        Assert.Equal([512L, 1024L], h.Main.PurgeHistory.Select(r => r.Result.FreedMb));
+        Assert.Equal(2, store.Saved!.AllTime.Count);
+
+        h.Main.ShowPurgeHistoryCommand.Execute(null);
+        Assert.Equal(1, store.Loads);
+        Assert.Equal(2, h.Main.PurgeHistory.Count);
+    }
+
+    private sealed class CountingStore(PurgeStats saved) : IPurgeStatsStore
+    {
+        public int Loads { get; private set; }
+        public PurgeStats? Saved { get; private set; }
+        public PurgeStats Load() { Loads++; return saved; }
+        public void Save(PurgeStats stats) => Saved = stats;
     }
 
     [Fact]

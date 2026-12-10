@@ -755,9 +755,12 @@ public static class Program
             w.Show();
             Pump();
             var root = (FrameworkElement)w.Content;
-            // The main tabs; the usage guide (AboutOverlay) has its own TabControl.
-            var aboutTabs = Walk(Walk(root).OfType<StandbyAndTimer.Views.Overlays.AboutOverlay>().Single()).OfType<TabControl>();
-            var tabs = Walk(root).OfType<TabControl>().Except(aboutTabs).Single();
+            // The main tabs. Dialogs are built only while open, so at this point
+            // the usage guide (AboutOverlay, which has its own TabControl) is not.
+            if (Walk(root).OfType<StandbyAndTimer.Views.Overlays.AboutOverlay>().Any()) { failures++; Log($"  FAIL [{tag}] the guide is built while closed"); }
+            var tabs = Walk(root).OfType<TabControl>().Single();
+            // The guide's tab control, built for as long as the guide is open.
+            TabControl GuideTabs() => Walk(Walk(root).OfType<StandbyAndTimer.Views.Overlays.AboutOverlay>().Single()).OfType<TabControl>().Single();
 
             // --focus: which element of a dialog draws WPF's focus rectangle (the thin
             // grey frame around a scroll area) once the keyboard has put focus on it?
@@ -816,10 +819,9 @@ public static class Program
                     return bad;
                 }
 
-                var aboutTab = aboutTabs.Single();
-                failures += FocusFrames("about general", () => { vm.IsAboutVisible = true; aboutTab.SelectedIndex = 0; }, () => vm.IsAboutVisible = false,
+                failures += FocusFrames("about general", () => { vm.IsAboutVisible = true; Pump(); GuideTabs().SelectedIndex = 0; }, () => vm.IsAboutVisible = false,
                     () => Walk(root).OfType<StandbyAndTimer.Views.Overlays.AboutOverlay>().Single());
-                failures += FocusFrames("about maintenance", () => { vm.IsAboutVisible = true; aboutTab.SelectedIndex = 1; }, () => { vm.IsAboutVisible = false; aboutTab.SelectedIndex = 0; },
+                failures += FocusFrames("about maintenance", () => { vm.IsAboutVisible = true; Pump(); GuideTabs().SelectedIndex = 1; }, () => vm.IsAboutVisible = false,
                     () => Walk(root).OfType<StandbyAndTimer.Views.Overlays.AboutOverlay>().Single());
                 failures += FocusFrames("purge history", () => vm.IsPurgeHistoryVisible = true, () => vm.IsPurgeHistoryVisible = false,
                     () => Walk(root).OfType<StandbyAndTimer.Views.Overlays.PurgeHistoryOverlay>().Single());
@@ -851,13 +853,17 @@ public static class Program
 
             // A clicked tab strip or guide gets keyboard focus; WPF's default focus
             // rectangle then drew a thin grey frame around the whole content area.
-            // Every tab control (main tabs, both guide tabs) must opt out of it.
-            foreach (var tc in Walk(root).OfType<TabControl>())
+            // Every tab control (main tabs, the guide's tabs) must opt out of it.
+            vm.IsAboutVisible = true; Pump();
+            foreach (var (tc, which) in new[] { (tabs, "main"), (GuideTabs(), "guide") })
             {
                 bool noFrame = tc.FocusVisualStyle is null;
                 if (!noFrame) failures++;
-                Log($"  {(noFrame ? "OK  " : "FAIL")} [{tag}] tab control draws no focus frame ({(aboutTabs.Contains(tc) ? "guide" : "main")})");
+                Log($"  {(noFrame ? "OK  " : "FAIL")} [{tag}] tab control draws no focus frame ({which})");
             }
+            vm.IsAboutVisible = false; Pump();
+            // Closed again, the guide is dropped.
+            if (Walk(root).OfType<StandbyAndTimer.Views.Overlays.AboutOverlay>().Any()) { failures++; Log($"  FAIL [{tag}] the guide stays built after closing"); }
 
             // Real on-screen capture (hardware render path, through DWM): the
             // offscreen RenderTargetBitmap path is software-only and cannot

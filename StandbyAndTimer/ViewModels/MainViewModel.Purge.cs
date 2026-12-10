@@ -64,7 +64,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     internal const int PurgeHistoryMax = PurgeStats.RecentMax;
 
     private readonly IPurgeStatsStore _purgeStore;
-    private PurgeStats _purgeStats;
+    private PurgeStats? _purgeStats;   // null until first needed
+
+    // The history is shown only in its dialog, so the file is read the first
+    // time something needs it (the dialog, a purge), not while the window is
+    // built: that first JSON read cost about 40 ms of start-up (measured:
+    // serializer set-up and JIT, 360+ methods). Its rows are added here.
+    private PurgeStats LoadedPurgeStats
+    {
+        get
+        {
+            if (_purgeStats is null)
+            {
+                _purgeStats = _purgeStore.Load();
+                foreach (var r in _purgeStats.Recent) PurgeHistory.Add(RowFor(r));
+            }
+            return _purgeStats;
+        }
+    }
     // Today's date for the totals; tests set a fixed one.
     internal Func<DateTime> Now { get; set; } = () => DateTime.Now;
 
@@ -74,6 +91,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand] private void ShowPurgeHistory()
     {
+        _ = LoadedPurgeStats;   // the rows, before the dialog is built
         RefreshPurgeStats();
         IsPurgeHistoryVisible = true;
     }
@@ -100,8 +118,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     internal void RecordPurge(PurgeResult result)
     {
         PurgeCount++;
-        _purgeStats.Add(result);
-        _purgeStore.Save(_purgeStats);   // a few KB, once per purge
+        var stats = LoadedPurgeStats;    // first purge of the session: reads the file, adds its rows
+        stats.Add(result);
+        _purgeStore.Save(stats);         // a few KB, once per purge
         PurgeHistory.Insert(0, RowFor(result));
         while (PurgeHistory.Count > PurgeHistoryMax) PurgeHistory.RemoveAt(PurgeHistory.Count - 1);
         RefreshPurgeStats();
@@ -124,9 +143,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 : r.At.ToString("d MMM HH:mm", DateCulture),
             DescribePurge(r), FormatSize(r.FreedMb));
 
-    // The rows carry text: rebuild them (new language, loaded, reset).
+    // The rows carry text: rebuild them (new language, reset). Not read yet:
+    // nothing to relabel, the rows get the language of the time they are read.
     private void RelabelPurgeHistory()
     {
+        if (_purgeStats is null) return;
         PurgeHistory.Clear();
         foreach (var r in _purgeStats.Recent) PurgeHistory.Add(RowFor(r));
         RefreshPurgeStats();
@@ -134,18 +155,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Totals shown above the history list ─────────────────────────────────
 
-    public string StatsTodayFreed => FormatSize(_purgeStats.LastDays(1, Now()).FreedMb);
-    public string StatsTodayCount => CountText(_purgeStats.LastDays(1, Now()).Count);
-    public string StatsWeekFreed  => FormatSize(_purgeStats.LastDays(7, Now()).FreedMb);
-    public string StatsWeekCount  => CountText(_purgeStats.LastDays(7, Now()).Count);
-    public string StatsAllFreed   => FormatSize(_purgeStats.AllTime.FreedMb);
-    public string StatsAllCount   => CountText(_purgeStats.AllTime.Count);
+    public string StatsTodayFreed => FormatSize(LoadedPurgeStats.LastDays(1, Now()).FreedMb);
+    public string StatsTodayCount => CountText(LoadedPurgeStats.LastDays(1, Now()).Count);
+    public string StatsWeekFreed  => FormatSize(LoadedPurgeStats.LastDays(7, Now()).FreedMb);
+    public string StatsWeekCount  => CountText(LoadedPurgeStats.LastDays(7, Now()).Count);
+    public string StatsAllFreed   => FormatSize(LoadedPurgeStats.AllTime.FreedMb);
+    public string StatsAllCount   => CountText(LoadedPurgeStats.AllTime.Count);
 
     /// <summary>"Normal 31.2 GB (40) · Light 12 MB (3) · Deep 9.4 GB (6)".</summary>
     public string StatsByKind => string.Format(CultureInfo.CurrentCulture, _localization.GetString("Str_History_ByKind"),
         KindText(PurgeKind.Normal), KindText(PurgeKind.Light), KindText(PurgeKind.Deep));
 
-    public string StatsSince => _purgeStats.Since is { } since
+    public string StatsSince => LoadedPurgeStats.Since is { } since
         ? string.Format(CultureInfo.CurrentCulture, _localization.GetString("Str_History_Since"), since.ToString("d MMMM yyyy", DateCulture))
         : string.Empty;
 
@@ -154,7 +175,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private string KindText(PurgeKind kind)
     {
-        var t = _purgeStats.Of(kind);
+        var t = LoadedPurgeStats.Of(kind);
         return $"{FormatSize(t.FreedMb)} ({t.Count})";
     }
 
@@ -167,7 +188,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             DateTime today = Now().Date;
             var days = Enumerable.Range(0, 7).Select(i => today.AddDays(i - 6))
-                                 .Select(d => (Day: d, Total: _purgeStats.LastDays(1, d))).ToList();
+                                 .Select(d => (Day: d, Total: LoadedPurgeStats.LastDays(1, d))).ToList();
             long max = days.Max(d => d.Total.FreedMb);
             return days.Select(d => new DayBar(
                 d.Day.ToString("ddd", DateCulture),

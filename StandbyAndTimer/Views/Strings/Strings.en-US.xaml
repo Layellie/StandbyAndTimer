@@ -168,6 +168,8 @@
     <sys:String x:Key="Str_Status_GameLaunchFailed">Could not start {0}; details in the log</sys:String>
     <sys:String x:Key="Str_Status_GameMissing">{0} not found (the file was moved or deleted)</sys:String>
     <sys:String x:Key="Str_Status_BoostRefused">{0}: the priority could not be changed (the game does not allow it)</sys:String>
+    <sys:String x:Key="Str_Status_OtherStandbyCleaner">{0} is running too and also clears the standby list: keep only one of them on</sys:String>
+    <sys:String x:Key="Str_Status_OtherTimerTool">{0} is running too and also sets the timer: keep only one of them on</sys:String>
     <sys:String x:Key="Str_PurgeKind_Normal">Normal</sys:String>
     <sys:String x:Key="Str_PurgeKind_Light">Light</sys:String>
     <sys:String x:Key="Str_PurgeKind_Deep">Deep</sys:String>
@@ -295,11 +297,16 @@
     <sys:String x:Key="Str_Crash_OpenIssue">Open GitHub issue</sys:String>
     <sys:String x:Key="Str_Crash_Close">Close</sys:String>
     <sys:String x:Key="Str_Crash_Copied">Details copied to clipboard</sys:String>
+    <sys:String x:Key="Str_Crash_PasteHint">Details copied: paste them into the issue's log field</sys:String>
 
     <!-- Logs viewer -->
     <sys:String x:Key="Str_Settings_LogsSection">RECENT LOGS</sys:String>
     <sys:String x:Key="Str_Settings_LogsRefresh">Refresh</sys:String>
     <sys:String x:Key="Str_Settings_LogsEmpty">No log entries yet.</sys:String>
+    <sys:String x:Key="Str_Settings_ReportCopy">Copy for report</sys:String>
+    <sys:String x:Key="Str_Settings_ReportCopied">Copied</sys:String>
+    <sys:String x:Key="Str_Settings_ReportTip">Copies the app and Windows version, the app's current state and the last log lines, to paste into a bug report on GitHub. Games are named by their exe only and your user name is removed from paths.</sys:String>
+    <sys:String x:Key="Str_Settings_ReportFailed">Could not copy the report; try again.</sys:String>
 
     <!-- Game auto-detect -->
     <sys:String x:Key="Str_Detect_NotifyTitle">Game added to Game Mode</sys:String>

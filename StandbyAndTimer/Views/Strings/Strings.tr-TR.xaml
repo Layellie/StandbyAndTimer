@@ -168,6 +168,8 @@
     <sys:String x:Key="Str_Status_GameLaunchFailed">{0} başlatılamadı; ayrıntı log'da</sys:String>
     <sys:String x:Key="Str_Status_GameMissing">{0} bulunamadı (dosya taşınmış ya da silinmiş)</sys:String>
     <sys:String x:Key="Str_Status_BoostRefused">{0}: öncelik değiştirilemedi (oyun izin vermiyor)</sys:String>
+    <sys:String x:Key="Str_Status_OtherStandbyCleaner">Ayrıca {0} çalışıyor, o da standby listesini temizliyor: ikisinden yalnızca birini açık tut</sys:String>
+    <sys:String x:Key="Str_Status_OtherTimerTool">Ayrıca {0} çalışıyor, o da timer'ı ayarlıyor: ikisinden yalnızca birini açık tut</sys:String>
     <sys:String x:Key="Str_PurgeKind_Normal">Normal</sys:String>
     <sys:String x:Key="Str_PurgeKind_Light">Hafif</sys:String>
     <sys:String x:Key="Str_PurgeKind_Deep">Derin</sys:String>
@@ -295,11 +297,16 @@
     <sys:String x:Key="Str_Crash_OpenIssue">GitHub issue aç</sys:String>
     <sys:String x:Key="Str_Crash_Close">Kapat</sys:String>
     <sys:String x:Key="Str_Crash_Copied">Detaylar panoya kopyalandı</sys:String>
+    <sys:String x:Key="Str_Crash_PasteHint">Detaylar kopyalandı: issue'daki log alanına yapıştır</sys:String>
 
     <!-- Log görüntüleyici -->
     <sys:String x:Key="Str_Settings_LogsSection">SON LOGLAR</sys:String>
     <sys:String x:Key="Str_Settings_LogsRefresh">Yenile</sys:String>
     <sys:String x:Key="Str_Settings_LogsEmpty">Henüz log girdisi yok.</sys:String>
+    <sys:String x:Key="Str_Settings_ReportCopy">Rapor için kopyala</sys:String>
+    <sys:String x:Key="Str_Settings_ReportCopied">Kopyalandı</sys:String>
+    <sys:String x:Key="Str_Settings_ReportTip">Uygulamanın ve Windows'un sürümünü, uygulamanın şu anki durumunu ve son log satırlarını kopyalar; GitHub'da bir hata bildirimine yapıştırmak için. Oyunlar yalnızca exe adlarıyla yazılır, yollardaki kullanıcı adın çıkarılır.</sys:String>
+    <sys:String x:Key="Str_Settings_ReportFailed">Rapor kopyalanamadı; tekrar dene.</sys:String>
 
     <!-- Oyun otomatik tespit -->
     <sys:String x:Key="Str_Detect_NotifyTitle">Game Mode'a oyun eklendi</sys:String>

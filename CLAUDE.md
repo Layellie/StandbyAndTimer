@@ -63,6 +63,8 @@ Services/                   ← implementations; the only layer that touches Win
   StandbyPurgeService       ← NtSetSystemInformation(80), full or light (low-priority) purge
   ProcessOptimizationService← High or Above normal priority / all cores / EcoQoS opt-out for running boost games
   GameDetectionService      ← 3 s poll: fullscreen foreground exe → auto-added game
+  OtherTools                ← programs doing the app's jobs (ISLC, timer tools); named once per
+                              session on the status line when the window is shown, never polled
   SettingsService           ← HKCU\SOFTWARE\StandbyAndTimer R/W; never saves after a failed load
   GlobalTimerSetting        ← HKLM ...\kernel\GlobalTimerResolutionRequests (Windows 11, read at boot)
   UpdateService             ← GitHub releases/latest, SHA-256 verified download to {app}\updates
@@ -81,7 +83,8 @@ ViewModels/
                               .Timer.cs (TIMER button, lock, idle / battery pauses),
                               .Games.cs (running games, per-game rules, add / remove / launch),
                               .Purge.cs (clearable, purge button, purge history)
-  SettingsViewModel         ← Settings tab (also export / import, updates, hotkey rebinding)
+  SettingsViewModel         ← Settings tab (also export / import, updates, hotkey rebinding,
+                              "Copy for report": DiagnosticsReport, user folder removed from paths)
   SystemViewModel           ← System settings panel behind the Administrator badge (settings that
                               change Windows) + the one-time GlobalTimer question
   MaintenanceViewModel      ← Maintenance tab: scans only while the tab is shown, clean selected,
@@ -107,8 +110,10 @@ App.xaml.cs                 ← single instance, DI, tray, hotkeys, notification
 - The process list comes from the short query of Windows 11 24H2+ (`SystemBasicProcessInformation`, names and PIDs only), checked against the app's own PID on first use, with the full `SystemProcessInformation` class as the fallback on older Windows.
 - The app's own process stays at Normal priority; only the timer watchdog thread is raised (MMCSS). `TieredPGO` and concurrent GC are off in the csproj (measured in the tray; the comment there has the numbers).
 - The app is elevated, so: a game's path is read with `PROCESS_QUERY_LIMITED_INFORMATION` (never `Process.MainModule`); a process that refuses the boost is tried once; `SafeFolderCleaner` holds each folder open while walking it and refuses a root below a link inside the profile / ProgramData; nothing from the network is handed to `ShellExecute` (pages open through `explorer.exe`, by full path).
-- The app is published as a **folder** (exe + DLLs, `PublishProfile=win-x64`), not as a single-file bundle (it was one up to 3.0.8). A bundle is processed by the host before any code runs (measured: visible start-up 1266 ms as a bundle, 624 ms as a folder) and it unpacks its native DLLs to `%TEMP%\.net`, a user-writable folder this elevated app then loaded them from. Inno Setup packs the folder into one setup exe; `[InstallDelete]` removes the previous version's DLLs.
+- The app is published as a **folder** (exe + DLLs, `PublishProfile=win-x64`), not as a single-file bundle (it was one up to 3.0.8). A bundle is processed by the host before any code runs (measured: visible start-up 1266 ms as a bundle, 624 ms as a folder) and it unpacks its native DLLs to `%TEMP%\.net`, a user-writable folder this elevated app then loaded them from. Inno Setup packs the folder into one setup exe; `[InstallDelete]` removes the previous version's DLLs. Only the en and tr .NET resource folders are published (`SatelliteResourceLanguages`): 271 files instead of 475.
 - Rendering: a hidden start (`-hidden`, Windows start-up) runs in software so Direct3D is never set up while the app only sits in the tray. Every show from the tray draws its first frame in software and takes the GPU once the window is on screen (`MainWindow.UseGpu`, called by `ShowCloaked`); setting the GPU up before the show kept the window back (measured, open from tray: 277 ms -> 175 ms). A visible start keeps the GPU from the beginning (software first gave nothing there). Hidden again, the window gives the GPU back (`HideOffscreen`).
+- Only the status page is built with the window. The Maintenance and Settings tabs are built while selected (`ContentTemplate`), and every dialog is built when opened and dropped when closed (a `ContentControl` whose `DataTrigger` sets `Content` + template only while the flag is true). A new dialog follows the same pattern; UiRender fails if the guide is built while closed. The purge history file is read the same way, on first use (its dialog or a purge): read in the constructor, its first JSON read cost ~40 ms of start-up.
+- Hiding to the tray ends with one compacting, aggressive GC and the working-set trim (`MainWindow.TrimWorkingSet`, 7-16 ms once per hide): the heap's committed memory goes 16.5 -> 5 MB and tray private memory after a show about 71 -> 59 MB (measured; the comment there has the numbers).
 - Settings-page layout is fixed (760x520, no ScrollViewer): run UiRender after any XAML change; it fails on anything clipped or outside its card.
 
 ## NuGet Packages

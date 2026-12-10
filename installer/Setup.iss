@@ -67,10 +67,25 @@ Name: "autostart";    Description: "Launch on Windows startup (recommended)"; Gr
 ; must not stay behind. {app}\updates holds the running installer and is
 ; left alone.
 Type: files; Name: "{app}\*.dll"
+; .NET resource folders of languages the app does not speak, shipped by
+; 3.0.9 only (since 3.0.10 the publish keeps en and tr). Each holds nothing
+; but those resource DLLs.
+Type: filesandordirs; Name: "{app}\cs"
+Type: filesandordirs; Name: "{app}\de"
+Type: filesandordirs; Name: "{app}\es"
+Type: filesandordirs; Name: "{app}\fr"
+Type: filesandordirs; Name: "{app}\it"
+Type: filesandordirs; Name: "{app}\ja"
+Type: filesandordirs; Name: "{app}\ko"
+Type: filesandordirs; Name: "{app}\pl"
+Type: filesandordirs; Name: "{app}\pt-BR"
+Type: filesandordirs; Name: "{app}\ru"
+Type: filesandordirs; Name: "{app}\zh-Hans"
+Type: filesandordirs; Name: "{app}\zh-Hant"
 
 [Files]
-; Everything the publish step produced: the exe, its DLLs and the language
-; folders of the .NET libraries. build-installer.ps1 empties the publish
+; Everything the publish step produced: the exe, its DLLs and the Turkish
+; resource folder of the .NET libraries. build-installer.ps1 empties the publish
 ; folder first, so nothing stale is packed.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

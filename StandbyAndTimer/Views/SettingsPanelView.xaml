@@ -463,18 +463,40 @@
         <!-- Recent logs: the header sits on the label row like every other
              section (the Refresh button is pulled up 3 px so the row stays
              label height); the viewer card fills row 5. -->
+        <!-- "Copy for report": versions, state and the last log lines on the
+             clipboard for a bug report (SettingsViewModel.CopyDiagnostics);
+             it says "Copied" for two seconds. -->
         <Grid Grid.Row="4" Grid.Column="2">
             <TextBlock Text="{DynamicResource Str_Settings_LogsSection}"
                        Style="{StaticResource PageSectionLabelStyle}"/>
-            <Button Content="{DynamicResource Str_Settings_LogsRefresh}"
-                    Command="{Binding RefreshLogsCommand}"
-                    Style="{StaticResource GhostButtonStyle}"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Height="20"
-                    Padding="10,0"
-                    FontSize="10"
-                    Margin="0,-3,0,4"/>
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,-3,0,4">
+                <Button Command="{Binding CopyDiagnosticsCommand}"
+                        ToolTip="{DynamicResource Str_Settings_ReportTip}"
+                        Height="20"
+                        Padding="10,0"
+                        FontSize="10"
+                        Margin="0,0,6,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
+                            <Setter Property="Content" Value="{DynamicResource Str_Settings_ReportCopy}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DiagnosticsCopied}" Value="True">
+                                    <Setter Property="Content" Value="{DynamicResource Str_Settings_ReportCopied}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="{DynamicResource Str_Settings_LogsRefresh}"
+                        Command="{Binding RefreshLogsCommand}"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Height="20"
+                        Padding="10,0"
+                        FontSize="10"/>
+            </StackPanel>
         </Grid>
         <cards:LogsViewerCard Grid.Row="5" Grid.Column="2"/>
     </Grid>

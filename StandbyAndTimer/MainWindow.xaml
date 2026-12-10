@@ -108,8 +108,14 @@
                     </TabItem.ContentTemplate>
                 </TabItem>
 
-                <TabItem Header="{DynamicResource Str_Tab_Settings}">
-                    <views:SettingsPanelView DataContext="{Binding Settings}"/>
+                <!-- Built only while selected, like Maintenance (DataContext =
+                     Content = MainViewModel.Settings). -->
+                <TabItem Header="{DynamicResource Str_Tab_Settings}" Content="{Binding Settings}">
+                    <TabItem.ContentTemplate>
+                        <DataTemplate>
+                            <views:SettingsPanelView/>
+                        </DataTemplate>
+                    </TabItem.ContentTemplate>
                 </TabItem>
             </TabControl>
 
@@ -117,10 +123,74 @@
             <cards:StatusBar Grid.Row="2" Margin="14,0,14,8"/>
 
             <!-- ═══════════════════ MODAL OVERLAYS ═══════════════════ -->
-            <overlays:AboutOverlay  Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18"/>
-            <overlays:WizardOverlay Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19"/>
-            <overlays:SystemOverlay Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18"/>
-            <overlays:PurgeHistoryOverlay Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18"/>
+            <!-- Every dialog is built when opened and dropped when closed
+                 (Content + template set only while visible; DataContext stays
+                 MainViewModel). Built at start-up they cost time and memory
+                 for windows most sessions never open. -->
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsAboutVisible}" Value="True">
+                                <Setter Property="Content" Value="{Binding}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:AboutOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsWizardVisible}" Value="True">
+                                <Setter Property="Content" Value="{Binding}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:WizardOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SystemSettings.IsOpen}" Value="True">
+                                <Setter Property="Content" Value="{Binding}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:SystemOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsPurgeHistoryVisible}" Value="True">
+                                <Setter Property="Content" Value="{Binding}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:PurgeHistoryOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
                     <Style TargetType="ContentControl">
@@ -221,7 +291,22 @@
                     </Style>
                 </ContentControl.Style>
             </ContentControl>
-            <overlays:GlobalTimerPromptOverlay Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19"/>
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SystemSettings.IsPromptVisible}" Value="True">
+                                <Setter Property="Content" Value="{Binding}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:GlobalTimerPromptOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
             <overlays:CloseConfirmationOverlay x:Name="CloseDialog"
                                                Grid.Row="0" Grid.RowSpan="3"
                                                Panel.ZIndex="20"

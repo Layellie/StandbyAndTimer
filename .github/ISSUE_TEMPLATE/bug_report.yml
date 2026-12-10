@@ -6,23 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report. Please fill in what you can — incomplete reports take longer to triage.
-  - type: input
-    id: version
-    attributes:
-      label: App version
-      description: Settings panel shows the version at the bottom right (e.g. v2.1.0).
-      placeholder: "v2.1.0"
-    validations:
-      required: true
-  - type: input
-    id: os
-    attributes:
-      label: Windows version
-      description: Run `winver` and copy the version + build.
-      placeholder: "Windows 11 24H2 (build 26100.2314)"
-    validations:
-      required: true
+        Thanks for taking the time to report. The quickest useful report: say what happened, then paste the app's own report (Settings → RECENT LOGS → **Copy for report**) into the last field.
   - type: textarea
     id: what-happened
     attributes:
@@ -37,9 +21,25 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Relevant log lines
-      description: "Settings → Open Log Folder → `log.txt`. Paste the last ~30 lines around the time the bug happened. Remove anything personal."
+      label: Report from the app
+      description: |
+        In the app: Settings → RECENT LOGS → **Copy for report** (Turkish: Ayarlar → SON LOGLAR → **Rapor için kopyala**), then paste it here. It holds the app and Windows version, the app's settings and the last log lines; your user folder is already taken out of every path. After a crash, paste what the crash window copied.
+        Versions before 3.0.10 have no such button: paste the last ~30 lines of `log.txt` (Settings → Open Log Folder) and fill in the two versions below.
       render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Not needed when the report above is pasted. Otherwise the bottom right of the window (e.g. v3.0.9).
+      placeholder: "v3.0.9"
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      description: Not needed when the report above is pasted. Otherwise run `winver` and copy the version + build.
+      placeholder: "Windows 11 24H2 (build 26100.2314)"
   - type: checkboxes
     id: confirm
     attributes:
