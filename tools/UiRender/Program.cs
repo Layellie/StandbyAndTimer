@@ -1099,8 +1099,7 @@ public static class Program
                 bool dimmed = !cb.IsEnabled && texts.All(x => x.Foreground is SolidColorBrush s && s.Color == muted.Color);
                 if (!cb.IsEnabled && !dimmed) { failures++; Log("  FAIL disabled idle checkbox label is not AppFgMuted"); }
             }
-            SaveZoomed(Walk(root).OfType<StandbyAndTimer.Views.Cards.TitleBar>().Single(), Path.Combine(outDir, $"{tag}-titlebar-x4.png"));
-            SaveZoomed(Walk(root).OfType<StandbyAndTimer.Views.Cards.StandbyPurgeCard>().Single(),
+            SaveZoomed(Walk(root).OfType<StandbyAndTimer.Views.Cards.TitleBar>().Single(), Path.Combine(outDir, $"{tag}-titlebar-x4.png"));            SaveZoomed(Walk(root).OfType<StandbyAndTimer.Views.Cards.StandbyPurgeCard>().Single(),
                        Path.Combine(outDir, $"{tag}-purge-x4.png"));
             SaveZoomed(Walk(root).OfType<StandbyAndTimer.Views.Cards.StandbyPurgeCard>().Single(),
                        Path.Combine(outDir, $"{tag}-purge-x1.png"), 1);
@@ -1121,6 +1120,14 @@ public static class Program
                 if (!ok) failures++;
                 Log($"  {(ok ? "OK  " : "FAIL")} [{tag}] title bar on one line (bar centre {barMid:F1}): " +
                     string.Join(", ", centres.Select(c => $"{c.what}={c.y:F1}")));
+
+                // The word in the middle of its box (it sat half a pixel low,
+                // its letters one row below the ? and the ✕).
+                var badgeBox = Walk(bar).OfType<Border>().Single(b => b.Name == "badge");
+                double box = InkCentreY(badgeBox, bar) ?? double.NaN, word = centres[0].y;
+                bool centred = Math.Abs(word - box) < 0.25;
+                if (!centred) failures++;
+                Log($"  {(centred ? "OK  " : "FAIL")} [{tag}] admin badge text centred in its box: text={word:F2}, box={box:F2}");
             }
             {
                 // Left column: the Timer and Standby memory cards are the same height.
