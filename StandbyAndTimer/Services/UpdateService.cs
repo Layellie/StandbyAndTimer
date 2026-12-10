@@ -227,7 +227,7 @@ internal sealed partial class UpdateService : IUpdateService
 
     // InformationalVersion keeps a "-beta1" suffix (the assembly version
     // drops it), so a beta build sees its own final release as newer.
-    private static string CurrentVersion()
+    internal static string CurrentVersion()
     {
         var asm = Assembly.GetExecutingAssembly();
         return asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion

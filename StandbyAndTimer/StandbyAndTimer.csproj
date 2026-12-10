@@ -24,7 +24,7 @@
          this default, dev builds defaulted to AssemblyVersion 1.0.0.0 and
          the in-app update checker reported a phantom "new version" against
          the current release. -->
-    <Version>3.0.9</Version>
+    <Version>3.0.10</Version>
   </PropertyGroup>
 
   <!--
@@ -41,6 +41,17 @@
     TieredCompilation off saved more (66.3 MB) but cost about 25 ms at
     start-up, so it stays on.
   -->
+  <!--
+    The app speaks English and Turkish. Without this the publish folder also
+    carried the .NET resource folders of 12 other languages (cs, de, es, fr,
+    it, ja, ko, pl, pt-BR, ru, zh-Hans, zh-Hant): 204 of its 475 files, about
+    16 MB, never loaded. tr stays: Windows-side texts of WPF / WinForms in
+    Turkish (system dialogs, exception messages).
+  -->
+  <PropertyGroup>
+    <SatelliteResourceLanguages>en;tr</SatelliteResourceLanguages>
+  </PropertyGroup>
+
   <PropertyGroup>
     <TieredPGO>false</TieredPGO>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

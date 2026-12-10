@@ -134,8 +134,8 @@ public partial class MainWindow : Window
         new WindowInteropHelper(this).EnsureHandle();
         Hide();
         SetRenderMode(RenderMode.SoftwareOnly);   // let WPF drop its GPU resources while hidden
-        // Once the hide has been processed: give the pages the window no
-        // longer touches back to Windows (games can use that RAM).
+        // Once the hide has been processed: give the memory the window no
+        // longer needs back to Windows (games can use that RAM).
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(TrimWorkingSet));
     }
 
@@ -144,6 +144,7 @@ public partial class MainWindow : Window
         _offscreen = false;
         // A drive may have been plugged in (or pulled) since the list was last seen.
         _ = _vm.RefreshMissingGamesAsync();
+        _ = _vm.CheckOtherToolsAsync();   // ISLC & co. (once per session each)
 
         Opacity       = 1;
         ShowInTaskbar = true;
@@ -288,9 +289,21 @@ public partial class MainWindow : Window
             target.RenderMode = mode;
     }
 
+    // Once the window is in the tray: one compacting collection that hands the
+    // managed heap's free space back to Windows, then the working-set trim.
+    // Showing the window grows what the heap keeps committed (16.5 MB, from
+    // 4-5 MB) and it stayed committed while the app sat in the tray. Measured
+    // 75 s after reaching the tray, same build with and without, two runs:
+    // private memory after a visible start 70-72 -> 59 MB, after an open from
+    // the tray 70-71 -> 59-61 MB, after a hidden start 61-62 -> 58 MB. The
+    // collection takes 7-16 ms, once per hide, at idle priority. The GPU was
+    // not the cause: switching the whole process to software here changed
+    // nothing.
     private void TrimWorkingSet()
     {
         if (!_offscreen) return;   // shown again meanwhile
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         if (!NativeMethods.SetProcessWorkingSetSize(NativeMethods.GetCurrentProcess(), -1, -1))
             Services.Logger.Warn($"Working set trim failed: {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}");
     }

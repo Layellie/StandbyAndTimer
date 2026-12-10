@@ -111,7 +111,7 @@ public partial class App : Application
         RegisterHotkeys(saved);
 
         // 6. The rest runs while the window is already up.
-        _ = InitializeViewModelAsync();
+        _ = InitializeViewModelAsync(startHidden);
         if (saved.UpdateCheckEnabled)
             _ = SilentUpdateCheckAsync();
         DeleteOldInstallersInBackground();
@@ -309,13 +309,16 @@ public partial class App : Application
                 dir, TimeSpan.FromSeconds(10), maxAttempts: 6));
     }
 
-    private async Task InitializeViewModelAsync()
+    private async Task InitializeViewModelAsync(bool startHidden)
     {
         try
         {
             await _viewModel!.InitializeAsync().ConfigureAwait(true);
             Logger.Info($"  startup    background  (total {_startupClock.ElapsedMilliseconds,5} ms) — ViewModel.InitializeAsync done");
             RefreshTray();
+            // Once the timer lock and auto purge are applied. A hidden start
+            // waits for the first open from the tray, where it is seen.
+            if (!startHidden) _ = _viewModel.CheckOtherToolsAsync();
         }
         catch (Exception ex)
         {

@@ -12,6 +12,9 @@ public partial class SettingsPanelView : UserControl
         InitializeComponent();
         PreviewKeyDown              += OnPreviewKeyDown;
         IsKeyboardFocusWithinChanged += OnKeyboardFocusWithinChanged;
+        // The page is built while its tab is selected and dropped when
+        // another tab is chosen; a recording must not outlive it.
+        Unloaded += (_, _) => (DataContext as SettingsViewModel)?.CancelHotkeyRecording();
     }
 
     // Hotkey recording: translate the pressed combo into the Win32 MOD_* mask

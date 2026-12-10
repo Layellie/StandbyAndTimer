@@ -98,10 +98,23 @@ internal sealed class CrashHandler
         catch { /* best-effort */ }
     }
 
-    internal static string FormatCrash(Exception ex)
+    internal static string FormatCrash(Exception ex) =>
+        FormatCrash(ex, UpdateService.CurrentVersion(),DiagnosticsReport.WindowsVersion());
+
+    /// <summary>
+    /// The text of the crash dialog, which the user copies into a GitHub
+    /// issue: app and Windows version first, then the error. The user folder
+    /// in any path (a message about a file, the source paths in the stack)
+    /// becomes <c>\Users\&lt;user&gt;</c>, as in "Copy for report".
+    /// </summary>
+    internal static string FormatCrash(Exception ex, string appVersion, string windows)
     {
         var sb  = new StringBuilder();
         var inv = CultureInfo.InvariantCulture;
+        sb.AppendLine(inv, $"StandbyAndTimer {appVersion}");
+        sb.AppendLine(windows);
+        sb.AppendLine(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription);
+        sb.AppendLine();
         sb.AppendLine(inv, $"Type: {ex.GetType().FullName}");
         sb.AppendLine(inv, $"Message: {ex.Message}");
         sb.AppendLine();
@@ -113,6 +126,6 @@ internal sealed class CrashHandler
             sb.AppendLine(inv, $"InnerException: {inner.GetType().FullName}: {inner.Message}");
             sb.AppendLine(inner.StackTrace);
         }
-        return sb.ToString();
+        return DiagnosticsReport.Redact(sb.ToString());
     }
 }

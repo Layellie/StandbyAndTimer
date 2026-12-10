@@ -46,4 +46,19 @@ public class ElevatedShellTests
         Assert.False(psi.UseShellExecute);
         Assert.Equal(@"/select,""C:\Games\Some Game\game.exe""", psi.Arguments);
     }
+
+    // The crash dialog's issue link: a short address (the details go through
+    // the clipboard), opened by the non-elevated shell, versions filled in.
+    [Fact]
+    public void The_crash_issue_form_goes_to_the_non_elevated_shell_with_the_versions_filled_in()
+    {
+        var psi = StandbyAndTimer.Views.CrashReporterWindow.IssueStartInfo("3.0.10+5d1c2ab", "Windows 11 Home 25H2 (build 26200.1), X64");
+
+        Assert.Equal(Explorer, psi.FileName, ignoreCase: true);
+        Assert.False(psi.UseShellExecute);
+        Assert.Equal(
+            "\"https://github.com/Layellie/StandbyAndTimer/issues/new?template=bug_report.yml&title=%5Bcrash%5D%20"
+            + "&version=v3.0.10&os=Windows%2011%20Home%2025H2%20%28build%2026200.1%29%2C%20X64\"",
+            psi.Arguments);
+    }
 }
