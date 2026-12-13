@@ -158,7 +158,22 @@
     <sys:String x:Key="Str_Theme_Oled">OLED Mint</sys:String>
     <sys:String x:Key="Str_Theme_OledLime">OLED Lime</sys:String>
     <sys:String x:Key="Str_Theme_OledRed">OLED Kızıl</sys:String>
+    <sys:String x:Key="Str_Theme_OledBlue">OLED Liberty Blue</sys:String>
+    <sys:String x:Key="Str_Theme_OledScarlet">OLED Açık Kırmızı</sys:String>
+    <sys:String x:Key="Str_Theme_OledOrange">OLED Turuncu</sys:String>
+    <sys:String x:Key="Str_Theme_OledCyan">OLED Turkuaz</sys:String>
+    <sys:String x:Key="Str_Theme_Custom">Özel</sys:String>
     <sys:String x:Key="Str_Theme_System">Sistem</sys:String>
+    <sys:String x:Key="Str_Settings_CustomizeTheme">Özelleştir…</sys:String>
+    <sys:String x:Key="Str_Settings_CustomizeThemeTip">Kendi vurgu rengini ve OLED / Koyu zeminini seç</sys:String>
+    <sys:String x:Key="Str_CustomTheme_Title">Özel tema</sys:String>
+    <sys:String x:Key="Str_CustomTheme_Subtitle">İstediğin vurgu rengini ve zemini seç — buton kontrastı otomatik ayarlanır.</sys:String>
+    <sys:String x:Key="Str_CustomTheme_BaseSection">ZEMİN</sys:String>
+    <sys:String x:Key="Str_CustomTheme_BaseOled">OLED (#000000)</sys:String>
+    <sys:String x:Key="Str_CustomTheme_BaseDark">Koyu (#0E0F11)</sys:String>
+    <sys:String x:Key="Str_CustomTheme_AccentSection">VURGU RENGİ</sys:String>
+    <sys:String x:Key="Str_CustomTheme_HexLabel">HEX kodu</sys:String>
+    <sys:String x:Key="Str_CustomTheme_Done">Tamam</sys:String>
     <sys:String x:Key="Str_Settings_Export">Ayarları Dışa Aktar</sys:String>
     <sys:String x:Key="Str_Settings_Import">Ayarları İçe Aktar</sys:String>
     <sys:String x:Key="Str_Settings_CheckUpdate">Güncellemeleri Kontrol Et</sys:String>
@@ -360,7 +375,7 @@
     <sys:String x:Key="Str_Help_More3">Ayarları dışa aktar / içe aktar: tüm ayarları ve oyun listesini bir dosyaya kaydeder; başka bir PC'ye taşımak ya da yedeklemek için. "Varsayılana dön" (GENEL'in yanında, iki kez bas) ayarları varsayılana döndürür, oyun listeni korur.</sys:String>
     <sys:String x:Key="Str_Help_More4">Bir sorun olursa: Ayarlar → Log Klasörünü Aç. Uygulamayı kaldırınca ayarlar ve loglar da silinir.</sys:String>
     <sys:String x:Key="Str_Help_More5">Uygulama yönetici izniyle çalışır: timer, bellek temizliği ve oyun önceliği bunu gerektirir.</sys:String>
-    <sys:String x:Key="Str_Help_More6">Görünüm: Ayarlar → Tema altında 12 hazır tema (Koyu, Siyah, OLED Mint / Lime / Kızıl, Gece Mavisi, Kızıl, Ametist, Kehribar, Nord, Açık, Beyaz) ve Sistem seçeneği bulunur; tepsi menüsü ve aktif tepsi simgesi seçilen temaya otomatik uyar.</sys:String>
+    <sys:String x:Key="Str_Help_More6">Görünüm: Ayarlar → Tema altında 16 hazır tema (Koyu, Siyah, OLED Mint / Lime / Kızıl / Açık Kırmızı / Turuncu / Liberty Blue / Turkuaz, Gece Mavisi, Kızıl, Ametist, Kehribar, Nord, Açık, Beyaz), Özel (OLED veya Koyu zeminde istediğin HEX/RGB vurgu rengi, otomatik kontrastlı) ve Sistem seçeneği bulunur; tepsi menüsü ve aktif tepsi simgesi seçilen temaya otomatik uyar.</sys:String>
 
     <!-- Tek instance uyarısı -->
     <sys:String x:Key="Str_AlreadyRunning" xml:space="preserve">Uygulama zaten arka planda çalışıyor.&#x0a;Sistem tepsisindeki simgeye bakın.</sys:String>

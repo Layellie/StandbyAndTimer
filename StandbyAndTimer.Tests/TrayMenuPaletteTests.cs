@@ -19,6 +19,10 @@ public sealed class TrayMenuPaletteTests
     [InlineData(Theme.Oled,     0x000000)]
     [InlineData(Theme.OledLime, 0x000000)]
     [InlineData(Theme.OledRed,  0x000000)]
+    [InlineData(Theme.OledBlue,    0x000000)]
+    [InlineData(Theme.OledScarlet, 0x000000)]
+    [InlineData(Theme.OledOrange,  0x000000)]
+    [InlineData(Theme.OledCyan,    0x000000)]
     public void Each_theme_gets_its_own_menu_surface(Theme theme, int rgb)
     {
         Color bg = TrayMenuPalette.For(theme).SurfaceBg;

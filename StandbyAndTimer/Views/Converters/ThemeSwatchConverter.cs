@@ -27,6 +27,10 @@ public sealed class ThemeSwatchConverter : IValueConverter
         [Theme.Oled]     = (Frozen(0x00, 0x00, 0x00), Frozen(0x22, 0xD3, 0x99)),
         [Theme.OledLime] = (Frozen(0x00, 0x00, 0x00), Frozen(0xB8, 0xF0, 0x3A)),
         [Theme.OledRed]  = (Frozen(0x00, 0x00, 0x00), Frozen(0xE0, 0x24, 0x24)),
+        [Theme.OledBlue]    = (Frozen(0x00, 0x00, 0x00), Frozen(0x25, 0x63, 0xEB)),
+        [Theme.OledScarlet] = (Frozen(0x00, 0x00, 0x00), Frozen(0xFF, 0x3B, 0x3B)),
+        [Theme.OledOrange]  = (Frozen(0x00, 0x00, 0x00), Frozen(0xFF, 0x7A, 0x1A)),
+        [Theme.OledCyan]    = (Frozen(0x00, 0x00, 0x00), Frozen(0x00, 0xD4, 0xFF)),
         [Theme.Midnight] = (Frozen(0x11, 0x18, 0x27), Frozen(0x38, 0xBD, 0xF8)),
         [Theme.Crimson]  = (Frozen(0x18, 0x12, 0x15), Frozen(0xFF, 0x5C, 0x77)),
         [Theme.Amethyst] = (Frozen(0x16, 0x13, 0x22), Frozen(0xB1, 0x97, 0xFC)),
@@ -39,7 +43,20 @@ public sealed class ThemeSwatchConverter : IValueConverter
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is not Theme t || !Swatches.TryGetValue(t, out var pair))
+        if (value is not Theme t) return Brushes.Transparent;
+
+        if (t == Theme.Custom)
+        {
+            var c = StandbyAndTimer.Services.CustomThemePalette.Compute(
+                StandbyAndTimer.Services.CustomThemePalette.CurrentHex,
+                StandbyAndTimer.Services.CustomThemePalette.CurrentPureBlack);
+            var col = string.Equals(parameter as string, "accent", StringComparison.OrdinalIgnoreCase)
+                ? c.AccentPrimary
+                : c.SurfaceBg;
+            return Frozen(col.R, col.G, col.B);
+        }
+
+        if (!Swatches.TryGetValue(t, out var pair))
             return Brushes.Transparent;
 
         return string.Equals(parameter as string, "accent", StringComparison.OrdinalIgnoreCase)

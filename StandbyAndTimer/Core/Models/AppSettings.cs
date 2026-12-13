@@ -24,6 +24,9 @@ public sealed class AppSettings
     public int           TimerTargetUnits    { get; set; } = 5000;
     public Language    Language              { get; set; } = Language.English;
     public Theme       Theme                 { get; set; } = Theme.Dark;
+    // Custom theme accent colour (#RRGGBB) and base surface (true = OLED #000000, false = Dark #0E0F11).
+    public string      CustomAccentHex       { get; set; } = "#2563EB";
+    public bool        CustomThemePureBlack  { get; set; } = true;
     public bool        UpdateCheckEnabled    { get; set; } = true;
     // Optional pre-release / beta update channel (off by default).
     public bool        IncludeBetaUpdates    { get; set; }

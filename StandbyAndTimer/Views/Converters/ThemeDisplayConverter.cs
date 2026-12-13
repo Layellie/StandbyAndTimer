@@ -26,7 +26,12 @@ public sealed class ThemeDisplayConverter : IValueConverter
             Theme.Oled     => "Str_Theme_Oled",
             Theme.OledLime => "Str_Theme_OledLime",
             Theme.OledRed  => "Str_Theme_OledRed",
-            Theme.System   => "Str_Theme_System",
+            Theme.OledBlue    => "Str_Theme_OledBlue",
+            Theme.OledScarlet => "Str_Theme_OledScarlet",
+            Theme.OledOrange  => "Str_Theme_OledOrange",
+            Theme.OledCyan    => "Str_Theme_OledCyan",
+            Theme.Custom      => "Str_Theme_Custom",
+            Theme.System      => "Str_Theme_System",
             _              => string.Empty
         };
 

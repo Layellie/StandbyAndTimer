@@ -1,0 +1,44 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- OLED Liberty Blue palette — true pixel-off black (#000000) surfaces
+         paired with vivid Liberty Blue (#2563EB) accents and crisp white text
+         on primary buttons/switches. WCAG contrast: AppFg 20.1:1 on #000000,
+         AccentOnText (#FFFFFF) 5.17:1 on AccentPrimary (#2563EB),
+         AccentText (#6096FF) 7.3:1 on #000000. -->
+    <SolidColorBrush x:Key="AppBg"            Color="#000000"/>
+    <SolidColorBrush x:Key="SurfaceBg"        Color="#000000"/>
+    <SolidColorBrush x:Key="Surface2Bg"       Color="#080A10"/>
+    <SolidColorBrush x:Key="AppFg"            Color="#F4F7FC"/>
+    <SolidColorBrush x:Key="AppFgDim"         Color="#B4C0D4"/>
+    <!-- Non-text only (scrollbar thumb, toggle-off track) -->
+    <SolidColorBrush x:Key="AppFgMuted"       Color="#5C687C"/>
+    <SolidColorBrush x:Key="AccentPrimary"    Color="#2563EB"/>
+    <SolidColorBrush x:Key="AccentHover"      Color="#3B78F5"/>
+    <SolidColorBrush x:Key="AccentPressed"    Color="#1D4ED8"/>
+    <SolidColorBrush x:Key="AccentSubtle"     Color="#0A1B3D"/>
+    <SolidColorBrush x:Key="AccentOnText"     Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="AccentText"       Color="#6096FF"/>
+    <SolidColorBrush x:Key="InputBg"          Color="#000000"/>
+    <SolidColorBrush x:Key="InputFg"          Color="#ECF2FA"/>
+    <SolidColorBrush x:Key="InputBorder"      Color="#1F2B42"/>
+    <SolidColorBrush x:Key="InputFocusBorder" Color="#2563EB"/>
+    <SolidColorBrush x:Key="BorderColor"      Color="#182236"/>
+    <SolidColorBrush x:Key="SeparatorBrush"   Color="#131B2B"/>
+    <SolidColorBrush x:Key="SelectionBg"      Color="#10254D"/>
+    <SolidColorBrush x:Key="SelectionFg"      Color="#F4F7FC"/>
+    <SolidColorBrush x:Key="HoverBg"          Color="#0E1422"/>
+    <SolidColorBrush x:Key="SuccessColor"     Color="#2563EB"/>
+    <SolidColorBrush x:Key="WarningColor"     Color="#F5B942"/>
+    <SolidColorBrush x:Key="DangerColor"      Color="#EF4444"/>
+    <SolidColorBrush x:Key="MemoryUsedColor"  Color="#3B4961"/>
+    <SolidColorBrush x:Key="MemoryTrackBg"    Color="#121824"/>
+
+    <!-- Modal overlay background — semi-transparent pure black -->
+    <SolidColorBrush x:Key="ModalOverlayBrush" Color="#C8000000"/>
+
+    <!-- Title bar DWM mode hint: 1 = dark, 0 = light -->
+    <sys:Int32 x:Key="DwmDarkMode" xmlns:sys="clr-namespace:System;assembly=System.Runtime">1</sys:Int32>
+
+</ResourceDictionary>
