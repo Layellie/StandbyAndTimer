@@ -21,6 +21,10 @@ internal sealed class ThemeService : IThemeService
         [Theme.Oled]     = "Views/Styles/Palette.Oled.xaml",
         [Theme.OledLime] = "Views/Styles/Palette.OledLime.xaml",
         [Theme.OledRed]  = "Views/Styles/Palette.OledRed.xaml",
+        [Theme.OledBlue]    = "Views/Styles/Palette.OledBlue.xaml",
+        [Theme.OledScarlet] = "Views/Styles/Palette.OledScarlet.xaml",
+        [Theme.OledOrange]  = "Views/Styles/Palette.OledOrange.xaml",
+        [Theme.OledCyan]    = "Views/Styles/Palette.OledCyan.xaml",
     };
 
     // Slot 0 = Theme.xaml (styles), Slot 1 = Palette.*.xaml (swapped here),
@@ -52,6 +56,14 @@ internal sealed class ThemeService : IThemeService
         ThemeChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public void SetCustomAccent(string hex, bool pureBlack)
+    {
+        CustomThemePalette.Configure(hex, pureBlack);
+        if (CurrentTheme != Theme.Custom) return;
+        Application.Current.Dispatcher.Invoke(() => ApplyPalette(Theme.Custom));
+        ThemeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
         if (e.Category != UserPreferenceCategory.General) return;
@@ -66,10 +78,18 @@ internal sealed class ThemeService : IThemeService
 
     private static void ApplyPalette(Theme effective)
     {
-        // System is resolved before this; anything unknown keeps Dark.
-        var key  = PalettePaths.ContainsKey(effective) ? effective : Theme.Dark;
-        var uri  = new Uri(PalettePaths[key], UriKind.Relative);
-        var dict = new ResourceDictionary { Source = uri };
+        ResourceDictionary dict;
+        if (effective == Theme.Custom)
+        {
+            dict = CustomThemePalette.BuildResourceDictionary();
+        }
+        else
+        {
+            // System is resolved before this; anything unknown keeps Dark.
+            var key = PalettePaths.ContainsKey(effective) ? effective : Theme.Dark;
+            var uri = new Uri(PalettePaths[key], UriKind.Relative);
+            dict = new ResourceDictionary { Source = uri };
+        }
         var merged = Application.Current.Resources.MergedDictionaries;
 
         if (merged.Count > PaletteSlot)

@@ -332,7 +332,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 s.NotifyOnPurge, s.NotifyOnTimerToggle, s.NotifyOnGameDetected,
                 s.PurgeHotkey, s.TimerHotkey, s.AutoPurgeHotkey,
                 s.TimerIdleOffEnabled, s.TimerIdleOffMinutes, s.TimerOffOnBattery,
-                s.NotifyOnAutoClean, s.IncludeBetaUpdates);
+                s.NotifyOnAutoClean, s.IncludeBetaUpdates,
+                s.CustomAccentHex, s.CustomThemePureBlack);
             SystemSettings.Initialize(s.GlobalTimerPromptAnswered, s.GlobalTimerSetByApp,
                               s.GlobalTimerChangedUtc, s.GlobalTimerBootValue,
                               s.AutoPurgeCooldownEnabled, s.AutoPurgeCooldownSeconds,
@@ -478,6 +479,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TimerLocked           = TimerLock == TimerLockMode.Locked,   // for 2.2.x
         Language              = Settings.SelectedLanguage,
         Theme                 = Settings.SelectedTheme,
+        CustomAccentHex       = Settings.CustomAccentHex,
+        CustomThemePureBlack  = Settings.CustomThemePureBlack,
         UpdateCheckEnabled    = Settings.UpdateCheckEnabled,
         IncludeBetaUpdates    = Settings.IncludeBetaUpdates,
         NotifyOnPurge         = Settings.NotifyOnPurge,

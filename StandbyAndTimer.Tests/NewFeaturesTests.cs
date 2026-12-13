@@ -761,6 +761,7 @@ public sealed class NewFeaturesTests : IDisposable
         public Theme EffectiveTheme => CurrentTheme;
         public List<Theme> Applied { get; } = [];
         public void SetTheme(Theme theme) { CurrentTheme = theme; Applied.Add(theme); }
+        public void SetCustomAccent(string hex, bool pureBlack) => CustomThemePalette.Configure(hex, pureBlack);
         public event EventHandler? ThemeChanged { add { } remove { } }
         public void Dispose() { }
     }

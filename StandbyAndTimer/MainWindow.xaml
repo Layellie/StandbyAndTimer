@@ -369,6 +369,22 @@
                 <ContentControl.Style>
                     <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
+                            <DataTrigger Binding="{Binding Settings.IsCustomThemeVisible}" Value="True">
+                                <Setter Property="Content" Value="{Binding Settings}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:CustomThemeOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
+                        <Style.Triggers>
                             <DataTrigger Binding="{Binding SystemSettings.IsPromptVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding}"/>
                                 <Setter Property="ContentTemplate">

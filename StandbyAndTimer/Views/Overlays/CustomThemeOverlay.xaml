@@ -1,0 +1,279 @@
+<UserControl x:Class="StandbyAndTimer.Views.Overlays.CustomThemeOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             FontFamily="{StaticResource AppFont}" FontSize="13">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- Base surface toggle pill (OLED Black / Dark) -->
+        <Style x:Key="BaseTogglePillStyle" TargetType="Button">
+            <Setter Property="Cursor"           Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Focusable"        Value="False"/>
+            <Setter Property="Height"           Value="30"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="{DynamicResource SurfaceBg}"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                SnapsToDevicePixels="True">
+                            <TextBlock x:Name="lbl"
+                                       Text="{TemplateBinding Content}"
+                                       FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFgDim}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                            </Trigger>
+                            <Trigger Property="Tag">
+                                <Trigger.Value>
+                                    <sys:Boolean>True</sys:Boolean>
+                                </Trigger.Value>
+                                <Setter TargetName="bd"  Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
+                                <Setter TargetName="bd"  Property="Background"  Value="{DynamicResource AccentSubtle}"/>
+                                <Setter TargetName="lbl" Property="Foreground"  Value="{DynamicResource AccentText}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Slim custom RGB slider -->
+        <Style x:Key="ColorSliderStyle" TargetType="Slider">
+            <Setter Property="Minimum"               Value="0"/>
+            <Setter Property="Maximum"               Value="255"/>
+            <Setter Property="IsSnapToTickEnabled"   Value="True"/>
+            <Setter Property="TickFrequency"         Value="1"/>
+            <Setter Property="IsMoveToPointEnabled"  Value="True"/>
+            <Setter Property="FocusVisualStyle"      Value="{x:Null}"/>
+            <Setter Property="VerticalAlignment"     Value="Center"/>
+            <Setter Property="Cursor"                Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Height="20" Background="Transparent">
+                            <Border Height="4" CornerRadius="2"
+                                    Background="{DynamicResource MemoryTrackBg}"
+                                    VerticalAlignment="Center"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Focusable="False" Opacity="1">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="2"
+                                                        Background="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}"
+                                                        VerticalAlignment="Center"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" Opacity="0"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Focusable="False">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Width="14" Height="14" CornerRadius="7"
+                                                        Background="{DynamicResource AppFg}"
+                                                        BorderBrush="{DynamicResource Surface2Bg}"
+                                                        BorderThickness="2"
+                                                        SnapsToDevicePixels="True"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- DataContext = SettingsViewModel -->
+    <Border Background="{DynamicResource ModalOverlayBrush}"
+            Visibility="{Binding IsCustomThemeVisible, Converter={StaticResource BoolToVis}}">
+        <Border.InputBindings>
+            <MouseBinding MouseAction="LeftClick" Command="{Binding CloseCustomThemeCommand}"/>
+        </Border.InputBindings>
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{DynamicResource Surface2Bg}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLarge}"
+                Padding="22,18"
+                Width="430"
+                MouseLeftButtonDown="DialogMouseDown">
+            <StackPanel>
+                <!-- Header -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="10" Height="10"
+                             Fill="{DynamicResource AccentPrimary}"
+                             VerticalAlignment="Center"
+                             Margin="0,0,8,0"/>
+                    <TextBlock Text="{DynamicResource Str_CustomTheme_Title}"
+                               FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppFg}"/>
+                </StackPanel>
+                <TextBlock Text="{DynamicResource Str_CustomTheme_Subtitle}"
+                           FontSize="12"
+                           Foreground="{DynamicResource AppFgDim}"
+                           TextWrapping="Wrap"
+                           Margin="0,4,0,14"/>
+
+                <!-- Base surface -->
+                <TextBlock Text="{DynamicResource Str_CustomTheme_BaseSection}"
+                           Style="{StaticResource PageSectionLabelStyle}"
+                           Margin="0,0,0,6"/>
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0"
+                            Content="{DynamicResource Str_CustomTheme_BaseOled}"
+                            Command="{Binding SelectCustomBaseCommand}"
+                            CommandParameter="oled"
+                            Tag="{Binding CustomThemePureBlack}"
+                            Style="{StaticResource BaseTogglePillStyle}"/>
+                    <Button Grid.Column="2"
+                            Content="{DynamicResource Str_CustomTheme_BaseDark}"
+                            Command="{Binding SelectCustomBaseCommand}"
+                            CommandParameter="dark"
+                            Tag="{Binding IsCustomThemeDarkBase}"
+                            Style="{StaticResource BaseTogglePillStyle}"/>
+                </Grid>
+
+                <!-- Accent presets + RGB + HEX -->
+                <TextBlock Text="{DynamicResource Str_CustomTheme_AccentSection}"
+                           Style="{StaticResource PageSectionLabelStyle}"
+                           Margin="0,0,0,8"/>
+
+                <ItemsControl ItemsSource="{Binding CustomAccentPresets}" Margin="0,0,0,12" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="12"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Command="{Binding DataContext.PickCustomPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    ToolTip="{Binding}"
+                                    Width="24" Height="24"
+                                    Margin="0,2"
+                                    Cursor="Hand"
+                                    Focusable="False"
+                                    FocusVisualStyle="{x:Null}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="dot"
+                                                Width="22" Height="22"
+                                                CornerRadius="11"
+                                                Background="{Binding}"
+                                                BorderBrush="{DynamicResource BorderColor}"
+                                                BorderThickness="1.5"
+                                                SnapsToDevicePixels="True"/>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="dot" Property="BorderBrush" Value="{DynamicResource AppFg}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- RGB Sliders -->
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="34"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="R" FontSize="11" FontWeight="SemiBold" Foreground="#FF6B6B" VerticalAlignment="Center"/>
+                    <Slider Grid.Column="1" Value="{Binding CustomAccentR, Mode=TwoWay}" Tag="#FF4D4D" Style="{StaticResource ColorSliderStyle}"/>
+                    <TextBlock Grid.Column="2" Text="{Binding CustomAccentR}" FontSize="11" Foreground="{DynamicResource AppFgDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="34"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="G" FontSize="11" FontWeight="SemiBold" Foreground="#4ADE80" VerticalAlignment="Center"/>
+                    <Slider Grid.Column="1" Value="{Binding CustomAccentG, Mode=TwoWay}" Tag="#22C55E" Style="{StaticResource ColorSliderStyle}"/>
+                    <TextBlock Grid.Column="2" Text="{Binding CustomAccentG}" FontSize="11" Foreground="{DynamicResource AppFgDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="34"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="B" FontSize="11" FontWeight="SemiBold" Foreground="#60A5FA" VerticalAlignment="Center"/>
+                    <Slider Grid.Column="1" Value="{Binding CustomAccentB, Mode=TwoWay}" Tag="#3B82F6" Style="{StaticResource ColorSliderStyle}"/>
+                    <TextBlock Grid.Column="2" Text="{Binding CustomAccentB}" FontSize="11" Foreground="{DynamicResource AppFgDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Live contrast swatch + HEX input -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="44" Height="28"
+                            CornerRadius="{StaticResource RadiusSmall}"
+                            Background="{DynamicResource AccentPrimary}"
+                            VerticalAlignment="Center"
+                            Margin="0,0,10,0">
+                        <TextBlock Text="Aa"
+                                   FontSize="12" FontWeight="Bold"
+                                   Foreground="{DynamicResource AccentOnText}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Grid.Column="1"
+                               Text="{DynamicResource Str_CustomTheme_HexLabel}"
+                               FontSize="12"
+                               Foreground="{DynamicResource AppFgDim}"
+                               VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="2"
+                             Text="{Binding CustomAccentHexInput, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource InputTextBoxStyle}"
+                             Width="104" Height="28"
+                             MaxLength="7"
+                             FontSize="12" FontWeight="SemiBold"/>
+                </Grid>
+
+                <!-- Footer -->
+                <Grid>
+                    <Button Content="{DynamicResource Str_Rename_Reset}"
+                            Command="{Binding ResetCustomAccentCommand}"
+                            Style="{StaticResource GhostButtonStyle}"
+                            HorizontalAlignment="Left"
+                            MinWidth="74" Height="30"/>
+                    <Button Content="{DynamicResource Str_CustomTheme_Done}"
+                            Command="{Binding CloseCustomThemeCommand}"
+                            Style="{StaticResource DarkButtonStyle}"
+                            HorizontalAlignment="Right"
+                            MinWidth="84" Height="30"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

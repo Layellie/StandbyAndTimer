@@ -176,6 +176,7 @@ public partial class App : Application
         _userSettings = savedSettings;
         if (savedSettings.Language != Core.Models.Language.English)
             _localization!.SetLanguage(savedSettings.Language);
+        _themeService!.SetCustomAccent(savedSettings.CustomAccentHex, savedSettings.CustomThemePureBlack);
         if (savedSettings.Theme != Core.Models.Theme.Dark)
             _themeService!.SetTheme(savedSettings.Theme);
         Mark("settings + apply language/theme");

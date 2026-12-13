@@ -1116,6 +1116,12 @@ public static class Program
                 failures += CheckLayout(root, $"{tag} update notes");
                 failures += CheckToolTips(root, $"{tag} update notes");
                 s.IsUpdateNotesVisible = false; Pump();
+
+                s.IsCustomThemeVisible = true; Pump();
+                Save(root, Path.Combine(outDir, $"{tag}-4-custom-theme.png"));
+                failures += CheckLayout(root, $"{tag} custom theme");
+                failures += CheckToolTips(root, $"{tag} custom theme");
+                s.IsCustomThemeVisible = false; Pump();
             }
             // Auto maintenance dialog over the Maintenance tab: safe and review sections,
             // switched on with the interval menu and its "next" line.
@@ -1341,6 +1347,10 @@ public static class Program
             ("Oled",     Theme.Oled),
             ("OledLime", Theme.OledLime),
             ("OledRed",  Theme.OledRed),
+            ("OledBlue",    Theme.OledBlue),
+            ("OledScarlet", Theme.OledScarlet),
+            ("OledOrange",  Theme.OledOrange),
+            ("OledCyan",    Theme.OledCyan),
         })
         {
             string tag = $"{theme}-en-US";
@@ -1399,7 +1409,7 @@ public static class Program
             {
                 Theme.Dark, Theme.Black, Theme.Light, Theme.White,
                 Theme.Midnight, Theme.Crimson, Theme.Amethyst, Theme.Amber, Theme.Nord,
-                Theme.Oled, Theme.OledLime, Theme.OledRed,
+                Theme.Oled, Theme.OledLime, Theme.OledRed, Theme.OledScarlet, Theme.OledOrange, Theme.OledBlue, Theme.OledCyan,
             })
             {
                 var trayType = typeof(MainWindow).Assembly.GetType("StandbyAndTimer.Services.Tray.TrayIconService")!;

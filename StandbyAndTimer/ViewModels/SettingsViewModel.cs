@@ -48,7 +48,29 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool     _updateCheckEnabled = true;
     [ObservableProperty] private bool     _includeBetaUpdates;
     [ObservableProperty] private Language _selectedLanguage = Language.English;
-    [ObservableProperty] private Theme    _selectedTheme    = Theme.Dark;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomThemeSelected))]
+    private Theme    _selectedTheme    = Theme.Dark;
+    [ObservableProperty] private bool     _isCustomThemeVisible;
+    [ObservableProperty] private string   _customAccentHex      = CustomThemePalette.DefaultHex;
+    [ObservableProperty] private string   _customAccentHexInput = CustomThemePalette.DefaultHex;
+    [ObservableProperty] private int      _customAccentR        = 0x25;
+    [ObservableProperty] private int      _customAccentG        = 0x63;
+    [ObservableProperty] private int      _customAccentB        = 0xEB;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomThemeDarkBase))]
+    private bool _customThemePureBlack = true;
+    private bool _syncingCustomColor;
+
+    public bool IsCustomThemeSelected => SelectedTheme == Theme.Custom;
+    public bool IsCustomThemeDarkBase => !CustomThemePureBlack;
+
+    public string[] CustomAccentPresets { get; } =
+    [
+        "#2563EB", "#00D4FF", "#22D399", "#B8F03A",
+        "#FACC15", "#FF7A1A", "#FF3B3B", "#E02424",
+        "#EC4899", "#A855F7", "#6366F1", "#E2E8F0",
+    ];
     [ObservableProperty] private string   _updateStatus = string.Empty;
     [ObservableProperty] private string   _recentLogs   = string.Empty;
     [ObservableProperty] private bool     _notifyOnPurge        = true;
@@ -153,9 +175,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public Theme[]    ThemeOptions    { get; } =
     [
         Theme.Dark, Theme.Black,
-        Theme.Oled, Theme.OledLime, Theme.OledRed,
+        Theme.Oled, Theme.OledLime, Theme.OledRed, Theme.OledScarlet, Theme.OledOrange, Theme.OledBlue, Theme.OledCyan,
         Theme.Midnight, Theme.Crimson, Theme.Amethyst, Theme.Amber, Theme.Nord,
-        Theme.Light, Theme.White, Theme.System,
+        Theme.Light, Theme.White, Theme.Custom, Theme.System,
     ];
 
     // Shown in the Settings panel footer. The release pipeline passes
@@ -205,7 +227,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         bool notifyOnPurge, bool notifyOnTimerToggle, bool notifyOnGameDetected,
         string purgeHotkey, string timerHotkey, string autoPurgeHotkey,
         bool timerIdleOffEnabled = false, int timerIdleOffMinutes = 10, bool timerOffOnBattery = false,
-        bool notifyOnAutoClean = true, bool includeBetaUpdates = false)
+        bool notifyOnAutoClean = true, bool includeBetaUpdates = false,
+        string? customAccentHex = null, bool customThemePureBlack = true)
     {
         using (new InitScope(v => _isInitializing = v))
         {
@@ -219,6 +242,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             IncludeBetaUpdates   = includeBetaUpdates;
             _updateService.IncludePreReleases = includeBetaUpdates;
             SelectedTheme        = theme;
+            SyncCustomColorFromHex(CustomThemePalette.NormalizeHex(customAccentHex));
+            CustomThemePureBlack = customThemePureBlack;
+            CustomThemePalette.Configure(CustomAccentHex, CustomThemePureBlack);
             NotifyOnPurge        = notifyOnPurge;
             NotifyOnTimerToggle  = notifyOnTimerToggle;
             NotifyOnGameDetected = notifyOnGameDetected;
@@ -555,8 +581,124 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnSelectedThemeChanged(Theme value)
     {
         if (_isInitializing) return;
-        _themeService.SetTheme(value);
+        if (value == Theme.Custom)
+        {
+            _themeService.SetCustomAccent(CustomAccentHex, CustomThemePureBlack);
+            _themeService.SetTheme(value);
+            IsCustomThemeVisible = true;
+        }
+        else
+        {
+            _themeService.SetTheme(value);
+        }
         SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // ── Custom theme accent picker ───────────────────────────────────────────
+
+    private void SyncCustomColorFromHex(string normalizedHex)
+    {
+        _syncingCustomColor = true;
+        try
+        {
+            if (!CustomThemePalette.TryParseHex(normalizedHex, out byte r, out byte g, out byte b))
+                (r, g, b) = (0x25, 0x63, 0xEB);
+            CustomAccentHex      = normalizedHex;
+            CustomAccentHexInput = normalizedHex;
+            CustomAccentR        = r;
+            CustomAccentG        = g;
+            CustomAccentB        = b;
+        }
+        finally
+        {
+            _syncingCustomColor = false;
+        }
+    }
+
+    private void ApplyCustomAccentLive(bool persist)
+    {
+        _themeService.SetCustomAccent(CustomAccentHex, CustomThemePureBlack);
+        if (persist && !_isInitializing)
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    partial void OnCustomAccentRChanged(int value) => OnCustomRgbSliderChanged();
+    partial void OnCustomAccentGChanged(int value) => OnCustomRgbSliderChanged();
+    partial void OnCustomAccentBChanged(int value) => OnCustomRgbSliderChanged();
+
+    private void OnCustomRgbSliderChanged()
+    {
+        if (_syncingCustomColor || _isInitializing) return;
+        byte r = (byte)Math.Clamp(CustomAccentR, 0, 255);
+        byte g = (byte)Math.Clamp(CustomAccentG, 0, 255);
+        byte b = (byte)Math.Clamp(CustomAccentB, 0, 255);
+        SyncCustomColorFromHex(CustomThemePalette.FormatHex(r, g, b));
+        ApplyCustomAccentLive(persist: false);
+    }
+
+    partial void OnCustomAccentHexInputChanged(string value)
+    {
+        if (_syncingCustomColor || _isInitializing) return;
+        if (!CustomThemePalette.TryParseHex(value, out byte r, out byte g, out byte b)) return;
+        string normalized = CustomThemePalette.FormatHex(r, g, b);
+        _syncingCustomColor = true;
+        try
+        {
+            CustomAccentHex = normalized;
+            CustomAccentR   = r;
+            CustomAccentG   = g;
+            CustomAccentB   = b;
+        }
+        finally
+        {
+            _syncingCustomColor = false;
+        }
+        ApplyCustomAccentLive(persist: false);
+    }
+
+    partial void OnCustomThemePureBlackChanged(bool value)
+    {
+        if (_isInitializing) return;
+        ApplyCustomAccentLive(persist: true);
+    }
+
+    [RelayCommand]
+    private void OpenCustomTheme()
+    {
+        if (SelectedTheme != Theme.Custom)
+            SelectedTheme = Theme.Custom;
+        IsCustomThemeVisible = true;
+    }
+
+    [RelayCommand]
+    private void CloseCustomTheme()
+    {
+        SyncCustomColorFromHex(CustomThemePalette.NormalizeHex(CustomAccentHex));
+        IsCustomThemeVisible = false;
+        if (!_isInitializing)
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    private void PickCustomPreset(string? hex)
+    {
+        if (string.IsNullOrWhiteSpace(hex)) return;
+        SyncCustomColorFromHex(CustomThemePalette.NormalizeHex(hex));
+        ApplyCustomAccentLive(persist: true);
+    }
+
+    [RelayCommand]
+    private void SelectCustomBase(string? mode)
+    {
+        CustomThemePureBlack = !string.Equals(mode, "dark", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [RelayCommand]
+    private void ResetCustomAccent()
+    {
+        SyncCustomColorFromHex(CustomThemePalette.DefaultHex);
+        CustomThemePureBlack = true;
+        ApplyCustomAccentLive(persist: true);
     }
 
     private async Task HandleAutoStartAsync(bool enable)
@@ -661,6 +803,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         // theme must be applied live here instead of waiting for a restart.
         if (SelectedLanguage != prevLang || _localization.CurrentLanguage != SelectedLanguage)
             _localization.SetLanguage(SelectedLanguage);
+        _themeService.SetCustomAccent(CustomAccentHex, CustomThemePureBlack);
         if (SelectedTheme != prevTheme || _themeService.CurrentTheme != SelectedTheme)
             _themeService.SetTheme(SelectedTheme);
 

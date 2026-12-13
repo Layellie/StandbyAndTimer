@@ -56,6 +56,8 @@ internal sealed class SettingsService : ISettingsService
                 AutoPurgeOnlyInGames  = GetBool(key,     "AutoPurgeOnlyInGames"),
                 Language              = GetEnum(key, "Language", Language.English),
                 Theme                 = GetEnum(key, "Theme",    Theme.Dark),
+                CustomAccentHex       = CustomThemePalette.NormalizeHex(key.GetValue("CustomAccentHex")?.ToString()),
+                CustomThemePureBlack  = GetBool(key, "CustomThemePureBlack", defaultValue: true),
                 UpdateCheckEnabled    = GetBool(key,     "UpdateCheckEnabled", defaultValue: true),
                 IncludeBetaUpdates    = GetBool(key,     "IncludeBetaUpdates"),
                 FirstRunCompleted     = GetBool(key,     "FirstRunCompleted"),
@@ -190,6 +192,10 @@ internal sealed class SettingsService : ISettingsService
             Flag  (key, "FirstRunCompleted",     settings.FirstRunCompleted);
             Text  (key, "Language",              settings.Language.ToString());
             Text  (key, "Theme",                 settings.Theme.ToString());
+            string customHex = CustomThemePalette.NormalizeHex(settings.CustomAccentHex);
+            TextOrNothing(key, "CustomAccentHex",
+                string.Equals(customHex, CustomThemePalette.DefaultHex, StringComparison.OrdinalIgnoreCase) ? null : customHex);
+            FlagWhenOff(key, "CustomThemePureBlack", settings.CustomThemePureBlack);
             FlagWhenOn(key, "CloseToTrayDirectly", settings.CloseToTrayDirectly);
 
             // ── Notifications and hotkeys ────────────────────────────────

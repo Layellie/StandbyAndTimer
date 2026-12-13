@@ -119,6 +119,42 @@ internal sealed class TrayMenuPalette
         disabledFg:  Color.FromArgb(0x96, 0x89, 0x89),
         accentColor: Color.FromArgb(0xE0, 0x24, 0x24));
 
+    internal static readonly TrayMenuPalette OledBlue = new(
+        surfaceBg:   Color.FromArgb(0x00, 0x00, 0x00), // SurfaceBg
+        appFg:       Color.FromArgb(0xF4, 0xF7, 0xFC), // AppFg
+        hoverBg:     Color.FromArgb(0x0E, 0x14, 0x22), // HoverBg
+        pressedBg:   Color.FromArgb(0x0A, 0x1B, 0x3D), // AccentSubtle
+        borderColor: Color.FromArgb(0x18, 0x22, 0x36), // BorderColor
+        disabledFg:  Color.FromArgb(0x88, 0x97, 0xB0),
+        accentColor: Color.FromArgb(0x25, 0x63, 0xEB));
+
+    internal static readonly TrayMenuPalette OledScarlet = new(
+        surfaceBg:   Color.FromArgb(0x00, 0x00, 0x00), // SurfaceBg
+        appFg:       Color.FromArgb(0xFA, 0xF5, 0xF5), // AppFg
+        hoverBg:     Color.FromArgb(0x1A, 0x10, 0x10), // HoverBg
+        pressedBg:   Color.FromArgb(0x2E, 0x09, 0x09), // AccentSubtle
+        borderColor: Color.FromArgb(0x2B, 0x1B, 0x1B), // BorderColor
+        disabledFg:  Color.FromArgb(0x9C, 0x8D, 0x8D),
+        accentColor: Color.FromArgb(0xFF, 0x3B, 0x3B));
+
+    internal static readonly TrayMenuPalette OledOrange = new(
+        surfaceBg:   Color.FromArgb(0x00, 0x00, 0x00), // SurfaceBg
+        appFg:       Color.FromArgb(0xFA, 0xF7, 0xF2), // AppFg
+        hoverBg:     Color.FromArgb(0x1A, 0x13, 0x0C), // HoverBg
+        pressedBg:   Color.FromArgb(0x2B, 0x13, 0x04), // AccentSubtle
+        borderColor: Color.FromArgb(0x2B, 0x1F, 0x14), // BorderColor
+        disabledFg:  Color.FromArgb(0x9C, 0x92, 0x87),
+        accentColor: Color.FromArgb(0xFF, 0x7A, 0x1A));
+
+    internal static readonly TrayMenuPalette OledCyan = new(
+        surfaceBg:   Color.FromArgb(0x00, 0x00, 0x00), // SurfaceBg
+        appFg:       Color.FromArgb(0xF2, 0xFA, 0xFC), // AppFg
+        hoverBg:     Color.FromArgb(0x0B, 0x16, 0x1A), // HoverBg
+        pressedBg:   Color.FromArgb(0x04, 0x26, 0x30), // AccentSubtle
+        borderColor: Color.FromArgb(0x14, 0x27, 0x2E), // BorderColor
+        disabledFg:  Color.FromArgb(0x86, 0x9C, 0xA3),
+        accentColor: Color.FromArgb(0x00, 0xD4, 0xFF));
+
     /// <summary>Palette for an effective theme; System (unresolved) falls back to Dark.</summary>
     internal static TrayMenuPalette For(Theme theme) => theme switch
     {
@@ -133,7 +169,12 @@ internal sealed class TrayMenuPalette
         Theme.Oled     => Oled,
         Theme.OledLime => OledLime,
         Theme.OledRed  => OledRed,
-        _              => Dark,
+        Theme.OledBlue    => OledBlue,
+        Theme.OledScarlet => OledScarlet,
+        Theme.OledOrange  => OledOrange,
+        Theme.OledCyan    => OledCyan,
+        Theme.Custom      => CustomThemePalette.BuildTrayPalette(),
+        _                 => Dark,
     };
 
     internal Color SurfaceBg   { get; }
@@ -144,7 +185,7 @@ internal sealed class TrayMenuPalette
     internal Color DisabledFg  { get; }
     internal Color AccentColor { get; }
 
-    private TrayMenuPalette(Color surfaceBg, Color appFg, Color hoverBg,
+    internal TrayMenuPalette(Color surfaceBg, Color appFg, Color hoverBg,
                             Color pressedBg, Color borderColor, Color disabledFg,
                             Color accentColor)
     {

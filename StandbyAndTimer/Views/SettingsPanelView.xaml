@@ -368,15 +368,26 @@
         </Border>
 
         <!-- ═══════════════════ ROW 2-3: APPEARANCE | BACKUP ═══════════════════ -->
-        <TextBlock Grid.Row="2" Grid.Column="0"
-                   Text="{DynamicResource Str_Settings_AppearanceSection}"
-                   Style="{StaticResource PageSectionLabelStyle}"/>
+        <Grid Grid.Row="2" Grid.Column="0">
+            <TextBlock Text="{DynamicResource Str_Settings_AppearanceSection}"
+                       Style="{StaticResource PageSectionLabelStyle}"/>
+            <Button Content="{DynamicResource Str_Settings_CustomizeTheme}"
+                    Command="{Binding OpenCustomThemeCommand}"
+                    ToolTip="{DynamicResource Str_Settings_CustomizeThemeTip}"
+                    Style="{StaticResource BetaPillButtonStyle}"
+                    Tag="{Binding IsCustomThemeSelected}"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="0,-3,0,4"
+                    Padding="9,0"
+                    Visibility="{Binding IsCustomThemeSelected, Converter={StaticResource BoolToVis}}"/>
+        </Grid>
         <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource SettingsGroupStyle}">
             <StackPanel VerticalAlignment="Center">
                 <Grid Margin="0,2,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="140"/>
+                        <ColumnDefinition Width="162"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
                                Text="{DynamicResource Str_Settings_Language}"
@@ -398,7 +409,7 @@
                 <Grid Margin="0,4,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="140"/>
+                        <ColumnDefinition Width="162"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
                                Text="{DynamicResource Str_Settings_Theme}"
