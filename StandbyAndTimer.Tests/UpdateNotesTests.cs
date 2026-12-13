@@ -24,6 +24,7 @@ public class UpdateNotesTests
 
     private sealed class FakeUpdates(UpdateCheckResult result) : IUpdateService
     {
+        public bool IncludePreReleases { get; set; }
         public Task<UpdateCheckResult> CheckAsync(CancellationToken ct = default) => Task.FromResult(result);
         public Task DownloadAsync(string assetUrl, string targetPath, string expectedSha256,
                                   IProgress<double>? progress = null, CancellationToken ct = default) =>

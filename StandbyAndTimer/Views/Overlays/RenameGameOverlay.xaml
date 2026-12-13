@@ -1,0 +1,58 @@
+<UserControl x:Class="StandbyAndTimer.Views.Overlays.RenameGameOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFont}" FontSize="13">
+    <!-- Rename a listed game's display name (DataContext = MainViewModel).
+         Built when opened, dropped when closed. -->
+    <Border Background="{DynamicResource ModalOverlayBrush}">
+        <Border.InputBindings>
+            <MouseBinding MouseAction="LeftClick" Command="{Binding CloseRenameGameCommand}"/>
+        </Border.InputBindings>
+        <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{DynamicResource Surface2Bg}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLarge}"
+                Padding="22,18,22,16"
+                Width="400"
+                MouseLeftButtonDown="DialogMouseDown">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <Ellipse Width="9" Height="9" Fill="{DynamicResource AccentPrimary}"
+                             VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="{DynamicResource Str_Rename_Title}"
+                               FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppFg}"/>
+                </StackPanel>
+                <TextBlock Text="{DynamicResource Str_Rename_Subtitle}"
+                           FontSize="12" Foreground="{DynamicResource AppFgDim}"
+                           TextWrapping="Wrap" Margin="17,0,0,12"/>
+
+                <TextBox x:Name="NameBox"
+                         Text="{Binding RenameGameInput, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource InputTextBoxStyle}"
+                         TextAlignment="Left"
+                         Height="32"
+                         Padding="8,0"
+                         KeyDown="NameBox_KeyDown"/>
+
+                <Grid Margin="0,14,0,0">
+                    <Button Content="{DynamicResource Str_Rename_Reset}"
+                            Command="{Binding ResetRenameGameCommand}"
+                            Style="{StaticResource GhostButtonStyle}"
+                            HorizontalAlignment="Left" Height="30" Padding="10,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="{DynamicResource Str_Rename_Cancel}"
+                                Command="{Binding CloseRenameGameCommand}"
+                                Style="{StaticResource GhostButtonStyle}"
+                                MinWidth="76" Height="30" Margin="0,0,8,0"/>
+                        <Button Content="{DynamicResource Str_Rename_Save}"
+                                Command="{Binding SaveRenameGameCommand}"
+                                Style="{StaticResource DarkButtonStyle}"
+                                MinWidth="80" Height="30"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

@@ -10,19 +10,23 @@ internal sealed class FolderCleanupTarget : ICleanupTarget
 {
     private readonly Func<IReadOnlyList<string>> _roots;
     private readonly TimeSpan? _keepNewerThan;
+    private readonly Func<FileInfo, bool>? _fileFilter;
 
     public FolderCleanupTarget(string id, IReadOnlyList<string> roots,
-                               TimeSpan? keepNewerThan = null, bool blockedWhileGameRuns = false)
-        : this(id, () => roots, keepNewerThan, blockedWhileGameRuns) { }
+                               TimeSpan? keepNewerThan = null, bool blockedWhileGameRuns = false,
+                               Func<FileInfo, bool>? fileFilter = null)
+        : this(id, () => roots, keepNewerThan, blockedWhileGameRuns, fileFilter) { }
 
     // Roots read at each scan and clean (Steam libraries can be added any time).
     public FolderCleanupTarget(string id, Func<IReadOnlyList<string>> roots,
-                               TimeSpan? keepNewerThan = null, bool blockedWhileGameRuns = false)
+                               TimeSpan? keepNewerThan = null, bool blockedWhileGameRuns = false,
+                               Func<FileInfo, bool>? fileFilter = null)
     {
         Id                   = id;
         _roots               = roots;
         _keepNewerThan       = keepNewerThan;
         BlockedWhileGameRuns = blockedWhileGameRuns;
+        _fileFilter          = fileFilter;
     }
 
     public string Id { get; }
@@ -33,10 +37,10 @@ internal sealed class FolderCleanupTarget : ICleanupTarget
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
     public Task<CleanupScan> ScanAsync(CancellationToken ct) =>
-        Task.Run(() => SafeFolderCleaner.Scan(_roots(), _keepNewerThan, UtcNow(), ct), ct);
+        Task.Run(() => SafeFolderCleaner.Scan(_roots(), _keepNewerThan, UtcNow(), _fileFilter, ct), ct);
 
     public Task<CleanupResult> CleanAsync(CancellationToken ct) =>
-        Task.Run(() => SafeFolderCleaner.Clean(_roots(), _keepNewerThan, UtcNow(), ct), ct);
+        Task.Run(() => SafeFolderCleaner.Clean(_roots(), _keepNewerThan, UtcNow(), _fileFilter, ct), ct);
 }
 
 /// <summary>The default folder targets (spec §4.2, §9.1). Row order = registration order in AppBootstrapper.</summary>
@@ -46,6 +50,7 @@ internal static class CleanupTargets
     internal static readonly TimeSpan TempKeepWindow = TimeSpan.FromHours(24);
 
     private static string Local       => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    private static string Roaming     => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
     private static string LocalLow    => Path.Combine(Path.GetDirectoryName(Local)!, "LocalLow");
     private static string Common      => Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
     private static string Windows     => Environment.GetFolderPath(Environment.SpecialFolder.Windows);
@@ -131,6 +136,54 @@ internal static class CleanupTargets
         Path.Combine(Common, "Microsoft", "Windows", "WER", "ReportArchive"),
         Path.Combine(Common, "Microsoft", "Windows", "WER", "ReportQueue"),
     ]);
+
+    /// <summary>Windows Explorer thumbnail caches (thumbcache_*.db); icon caches and other files stay untouched.</summary>
+    public static FolderCleanupTarget ThumbnailCache() => new(
+        CleanupTargetIds.ThumbnailCache,
+        [Path.Combine(Local, "Microsoft", "Windows", "Explorer")],
+        fileFilter: IsThumbnailCacheFile);
+
+    internal static bool IsThumbnailCacheFile(FileInfo file) =>
+        file.Name.StartsWith("thumbcache_", StringComparison.OrdinalIgnoreCase)
+        && file.Extension.Equals(".db", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Safe web/GPU cache folders of game launchers and Discord (never touches login cookies or session storage).</summary>
+    public static FolderCleanupTarget LauncherCaches() => new(
+        CleanupTargetIds.LauncherCaches,
+        () => LauncherCacheRoots(Local, Roaming));
+
+    internal static IReadOnlyList<string> LauncherCacheRoots(string localAppData, string roamingAppData)
+    {
+        var roots = new List<string>
+        {
+            Path.Combine(localAppData, "Steam", "htmlcache", "Cache"),
+            Path.Combine(localAppData, "Steam", "htmlcache", "Code Cache"),
+            Path.Combine(localAppData, "Steam", "htmlcache", "GPUCache"),
+            Path.Combine(localAppData, "Steam", "htmlcache", "DawnGraphiteCache"),
+            Path.Combine(localAppData, "Steam", "htmlcache", "DawnWebGPUCache"),
+            Path.Combine(localAppData, "EpicGamesLauncher", "Saved", "Logs"),
+            Path.Combine(roamingAppData, "discord", "Cache", "Cache_Data"),
+            Path.Combine(roamingAppData, "discord", "Code Cache"),
+            Path.Combine(roamingAppData, "discord", "GPUCache"),
+        };
+
+        string epicSaved = Path.Combine(localAppData, "EpicGamesLauncher", "Saved");
+        if (Directory.Exists(epicSaved))
+        {
+            try
+            {
+                foreach (string webcache in Directory.EnumerateDirectories(epicSaved, "webcache*"))
+                {
+                    roots.Add(Path.Combine(webcache, "Cache"));
+                    roots.Add(Path.Combine(webcache, "Code Cache"));
+                    roots.Add(Path.Combine(webcache, "GPUCache"));
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+
+        return roots;
+    }
 
     /// <summary>
     /// The shader cache folder of the Steam install and of every library in

@@ -133,6 +133,7 @@
                                 <ContentControl Content="{DynamicResource Str_Help_Timer4}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_Timer5}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_Timer6}" Style="{StaticResource HelpBulletStyle}"/>
+                                <ContentControl Content="{DynamicResource Str_Help_Timer7}" Style="{StaticResource HelpBulletStyle}"/>
         
                                 <TextBlock Text="{DynamicResource Str_Help_StandbyTitle}" Style="{StaticResource HelpSectionStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_Standby1}" Style="{StaticResource HelpBulletStyle}"/>
@@ -142,6 +143,8 @@
                                 <ContentControl Content="{DynamicResource Str_Help_Standby5}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_Standby6}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_Standby7}" Style="{StaticResource HelpBulletStyle}"/>
+                                <ContentControl Content="{DynamicResource Str_Help_Standby8}" Style="{StaticResource HelpBulletStyle}"/>
+                                <ContentControl Content="{DynamicResource Str_Help_Standby9}" Style="{StaticResource HelpBulletStyle}"/>
         
                                 <!-- Recommended thresholds -->
                                 <TextBlock Text="{DynamicResource Str_About_ThresholdsTitle}"
@@ -153,9 +156,11 @@
                                         Padding="12,8">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" MinWidth="56"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="0.85*"/>
+                                            <ColumnDefinition Width="0.85*"/>
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -165,29 +170,41 @@
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Str_About_ColRam}"  Style="{StaticResource AboutHeadStyle}" HorizontalAlignment="Left"/>
-                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{DynamicResource Str_About_ColList}" Style="{StaticResource AboutHeadStyle}"/>
-                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="{DynamicResource Str_About_ColFree}" Style="{StaticResource AboutHeadStyle}"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Str_About_ColRam}"     Style="{StaticResource AboutHeadStyle}" HorizontalAlignment="Left"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{DynamicResource Str_About_ColListMb}"  Style="{StaticResource AboutHeadStyle}"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="{DynamicResource Str_About_ColFreeMb}"  Style="{StaticResource AboutHeadStyle}"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="3" Text="{DynamicResource Str_About_ColListPct}" Style="{StaticResource AboutHeadStyle}"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="4" Text="{DynamicResource Str_About_ColFreePct}" Style="{StaticResource AboutHeadStyle}"/>
         
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="4 GB"    Style="{StaticResource AboutCellStyle}" HorizontalAlignment="Left"/>
                                         <TextBlock Grid.Row="1" Grid.Column="1" Text="512 MB"  Style="{StaticResource AboutCellStyle}"/>
                                         <TextBlock Grid.Row="1" Grid.Column="2" Text="512 MB"  Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="3" Text="15%"     Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="4" Text="12%"     Style="{StaticResource AboutCellStyle}"/>
         
                                         <TextBlock Grid.Row="2" Grid.Column="0" Text="8 GB"    Style="{StaticResource AboutCellStyle}" HorizontalAlignment="Left"/>
                                         <TextBlock Grid.Row="2" Grid.Column="1" Text="1024 MB" Style="{StaticResource AboutCellStyle}"/>
                                         <TextBlock Grid.Row="2" Grid.Column="2" Text="1024 MB" Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="3" Text="15%"     Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="4" Text="12%"     Style="{StaticResource AboutCellStyle}"/>
         
                                         <TextBlock Grid.Row="3" Grid.Column="0" Text="16 GB"   Style="{StaticResource AboutCellStyle}" HorizontalAlignment="Left"/>
                                         <TextBlock Grid.Row="3" Grid.Column="1" Text="2048 MB" Style="{StaticResource AboutCellStyle}"/>
                                         <TextBlock Grid.Row="3" Grid.Column="2" Text="1024 MB" Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="3" Text="15%"     Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="4" Text="8%"      Style="{StaticResource AboutCellStyle}"/>
         
                                         <TextBlock Grid.Row="4" Grid.Column="0" Text="32 GB"   Style="{StaticResource AboutCellStyle}" HorizontalAlignment="Left"/>
                                         <TextBlock Grid.Row="4" Grid.Column="1" Text="4096 MB" Style="{StaticResource AboutCellStyle}"/>
                                         <TextBlock Grid.Row="4" Grid.Column="2" Text="2048 MB" Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="3" Text="15%"     Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="4" Text="6%"      Style="{StaticResource AboutCellStyle}"/>
         
                                         <TextBlock Grid.Row="5" Grid.Column="0" Text="64 GB"   Style="{StaticResource AboutCellStyle}" HorizontalAlignment="Left"/>
                                         <TextBlock Grid.Row="5" Grid.Column="1" Text="8192 MB" Style="{StaticResource AboutCellStyle}"/>
                                         <TextBlock Grid.Row="5" Grid.Column="2" Text="2048 MB" Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="3" Text="15%"     Style="{StaticResource AboutCellStyle}"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="4" Text="6%"      Style="{StaticResource AboutCellStyle}"/>
                                     </Grid>
                                 </Border>
         
@@ -197,6 +214,8 @@
                                 <ContentControl Content="{DynamicResource Str_Help_Game3}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_Game4}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_Game5}" Style="{StaticResource HelpBulletStyle}"/>
+                                <ContentControl Content="{DynamicResource Str_Help_Game6}" Style="{StaticResource HelpBulletStyle}"/>
+                                <ContentControl Content="{DynamicResource Str_Help_Game7}" Style="{StaticResource HelpBulletStyle}"/>
         
                                 <TextBlock Text="{DynamicResource Str_Help_KeysTitle}" Style="{StaticResource HelpSectionStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_Keys1}" Style="{StaticResource HelpBulletStyle}"/>
@@ -209,6 +228,7 @@
                                 <ContentControl Content="{DynamicResource Str_Help_More3}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_More4}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_Help_More5}" Style="{StaticResource HelpBulletStyle}"/>
+                                <ContentControl Content="{DynamicResource Str_Help_More6}" Style="{StaticResource HelpBulletStyle}"/>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
@@ -220,6 +240,7 @@
 
                                 <TextBlock Text="{DynamicResource Str_HelpM_CleanTitle}" Style="{StaticResource HelpSectionStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_HelpM_Shader}"    Style="{StaticResource HelpBulletStyle}"/>
+                                <ContentControl Content="{DynamicResource Str_HelpM_AppCaches}" Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_HelpM_Temp}"      Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_HelpM_Update}"    Style="{StaticResource HelpBulletStyle}"/>
                                 <ContentControl Content="{DynamicResource Str_HelpM_Bin}"       Style="{StaticResource HelpBulletStyle}"/>

@@ -36,6 +36,9 @@ public static class CleanupTargetIds
     public const string SystemCrashDumps     = "system-crash-dumps";
     public const string WindowsLogs          = "windows-logs";
     public const string WindowsOld           = "windows-old";
+    // safe app & system caches
+    public const string ThumbnailCache       = "thumbnail-cache";
+    public const string LauncherCaches       = "launcher-caches";
 
     /// <summary>Ticked when CleanupSelection was never saved.</summary>
     public static readonly IReadOnlyList<string> DefaultSelection = [UserTemp, WindowsTemp, WindowsUpdate];
@@ -47,7 +50,7 @@ public static class CleanupTargetIds
     /// the next time it starts, which is stutter.
     /// </summary>
     public static readonly IReadOnlyList<string> AutoSafe =
-        [UserTemp, WindowsTemp, WindowsLogs, CrashDumps, DeliveryOptimization, WindowsUpdate];
+        [UserTemp, WindowsTemp, WindowsLogs, CrashDumps, DeliveryOptimization, WindowsUpdate, ThumbnailCache, LauncherCaches];
 
     /// <summary>Auto maintenance, "review" section: the user ticks what to clean, every time.</summary>
     public static readonly IReadOnlyList<string> AutoReview =

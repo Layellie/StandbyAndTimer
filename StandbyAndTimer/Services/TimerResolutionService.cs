@@ -26,11 +26,33 @@ internal sealed class TimerResolutionService : ITimerResolutionService
 
     private Thread?                _watchdogThread;
     private ManualResetEventSlim?  _watchdogStop;
-    private uint   _targetUnits = NativeMethods.TARGET_TIMER_RESOLUTION;
+    private uint   _desiredUnits = NativeMethods.TARGET_TIMER_RESOLUTION;
+    private uint   _targetUnits  = NativeMethods.TARGET_TIMER_RESOLUTION;
+    private uint   _activeUnits;
     private double _lastReportedMs;     // dedupe: don't fire event when sample didn't move
     private bool   _disposed;
 
     public bool IsActive { get; private set; }
+
+    public uint TargetUnits
+    {
+        get => _desiredUnits;
+        set => _desiredUnits = NormalizeDesiredUnits(value);
+    }
+
+    internal static uint NormalizeDesiredUnits(uint units) =>
+        units >= 7500u ? 10_000u : NativeMethods.TARGET_TIMER_RESOLUTION;
+
+    internal static uint ResolveTargetUnits(uint desiredUnits, uint minRes, uint maxRes)
+    {
+        uint normalized = NormalizeDesiredUnits(desiredUnits);
+        if (maxRes == 0) return normalized;
+        if (normalized <= NativeMethods.TARGET_TIMER_RESOLUTION)
+            return Math.Min(maxRes, NativeMethods.TARGET_TIMER_RESOLUTION);
+        if (minRes >= maxRes)
+            return Math.Clamp(normalized, maxRes, minRes);
+        return Math.Max(maxRes, normalized);
+    }
 
     public event EventHandler<double>? ResolutionMeasured;
 
@@ -67,16 +89,24 @@ internal sealed class TimerResolutionService : ITimerResolutionService
     // 100-ns units (≈ 5000 for 0.5 ms when honored).
     private uint ApplyTimerRequest()
     {
-        // 1. Discover the most aggressive resolution this chipset supports.
-        //    NtQueryTimerResolution returns 100-ns units; the *maximum*
-        //    parameter is the smallest period (most aggressive), so we use it.
-        if (NativeMethods.NtQueryTimerResolution(out _, out uint maxRes, out _) == 0
-            && maxRes > 0)
+        // 1. Discover the chipset's supported timer range and clamp the chosen
+        //    target (0.5 ms or 1.0 ms) inside it.
+        if (NativeMethods.NtQueryTimerResolution(out uint minRes, out uint maxRes, out _) == 0)
+            _targetUnits = ResolveTargetUnits(_desiredUnits, minRes, maxRes);
+        else
+            _targetUnits = NormalizeDesiredUnits(_desiredUnits);
+
+        // If switching targets while already active (e.g. 0.5 ms -> 1.0 ms),
+        // release the previous request first so the tighter request does not
+        // stay pinned in the kernel for this process.
+        if (IsActive && _activeUnits > 0 && _activeUnits != _targetUnits)
         {
-            _targetUnits = Math.Min(maxRes, NativeMethods.TARGET_TIMER_RESOLUTION);
+            StopWatchdog();
+            _ = NativeMethods.NtSetTimerResolution(_activeUnits, false, out _);
+            _activeUnits = 0;
         }
 
-        // 2. Nt high-resolution request (typically 0.5 ms). On Windows 10/11
+        // 2. Nt high-resolution request (0.5 ms or 1.0 ms). On Windows 10/11
         //    timer requests are per-process and coalesced to the most
         //    aggressive value. We intentionally do NOT call timeBeginPeriod(1)
         //    here: on Win 11 the legacy 1 ms request can clamp the process's
@@ -85,6 +115,7 @@ internal sealed class TimerResolutionService : ITimerResolutionService
         //    IGNORE_TIMER_RESOLUTION opt-out is set once at App.OnStartup so
         //    this request survives minimize/hide.
         int status = NativeMethods.NtSetTimerResolution(_targetUnits, true, out uint actualUnits);
+        _activeUnits = _targetUnits;
         Logger.Info(FormattableString.Invariant(
             $"NtSetTimerResolution: requested={_targetUnits} actual={actualUnits} status=0x{status:X8}"));
 
@@ -133,10 +164,12 @@ internal sealed class TimerResolutionService : ITimerResolutionService
         // Shutdown path: both calls are best-effort — by the time we get
         // here we're about to lose the process, so a failed return is logged
         // but otherwise non-actionable.
-        _ = NativeMethods.NtSetTimerResolution(_targetUnits, false, out _);
+        uint releaseUnits = _activeUnits > 0 ? _activeUnits : _targetUnits;
+        _ = NativeMethods.NtSetTimerResolution(releaseUnits, false, out _);
         _ = NativeMethods.SetThreadExecutionState(NativeMethods.ES_CONTINUOUS);
 
-        IsActive = false;
+        _activeUnits    = 0;
+        IsActive        = false;
         _lastReportedMs = 0;
         Logger.Info("Timer deactivated");
     }

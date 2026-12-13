@@ -12,6 +12,7 @@ public class CrashHandlerTests
     {
         public int Disposals;
         public bool IsActive => true;
+        public uint TargetUnits { get; set; } = 5000;
         public event EventHandler<double>? ResolutionMeasured { add { } remove { } }
         public double QueryCurrentMs() => 0.5;
         public double Activate() => 0.5;

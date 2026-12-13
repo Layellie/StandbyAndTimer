@@ -1,7 +1,6 @@
 <Window x:Class="StandbyAndTimer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:views="clr-namespace:StandbyAndTimer.Views"
         xmlns:cards="clr-namespace:StandbyAndTimer.Views.Cards"
         xmlns:overlays="clr-namespace:StandbyAndTimer.Views.Overlays"
@@ -9,9 +8,10 @@
         Title="StandbyAndTimer"
         Width="760"
         Height="520"
-        ResizeMode="CanMinimize"
+        ResizeMode="NoResize"
         WindowStyle="None"
-        Background="{DynamicResource AppBg}"
+        AllowsTransparency="True"
+        Background="Transparent"
         Foreground="{DynamicResource AppFg}"
         FontFamily="{StaticResource AppFont}"
         FontSize="13"
@@ -20,28 +20,50 @@
     <!-- UseLayoutRounding: snap every layout slot to whole pixels so centered
          content never lands on half pixels. (It did NOT fix the faint lines
          inside the number inputs; those were anti-aliased ScrollViewer clip
-         edges, fixed with RenderOptions.EdgeMode in the templates.) -->
-    <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="36"
-                            CornerRadius="0"
-                            GlassFrameThickness="0"
-                            ResizeBorderThickness="0"
-                            UseAeroCaptionButtons="False"/>
-    </shell:WindowChrome.WindowChrome>
+         edges, fixed with RenderOptions.EdgeMode in the templates.)
+         AllowsTransparency + transparent Background + ResizeMode=NoResize let
+         the outer Border render smooth, anti-aliased 16 px outer window corners
+         beyond Windows 11's fixed 8 DIP DWM rounding without DWM painting a
+         square dark backdrop behind the corners (which WS_MINIMIZEBOX from
+         CanMinimize triggers on Win11); TitleBar handles DragMove and the
+         custom Minimize button still minimizes to tray via WindowState. -->
 
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Views/Styles/Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <!-- Subtle 120 ms fade-in every time a lazy modal ContentControl builds its overlay. -->
+            <Style x:Key="ModalHostStyle" TargetType="ContentControl">
+                <Setter Property="Focusable" Value="False"/>
+                <Style.Triggers>
+                    <Trigger Property="HasContent" Value="True">
+                        <Trigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                     From="0" To="1" Duration="0:0:0.12"
+                                                     FillBehavior="Stop">
+                                        <DoubleAnimation.EasingFunction>
+                                            <CubicEase EasingMode="EaseOut"/>
+                                        </DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </Trigger.EnterActions>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
-    <!-- Outer container with a 1px border so the borderless window still has a visible edge -->
-    <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" Background="{DynamicResource AppBg}">
+    <!-- Outer container with a 1px border and smooth 16px rounded corners -->
+    <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="16" Background="{DynamicResource AppBg}">
 
-        <!-- Root grid: title bar + tabbed content + status strip + overlays -->
-        <Grid x:Name="RootGrid" ClipToBounds="True">
+        <!-- Root grid: title bar + tabbed content + status strip + overlays;
+             clipped to a 15px inner rounded rectangle so overlays and hover
+             backgrounds follow the outer curve cleanly. -->
+        <Grid x:Name="RootGrid" ClipToBounds="True" SizeChanged="OnRootGridSizeChanged">
             <Grid.RowDefinitions>
                 <!-- Row 0 = title bar, locked to 36 px so nothing in the
                      content or overlay layers can inflate it. -->
@@ -52,6 +74,7 @@
 
             <!-- ═══════════════════ TITLE BAR ═══════════════════ -->
             <cards:TitleBar Grid.Row="0"
+                            DragRequested="OnTitleBarDrag"
                             MinimizeRequested="OnTitleBarMinimize"
                             CloseRequested="OnTitleBarClose"/>
 
@@ -94,7 +117,10 @@
                         </Grid>
 
                         <cards:StandbyPurgeCard Grid.Column="2"/>
-                        <cards:GameModeCard Grid.Column="4" GameDropped="OnGameDropped" GameLaunchRequested="OnGameLaunchRequested"/>
+                        <cards:GameModeCard Grid.Column="4"
+                                            GameDropped="OnGameDropped"
+                                            GameLaunchRequested="OnGameLaunchRequested"
+                                            GameReordered="OnGameReordered"/>
                     </Grid>
                 </TabItem>
 
@@ -129,7 +155,7 @@
                  for windows most sessions never open. -->
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsAboutVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding}"/>
@@ -145,7 +171,7 @@
             </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsWizardVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding}"/>
@@ -161,7 +187,7 @@
             </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SystemSettings.IsOpen}" Value="True">
                                 <Setter Property="Content" Value="{Binding}"/>
@@ -177,7 +203,7 @@
             </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsPurgeHistoryVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding}"/>
@@ -193,7 +219,7 @@
             </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsInstalledGamesVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding}"/>
@@ -207,12 +233,60 @@
                     </Style>
                 </ContentControl.Style>
             </ContentControl>
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsRenameGameVisible}" Value="True">
+                                <Setter Property="Content" Value="{Binding}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:RenameGameOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsIgnoredGamesVisible}" Value="True">
+                                <Setter Property="Content" Value="{Binding}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:IgnoredGamesOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsTimerVerifyVisible}" Value="True">
+                                <Setter Property="Content" Value="{Binding}"/>
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><overlays:TimerVerifyOverlay/></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
             <!-- The two Maintenance dialogs are built when opened and dropped when
                  closed (Content + template set only while visible): built at
                  start-up they cost ~30 ms before the window was on screen. -->
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Maintenance.IsDownloadsVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding Maintenance}"/>
@@ -228,7 +302,7 @@
             </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Maintenance.IsShadersVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding Maintenance}"/>
@@ -244,7 +318,7 @@
             </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Maintenance.IsAutoVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding Maintenance}"/>
@@ -260,7 +334,7 @@
             </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="18" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Maintenance.IsHistoryVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding Maintenance}"/>
@@ -277,7 +351,7 @@
             <!-- "What's new" of a newer release: built when opened, dropped when closed. -->
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Settings.IsUpdateNotesVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding Settings}"/>
@@ -293,7 +367,7 @@
             </ContentControl>
             <ContentControl Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="19" Focusable="False">
                 <ContentControl.Style>
-                    <Style TargetType="ContentControl">
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource ModalHostStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SystemSettings.IsPromptVisible}" Value="True">
                                 <Setter Property="Content" Value="{Binding}"/>

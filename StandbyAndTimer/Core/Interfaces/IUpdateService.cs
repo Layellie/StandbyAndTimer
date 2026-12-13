@@ -4,6 +4,9 @@ namespace StandbyAndTimer.Core.Interfaces;
 
 public interface IUpdateService
 {
+    /// <summary>When true, pre-release (beta) tags on GitHub Releases are also considered.</summary>
+    bool IncludePreReleases { get; set; }
+
     Task<UpdateCheckResult> CheckAsync(CancellationToken ct = default);
 
     /// <summary>

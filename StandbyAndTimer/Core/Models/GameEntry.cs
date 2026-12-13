@@ -8,14 +8,36 @@ namespace StandbyAndTimer.Core.Models;
 // Core free of UI dependencies.
 public sealed class GameEntry : INotifyPropertyChanged
 {
+    private string _displayName = string.Empty;
     private GamePriority _priority = GamePriority.High;
     private bool _allowAutoPurge = true;
     private bool _purgeOnStart;
     private bool _purgeOnExit;
     private bool _timerInGame    = true;
+    private int  _launchCount;
 
-    public string DisplayName    { get; init; } = string.Empty;
+    public string DisplayName
+    {
+        get => _displayName;
+        set
+        {
+            string next = value ?? string.Empty;
+            if (string.Equals(_displayName, next, StringComparison.Ordinal)) return;
+            _displayName = next;
+            Raise();
+            Raise(nameof(HasCustomDisplayName));
+        }
+    }
+
     public string ExecutablePath { get; init; } = string.Empty;
+
+    /// <summary>Default name derived from the executable filename without extension.</summary>
+    public string DefaultDisplayName => Path.GetFileNameWithoutExtension(ExecutablePath);
+
+    /// <summary>True when DisplayName differs from the executable filename (e.g. from library scan or user rename).</summary>
+    public bool HasCustomDisplayName =>
+        !string.IsNullOrWhiteSpace(_displayName)
+        && !string.Equals(_displayName, DefaultDisplayName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>True when fullscreen detection added it (shown with an "AUTO" tag); false for user-added.</summary>
     public bool   AutoAdded      { get; init; }
@@ -89,10 +111,40 @@ public sealed class GameEntry : INotifyPropertyChanged
         set => Set(ref _timerInGame, value);
     }
 
+    /// <summary>
+    /// How many times this listed game was observed starting while the app ran.
+    /// Drives automatic "most played" sorting; stored in GameLaunchCounts when > 0.
+    /// </summary>
+    public int LaunchCount
+    {
+        get => _launchCount;
+        set
+        {
+            int clamped = Math.Max(0, value);
+            if (_launchCount == clamped) return;
+            _launchCount = clamped;
+            Raise();
+            Raise(nameof(HasLaunchCount));
+        }
+    }
+
+    /// <summary>True once the game has been observed launching at least once.</summary>
+    public bool HasLaunchCount => _launchCount > 0;
+
     // ── What the app found out about the game in this session (never saved) ──
 
     private bool _isMissing;
     private bool _boostRefused;
+    private bool _isRunning;
+
+    /// <summary>
+    /// True while this game's executable is seen running in the current monitor tick (never saved).
+    /// </summary>
+    public bool IsRunning
+    {
+        get => _isRunning;
+        set { if (_isRunning != value) { _isRunning = value; Raise(); } }
+    }
 
     /// <summary>
     /// The exe is not there right now: the drive is not connected, or the

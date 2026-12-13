@@ -40,11 +40,12 @@ public sealed class FakeTimer : ITimerResolutionService
 {
     public int Activations, Deactivations;
     public bool IsActive { get; private set; }
+    public uint TargetUnits { get; set; } = 5000;
     public event EventHandler<double>? ResolutionMeasured { add { } remove { } }
-    public double Activate() { Activations++; IsActive = true; return 0.5; }
+    public double Activate() { Activations++; IsActive = true; return TargetUnits / 10_000.0; }
     public Task<double> ActivateAsync(CancellationToken ct = default) => Task.FromResult(Activate());
     public void Deactivate() { Deactivations++; IsActive = false; }
-    public double QueryCurrentMs() => IsActive ? 0.5 : 15.625;   // Windows' own value with the app's timer off
+    public double QueryCurrentMs() => IsActive ? TargetUnits / 10_000.0 : 15.625;   // Windows' own value with the app's timer off
     public void Dispose() { }
 }
 
@@ -94,7 +95,7 @@ public sealed class FakeSystemInfo : ISystemInfoService
 {
     public PowerPlanInfo? GetPowerPlan() => new(Guid.Empty, "Ultimate Performance");
     public IReadOnlyList<PageFileInfo> GetPageFiles() => [new("C:", 4096, 1210, true)];
-    public GamingInfo GetGamingInfo() => new(true, true, true, true);
+    public GamingInfo GetGamingInfo() => new(true, true, true, true, VbsEnabled: true, WindowedGameOptimization: true);
     public PowerMode GetPowerMode() => PowerMode.BestPowerEfficiency;   // the longest label
 }
 
@@ -377,12 +378,13 @@ public static class Program
         enc.Save(fs);
     }
 
-    // The tab highlight slides for 200 ms after a tab change: render the
-    // settled page, not a frame of the slide.
+    // The tab highlight slides for 200 ms after a tab change and modals fade in
+    // over 120 ms: render the settled page, not a mid-transition frame.
     static void SettleAnimations(FrameworkElement fe)
     {
-        for (int i = 0; i < 40 && Walk(fe).OfType<FrameworkElement>()
-                 .Any(e => e.RenderTransform is TranslateTransform t && t.HasAnimatedProperties); i++)
+        for (int i = 0; i < 40 && (
+                 Walk(fe).OfType<FrameworkElement>().Any(e => e.RenderTransform is TranslateTransform t && t.HasAnimatedProperties)
+              || Walk(fe).OfType<ContentControl>().Any(c => c.HasContent && c.Opacity < 0.999)); i++)
         {
             Pump();
             System.Threading.Thread.Sleep(16);
@@ -437,6 +439,8 @@ public static class Program
             new FakeCleanupTarget("intel-shader", new CleanupScan(true, 180L << 20, 420), blocked: true),
             new FakeCleanupTarget("directx-shader", new CleanupScan(true, 320L << 20, 900), blocked: true),
             new FakeCleanupTarget("steam-shader", new CleanupScan(true, 2_400L << 20, 5200), blocked: true),
+            new FakeCleanupTarget("thumbnail-cache", new CleanupScan(true, 95L << 20, 42)),
+            new FakeCleanupTarget("launcher-caches", new CleanupScan(true, 620L << 20, 1800)),
             new FakeCleanupTarget("driver-leftovers", new CleanupScan(true, 1_100L << 20, 700)),
             new FakeCleanupTarget("user-temp", new CleanupScan(true, 845L << 20, 1200)),
             new FakeCleanupTarget("windows-temp", new CleanupScan(true, 120L << 20, 300)),
@@ -495,11 +499,13 @@ public static class Program
         SetField(vm, "_clearableMb", 2867L);
         SetField(vm, "_standbyLimitMb", 60);
         SetField(vm, "_freeLimitMb", 60);
+        SetField(vm, "_standbyLimitPercent", 15);
+        SetField(vm, "_freeLimitPercent", 8);
         SetField(vm, "_autoPurgeEnabled", false);
         SetField(vm, "_actualTimerMs", 0.5);
         SetField(vm, "_timerActive", true);
         SetField(vm, "_gameModeEnabled", true);
-        vm.Games.Add(new GameEntry { DisplayName = "cs2.exe",      ExecutablePath = @"C:\Windows\System32\notepad.exe" });
+        vm.Games.Add(new GameEntry { DisplayName = "cs2.exe",      ExecutablePath = @"C:\Windows\System32\notepad.exe", IsRunning = true });
         vm.Games.Add(new GameEntry { DisplayName = "VALORANT", ExecutablePath = @"C:\Windows\explorer.exe", AutoAdded = true, BoostPriority = false });
         vm.Games.Add(new GameEntry { DisplayName = "EldenRingNightreignWithAVeryLongName", ExecutablePath = @"C:\Windows\regedit.exe", AutoAdded = true });
         SetField(settingsVm, "_autoStartEnabled", true);
@@ -746,6 +752,17 @@ public static class Program
             SetField(vm, "_timerActive", theme is not ("Black" or "White"));
             SetField(vm, "_actualTimerMs", theme is "Black" or "White" ? 15.625 : 0.5);
             SetField(vm, "_timerLock", theme is "Light" or "Black" ? TimerLockMode.InGame : TimerLockMode.Unlocked);   // show two lock states
+            SetField(vm, "_autoPurgeUsePercent", theme is "Black" or "Light");
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.AutoPurgeUsePercent)]);
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.StandbyThresholdInput)]);
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.FreeThresholdInput)]);
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.StandbyLimitLabel)]);
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.FreeLimitLabel)]);
 
             var w = new MainWindow(vm)
             {
@@ -918,8 +935,8 @@ public static class Program
                         for (int x = 0; x < cw; x++) { shot.SetPixel(x, t, ringColor); shot.SetPixel(x, ch - 1 - t, ringColor); }
                         for (int y = 0; y < ch; y++) { shot.SetPixel(t, y, ringColor); shot.SetPixel(cw - 1 - t, y, ringColor); }
                     }
-                    // Windows 11 rounds the window (8 DIPs); the image is a rectangle: cut the corners.
-                    using var rounded = RoundWindowCorners(shot, 8 * dpi);
+                    // Outer window uses 16 DIP rounded corners; cut the PNG corners to match.
+                    using var rounded = RoundWindowCorners(shot, 16 * dpi);
                     rounded.Save(path, System.Drawing.Imaging.ImageFormat.Png);
                     bool cornersClear = rounded.GetPixel(0, 0).A == 0 && rounded.GetPixel(cw - 1, 0).A == 0
                                      && rounded.GetPixel(0, ch - 1).A == 0 && rounded.GetPixel(cw - 1, ch - 1).A == 0
@@ -1042,6 +1059,39 @@ public static class Program
                 failures += CheckLayout(root, $"{tag} installed games");
                 failures += CheckToolTips(root, $"{tag} installed games");
                 vm.CloseInstalledGamesCommand.Execute(null);
+                Pump();
+            }
+            // Rename game, Ignored games, and Timer verify overlays.
+            {
+                vm.OpenRenameGameCommand.Execute(vm.Games[0]);
+                Pump();
+                Save(root, Path.Combine(outDir, $"{tag}-4-rename-game.png"));
+                failures += CheckLayout(root, $"{tag} rename game");
+                failures += CheckToolTips(root, $"{tag} rename game");
+                vm.CloseRenameGameCommand.Execute(null);
+                Pump();
+
+                var ignoredSet = (HashSet<string>)typeof(MainViewModel).GetField("_ignoredGamePaths", Any)!.GetValue(vm)!;
+                ignoredSet.Add(@"C:\Program Files\SomeOverlayApp\SomeOverlayApp.exe");
+                vm.OpenIgnoredGamesCommand.Execute(null);
+                Pump();
+                Save(root, Path.Combine(outDir, $"{tag}-4-ignored-games.png"));
+                failures += CheckLayout(root, $"{tag} ignored games");
+                failures += CheckToolTips(root, $"{tag} ignored games");
+                vm.CloseIgnoredGamesCommand.Execute(null);
+                ignoredSet.Clear();
+                typeof(MainViewModel).GetMethod("SyncIgnoredGamesView", Any)!.Invoke(vm, null);
+                Pump();
+
+                typeof(MainViewModel).GetProperty("MeasureTimerJitter", Any)!.SetValue(vm,
+                    (Func<CancellationToken, Task<TimerJitterResult>>)(_ => Task.FromResult(
+                        new TimerJitterResult(0.5, 1.08, 0.99, 1.42, 0.08, 0.42, 40))));
+                vm.OpenTimerVerifyCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+                Pump();
+                Save(root, Path.Combine(outDir, $"{tag}-4-timer-verify.png"));
+                failures += CheckLayout(root, $"{tag} timer verify");
+                failures += CheckToolTips(root, $"{tag} timer verify");
+                vm.CloseTimerVerifyCommand.Execute(null);
                 Pump();
             }
             // "What's new" of a newer release: a long list, so the notes scroll and wrap.
@@ -1280,6 +1330,61 @@ public static class Program
             w.Close();
         }
 
+        // Curated accent themes: render status page and verify layout, primary button contrast, and tooltips.
+        foreach (var (theme, themeEnum) in new[]
+        {
+            ("Midnight", Theme.Midnight),
+            ("Crimson",  Theme.Crimson),
+            ("Amethyst", Theme.Amethyst),
+            ("Amber",    Theme.Amber),
+            ("Nord",     Theme.Nord),
+            ("Oled",     Theme.Oled),
+            ("OledLime", Theme.OledLime),
+            ("OledRed",  Theme.OledRed),
+        })
+        {
+            string tag = $"{theme}-en-US";
+            Log($"== {tag}");
+            vm.SelectedGame = vm.Games[1];
+            md[1] = new ResourceDictionary { Source = Pack($"Views/Styles/Palette.{theme}.xaml") };
+            md[2] = new ResourceDictionary { Source = Pack("Views/Strings/Strings.en-US.xaml") };
+            loc.SetLanguage(Language.English);
+            SetField(settingsVm, "_selectedTheme", themeEnum);
+            SetField(settingsVm, "_selectedLanguage", Language.English);
+            SetField(settingsVm, "_isOpen", false);
+            SetField(vm, "_statusMessage", loc.GetString("Str_Status_Ready"));
+            SetField(vm, "_refreshRateText", "144 Hz");
+            SetField(vm, "_timerActive", true);
+            SetField(vm, "_actualTimerMs", 0.5);
+            SetField(vm, "_timerLock", TimerLockMode.InGame);
+            SetField(vm, "_autoPurgeEnabled", true);
+
+            var w = new MainWindow(vm)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -30000, Top = -30000, ShowInTaskbar = false, ShowActivated = false,
+            };
+            w.Show();
+            Pump();
+            var root = (FrameworkElement)w.Content;
+            Save(root, Path.Combine(outDir, $"{tag}-1-status.png"));
+            failures += CheckLayout(root, tag + " status");
+            failures += CheckToolTips(root, tag + " status");
+            {
+                var dark = (Style)Application.Current.Resources["DarkButtonStyle"];
+                var want = ((SolidColorBrush)Application.Current.Resources["AccentOnText"]).Color;
+                var bad = Walk(root).OfType<Button>().Where(b => b.IsVisible && b.Style == dark)
+                    .SelectMany(b => Walk(b).OfType<TextBlock>().Select(t => (b, t)))
+                    .Where(x => x.t.Foreground is not SolidColorBrush s || s.Color != want).ToList();
+                int n = Walk(root).OfType<Button>().Count(b => b.IsVisible && b.Style == dark);
+                if (bad.Count > 0) failures++;
+                Log($"  {(bad.Count == 0 ? "OK  " : "FAIL")} [{tag} status] {n} accent button(s) use AccentOnText");
+            }
+            SetField(w, "_forceClose", true);
+            w.Close();
+            SetField(vm, "_autoPurgeEnabled", false);
+        }
+
         // Tray context menu in every theme, with the "Settings" row in hover state.
         foreach (var lang in new[] { "en-US", "tr-TR" })
         {
@@ -1290,12 +1395,17 @@ public static class Program
             try { Log($"  [{lang}] update balloon: \"{loc.GetString("Str_Tray_NotifyUpdateTitle")}\" / \"{string.Format(CultureInfo.CurrentCulture, loc.GetString("Str_Tray_NotifyUpdateBody"), "2.2.0")}\""); }
             catch (FormatException ex) { failures++; Log($"  FAIL [{lang}] update body format: {ex.Message}"); }
 
-            foreach (var themeEnum in new[] { Theme.Dark, Theme.Black, Theme.Light, Theme.White })
+            foreach (var themeEnum in new[]
+            {
+                Theme.Dark, Theme.Black, Theme.Light, Theme.White,
+                Theme.Midnight, Theme.Crimson, Theme.Amethyst, Theme.Amber, Theme.Nord,
+                Theme.Oled, Theme.OledLime, Theme.OledRed,
+            })
             {
                 var trayType = typeof(MainWindow).Assembly.GetType("StandbyAndTimer.Services.Tray.TrayIconService")!;
                 var tray = Activator.CreateInstance(trayType, [loc])!;
                 var menu = (WinForms.ContextMenuStrip)trayType.GetMethod("BuildMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(tray, null)!;
-                ((ITrayIconService)tray).Refresh(new TrayState(true, 3, DeepPurge: true, GameMode: true, TimerLock: TimerLockMode.Locked, AutoPurge: true, FreeRamMb: 4250, StandbyRamMb: 2860));
+                ((ITrayIconService)tray).Refresh(new TrayState(true, 3, DeepPurge: true, GameMode: true, TimerLock: TimerLockMode.Locked, AutoPurge: true, FreeRamMb: 4250, StandbyRamMb: 2860, ActiveGames: ["Counter-Strike 2"]));
                 // Same call path as App: public interface, after the menu exists.
                 ((ITrayIconService)tray).ApplyTheme(themeEnum);
                 _ = menu.Handle;

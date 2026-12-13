@@ -248,6 +248,163 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Logger.Info(FormattableString.Invariant($"Timer activated (silent={silent}, actual={ms:F3} ms)"));
     }
 
+    // ── Target resolution (0.5 ms / 1.0 ms) ─────────────────────────────────
+
+    public bool IsTimerTargetHalfMs => TimerTargetUnits <= 5_000;
+    public bool IsTimerTargetOneMs  => TimerTargetUnits > 5_000;
+
+    [RelayCommand]
+    private async Task SetTimerTargetAsync(string? target)
+    {
+        int next = string.Equals(target, "1.0", StringComparison.Ordinal) ? 10_000 : 5_000;
+        if (next == TimerTargetUnits) return;
+
+        TimerTargetUnits          = next;
+        _timerService.TargetUnits = (uint)next;
+        PersistSettings();
+
+        if (TimerActive)
+            await ActivateTimerInternalAsync(silent: true).ConfigureAwait(true);
+        else
+            StatusMessage = string.Format(
+                CultureInfo.CurrentCulture,
+                _localization.GetString("Str_Status_TimerTargetSet"),
+                next / 10_000.0);
+    }
+
+    // ── On-demand Sleep(1) jitter verification dialog ───────────────────────
+
+    private CancellationTokenSource? _timerVerifyCts;
+
+    internal Func<CancellationToken, Task<TimerJitterResult>>? MeasureTimerJitter { get; set; }
+
+    [ObservableProperty] private bool _isTimerVerifyVisible;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RunTimerVerifyCommand))]
+    [NotifyPropertyChangedFor(nameof(TimerVerifyVerdictText), nameof(TimerVerifyTone))]
+    private bool _isTimerVerifying;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(
+        nameof(TimerVerifyKernelText),
+        nameof(TimerVerifyAvgText),
+        nameof(TimerVerifyMinMaxText),
+        nameof(TimerVerifyDeltaText),
+        nameof(TimerVerifyGlobalText),
+        nameof(TimerVerifyVerdictText),
+        nameof(TimerVerifyTone))]
+    private TimerJitterResult? _timerVerifyResult;
+
+    public string TimerVerifyKernelText => TimerVerifyResult is { } r && r.KernelResolutionMs > 0
+        ? string.Format(CultureInfo.CurrentCulture, "{0:F3} ms", r.KernelResolutionMs)
+        : "—";
+
+    public string TimerVerifyAvgText => TimerVerifyResult is { SampleCount: > 0 } r
+        ? string.Format(CultureInfo.CurrentCulture, "{0:F2} ms", r.AverageSleepMs)
+        : "—";
+
+    public string TimerVerifyMinMaxText => TimerVerifyResult is { SampleCount: > 0 } r
+        ? string.Format(CultureInfo.CurrentCulture, "{0:F2} / {1:F2} ms", r.MinSleepMs, r.MaxSleepMs)
+        : "—";
+
+    public string TimerVerifyDeltaText => TimerVerifyResult is { SampleCount: > 0 } r
+        ? string.Format(CultureInfo.CurrentCulture, "+{0:F2} ms", r.AverageDeltaMs)
+        : "—";
+
+    public string TimerVerifyGlobalText
+    {
+        get
+        {
+            if (!SystemSettings.GlobalTimerSupported)
+                return _localization.GetString("Str_TimerVerify_GlobalWin10");
+            if (SystemSettings.RestartPending)
+                return _localization.GetString("Str_TimerVerify_GlobalRestart");
+            return _localization.GetString(SystemSettings.GlobalTimerEnabled
+                ? "Str_TimerVerify_GlobalOn"
+                : "Str_TimerVerify_GlobalOff");
+        }
+    }
+
+    /// <summary>"Good", "Attention", or "Neutral" for styling the verdict text.</summary>
+    public string TimerVerifyTone
+    {
+        get
+        {
+            if (IsTimerVerifying || TimerVerifyResult is not { SampleCount: > 0 } r) return "Neutral";
+            if (!TimerActive && r.AverageSleepMs >= 5.0) return "Neutral";
+            double targetMs = TimerTargetUnits / 10_000.0;
+            if (r.AverageSleepMs <= targetMs + 1.15 && r.MaxDeltaMs <= 3.0) return "Good";
+            return "Attention";
+        }
+    }
+
+    public string TimerVerifyVerdictText
+    {
+        get
+        {
+            if (IsTimerVerifying) return _localization.GetString("Str_TimerVerify_Running");
+            if (TimerVerifyResult is not { SampleCount: > 0 } r) return string.Empty;
+            if (!TimerActive && r.AverageSleepMs >= 5.0)
+                return _localization.GetString("Str_TimerVerify_VerdictOff");
+            double targetMs = TimerTargetUnits / 10_000.0;
+            if (r.AverageSleepMs <= targetMs + 1.15 && r.MaxDeltaMs <= 3.0)
+                return _localization.GetString("Str_TimerVerify_VerdictGood");
+            return _localization.GetString("Str_TimerVerify_VerdictJitter");
+        }
+    }
+
+    private void RefreshTimerVerifyLabels()
+    {
+        OnPropertyChanged(nameof(TimerVerifyGlobalText));
+        OnPropertyChanged(nameof(TimerVerifyVerdictText));
+    }
+
+    private bool CanRunTimerVerify() => !IsTimerVerifying;
+
+    [RelayCommand]
+    private async Task OpenTimerVerifyAsync()
+    {
+        IsTimerVerifyVisible = true;
+        OnPropertyChanged(nameof(TimerVerifyGlobalText));
+        await RunTimerVerifyAsync().ConfigureAwait(true);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRunTimerVerify))]
+    private async Task RunTimerVerifyAsync()
+    {
+        _timerVerifyCts?.Cancel();
+        _timerVerifyCts?.Dispose();
+        var cts = _timerVerifyCts = new CancellationTokenSource();
+
+        IsTimerVerifying = true;
+        try
+        {
+            var measure = MeasureTimerJitter
+                ?? (ct => TimerJitterBenchmark.MeasureAsync(_timerService.QueryCurrentMs, TimerJitterBenchmark.DefaultSamples, ct));
+            var result = await measure(cts.Token).ConfigureAwait(true);
+            if (!cts.IsCancellationRequested)
+                TimerVerifyResult = result;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Timer verify failed: {ex.Message}");
+        }
+        finally
+        {
+            if (_timerVerifyCts == cts)
+                IsTimerVerifying = false;
+        }
+    }
+
+    [RelayCommand]
+    private void CloseTimerVerify()
+    {
+        _timerVerifyCts?.Cancel();
+        IsTimerVerifyVisible = false;
+    }
+
     // ── Refresh rate (timer card) ───────────────────────────────────────────
 
     private readonly IDisplayInfoService? _display;

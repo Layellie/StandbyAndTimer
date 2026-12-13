@@ -38,8 +38,11 @@ public partial class MainWindow : Window
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
         ApplyDarkTitleBar(hwnd);
-        ApplyBorderColor(hwnd);
-        ApplyRoundedCorners(hwnd);
+        if (!AllowsTransparency)
+        {
+            ApplyBorderColor(hwnd);
+            ApplyRoundedCorners(hwnd);
+        }
     }
 
     // WindowStyle=None windows get square corners by default. Ask DWM for
@@ -58,9 +61,12 @@ public partial class MainWindow : Window
     // window, dark grey by default: a dark outline around a light theme. Give
     // it the theme's border colour, at start-up and when the theme changes.
     // Cosmetic only (Windows 10 refuses the attribute and keeps its border).
+    // Skipped for AllowsTransparency windows, whose outer XAML Border draws
+    // the themed rounded rim directly.
     internal static void ApplyBorderColor(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero) return;
+        if (HwndSource.FromHwnd(hwnd)?.RootVisual is Window { AllowsTransparency: true }) return;
         if (Application.Current?.Resources["BorderColor"] is not SolidColorBrush brush) return;
         int colorRef = ColorRef(brush.Color);
         _ = NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_BORDER_COLOR, ref colorRef, sizeof(int));
@@ -314,7 +320,21 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(new Action(HideOffscreen));
     }
 
-    // ── Title bar window controls (forwarded from cards:TitleBar) ────────────
+    // ── Outer corner clip + Title bar window controls ────────────────────────
+
+    private void OnRootGridSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
+        var clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height), 15, 15);
+        clip.Freeze();
+        RootGrid.Clip = clip;
+    }
+
+    private void OnTitleBarDrag(object? sender, EventArgs e)
+    {
+        try { DragMove(); }
+        catch (InvalidOperationException) { /* mouse button already released */ }
+    }
 
     private void OnTitleBarMinimize(object? sender, EventArgs e) => WindowState = WindowState.Minimized;
 
@@ -325,4 +345,7 @@ public partial class MainWindow : Window
     private void OnGameDropped(object? sender, string path) => _vm.AddGameFromPath(path);
 
     private void OnGameLaunchRequested(object? sender, Core.Models.GameEntry game) => _vm.LaunchGame(game);
+
+    private void OnGameReordered(object? sender, Views.Cards.GameReorderRequest request) =>
+        _vm.ReorderGame(request.Source, request.Target, request.InsertAfter);
 }

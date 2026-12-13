@@ -30,7 +30,10 @@
     <SolidColorBrush x:Key="SelectionFg"      Color="#F3F5F8"/>
     <SolidColorBrush x:Key="HoverBg"          Color="#1F2226"/>
     <SolidColorBrush x:Key="SuccessColor"     Color="#B8F03A"/>
+    <SolidColorBrush x:Key="WarningColor"     Color="#F5B942"/>
     <SolidColorBrush x:Key="DangerColor"      Color="#F87171"/>
+    <SolidColorBrush x:Key="MemoryUsedColor"  Color="#4A515C"/>
+    <SolidColorBrush x:Key="MemoryTrackBg"    Color="#242830"/>
 
     <!-- Modal overlay background — semi-transparent, tinted to AppBg -->
     <SolidColorBrush x:Key="ModalOverlayBrush" Color="#C00E0F11"/>

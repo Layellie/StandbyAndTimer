@@ -34,13 +34,22 @@ internal sealed class GameDetectionService : IGameDetectionService
         "standbyandtimer",
         // Chat, calls, streaming
         "discord", "ms-teams", "teams", "zoom", "obs64", "obs32",
+        "telegram", "whatsapp", "slack",
         // Browsers (F11 / video fullscreen)
         "chrome", "msedge", "firefox", "brave", "opera", "opera_gx", "vivaldi",
-        // Video players and presentations
+        // Video / music players and presentations
         "vlc", "mpc-hc", "mpc-hc64", "mpc-be", "mpc-be64", "potplayer", "potplayermini",
         "potplayermini64", "wmplayer", "microsoft.media.player", "video.ui", "powerpnt",
-        // Picture viewers and desktop apps that were added as games on a real PC
-        "photos", "claude",
+        "spotify", "stremio", "plex", "kodi", "netflix",
+        // IDEs, editors, terminals (F11 fullscreen)
+        "code", "devenv", "rider64", "idea64", "pycharm64", "webstorm64",
+        "clion64", "goland64", "androidstudio64", "cursor", "windsurf", "antigravity",
+        "sublime_text", "notepad++", "windowsterminal", "wt",
+        // Productivity, creative apps and game launchers
+        "photos", "claude", "notion", "figma", "obsidian", "acrobat", "acrord32",
+        "excel", "winword", "mspub", "onenote", "blender", "photoshop", "premiere",
+        "afterfx", "resolve", "steamwebhelper", "epicgameslauncher", "battle.net",
+        "riotclientux", "eadesktop", "upc",
     };
 
     /// <summary>

@@ -14,12 +14,20 @@ public sealed class ThemeDisplayConverter : IValueConverter
 
         string key = t switch
         {
-            Theme.Dark   => "Str_Theme_Dark",
-            Theme.Light  => "Str_Theme_Light",
-            Theme.Black  => "Str_Theme_Black",
-            Theme.White  => "Str_Theme_White",
-            Theme.System => "Str_Theme_System",
-            _            => string.Empty
+            Theme.Dark     => "Str_Theme_Dark",
+            Theme.Light    => "Str_Theme_Light",
+            Theme.Black    => "Str_Theme_Black",
+            Theme.White    => "Str_Theme_White",
+            Theme.Midnight => "Str_Theme_Midnight",
+            Theme.Crimson  => "Str_Theme_Crimson",
+            Theme.Amethyst => "Str_Theme_Amethyst",
+            Theme.Amber    => "Str_Theme_Amber",
+            Theme.Nord     => "Str_Theme_Nord",
+            Theme.Oled     => "Str_Theme_Oled",
+            Theme.OledLime => "Str_Theme_OledLime",
+            Theme.OledRed  => "Str_Theme_OledRed",
+            Theme.System   => "Str_Theme_System",
+            _              => string.Empty
         };
 
         return Application.Current?.Resources[key] as string ?? t.ToString();

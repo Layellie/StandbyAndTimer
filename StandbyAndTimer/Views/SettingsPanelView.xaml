@@ -9,8 +9,105 @@
     <UserControl.Resources>
         <conv:LanguageDisplayConverter x:Key="LangConv"/>
         <conv:ThemeDisplayConverter    x:Key="ThemeConv"/>
+        <conv:ThemeSwatchConverter     x:Key="ThemeSwatchConv"/>
         <conv:IdleOffDisplayConverter  x:Key="IdleOffConv"/>
         <BooleanToVisibilityConverter  x:Key="BoolToVis"/>
+
+        <!-- Compact Beta channel pill next to the startup update check toggle. -->
+        <Style x:Key="BetaPillButtonStyle" TargetType="Button">
+            <Setter Property="Cursor"           Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Focusable"        Value="False"/>
+            <Setter Property="Height"           Value="20"/>
+            <Setter Property="Padding"          Value="7,0"/>
+            <Setter Property="Margin"           Value="0,0,8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <TextBlock x:Name="lbl"
+                                       Text="{TemplateBinding Content}"
+                                       FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFgDim}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                            </Trigger>
+                            <Trigger Property="Tag">
+                                <Trigger.Value>
+                                    <sys:Boolean>True</sys:Boolean>
+                                </Trigger.Value>
+                                <Setter TargetName="bd"  Property="BorderBrush" Value="{DynamicResource AccentText}"/>
+                                <Setter TargetName="bd"  Property="Background"  Value="{DynamicResource AccentSubtle}"/>
+                                <Setter TargetName="lbl" Property="Foreground"  Value="{DynamicResource AccentText}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact two-press "Reset defaults" pill on the GENERAL header row:
+             explicit TextBlock so the app-level 13 px TextBlock style cannot
+             inflate the label inside a 20 px pill. -->
+        <Style x:Key="ResetPillButtonStyle" TargetType="Button">
+            <Setter Property="Cursor"           Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Focusable"        Value="False"/>
+            <Setter Property="Height"           Value="20"/>
+            <Setter Property="Padding"          Value="9,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Content"          Value="{DynamicResource Str_Settings_ResetDefaults}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <TextBlock x:Name="lbl"
+                                       Text="{TemplateBinding Content}"
+                                       FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFgDim}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd"  Property="Background"  Value="{DynamicResource HoverBg}"/>
+                                <Setter TargetName="bd"  Property="BorderBrush" Value="{DynamicResource AppFgDim}"/>
+                                <Setter TargetName="lbl" Property="Foreground"  Value="{DynamicResource AppFg}"/>
+                            </Trigger>
+                            <Trigger Property="Tag">
+                                <Trigger.Value>
+                                    <sys:Boolean>True</sys:Boolean>
+                                </Trigger.Value>
+                                <Setter TargetName="bd"  Property="BorderBrush" Value="{DynamicResource DangerColor}"/>
+                                <Setter TargetName="lbl" Property="Foreground"  Value="{DynamicResource DangerColor}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsResetDefaultsArmed}" Value="True">
+                    <Setter Property="Content" Value="{DynamicResource Str_Settings_ResetConfirm}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
 
         <!-- Hotkey pill: shows the combo; while its row is recording (Tag =
              IsRecordingX = true) it swaps to the "press keys" prompt in an
@@ -98,9 +195,17 @@
         </Grid.RowDefinitions>
 
         <!-- ═══════════════════ ROW 0-1: GENERAL | NOTIFICATIONS ═══════════════════ -->
-        <TextBlock Grid.Row="0" Grid.Column="0"
-                   Text="{DynamicResource Str_Settings_StartupSection}"
-                   Style="{StaticResource PageSectionLabelStyle}"/>
+        <Grid Grid.Row="0" Grid.Column="0">
+            <TextBlock Text="{DynamicResource Str_Settings_StartupSection}"
+                       Style="{StaticResource PageSectionLabelStyle}"/>
+            <Button Command="{Binding ResetDefaultsCommand}"
+                    Tag="{Binding IsResetDefaultsArmed}"
+                    ToolTip="{DynamicResource Str_Settings_ResetTip}"
+                    Style="{StaticResource ResetPillButtonStyle}"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="0,-3,0,4"/>
+        </Grid>
         <!-- Title-only rows like the Notifications card, descriptions in the
              tooltips: a third row with descriptions pushed the Hotkeys card
              past the bottom of the fixed window. Transparent backgrounds
@@ -128,11 +233,18 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{DynamicResource Str_Settings_CheckUpdateOnStartup}"
                                Style="{StaticResource SettingTitleStyle}"
-                               VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <CheckBox Grid.Column="1"
+                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <Button Grid.Column="1"
+                            Content="{DynamicResource Str_Settings_BetaChannel}"
+                            Command="{Binding ToggleBetaUpdatesCommand}"
+                            Tag="{Binding IncludeBetaUpdates}"
+                            ToolTip="{DynamicResource Str_Settings_BetaChannelTip}"
+                            Style="{StaticResource BetaPillButtonStyle}"/>
+                    <CheckBox Grid.Column="2"
                               IsChecked="{Binding UpdateCheckEnabled}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
@@ -298,8 +410,17 @@
                               Style="{StaticResource SettingsComboBoxStyle}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding Converter={StaticResource ThemeConv}}"
-                                           Foreground="{DynamicResource InputFg}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="11" Height="11" CornerRadius="6"
+                                            Background="{Binding Converter={StaticResource ThemeSwatchConv}, ConverterParameter=bg}"
+                                            BorderBrush="{Binding Converter={StaticResource ThemeSwatchConv}, ConverterParameter=accent}"
+                                            BorderThickness="2"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,7,0"/>
+                                    <TextBlock Text="{Binding Converter={StaticResource ThemeConv}}"
+                                               Foreground="{DynamicResource InputFg}"
+                                               VerticalAlignment="Center"/>
+                                </StackPanel>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
@@ -353,9 +474,8 @@
                             Command="{Binding ImportSettingsCommand}"
                             Style="{StaticResource GhostButtonStyle}"
                             Height="28" Padding="6,0"/>
-                    <!-- Check for updates and Download & Install share this
-                         cell: the latter replaces the former once an update
-                         is found, so the card never grows a row. -->
+                    <!-- Check for updates, Download & Install, and Cancel share this
+                         cell so the card never grows a row. -->
                     <Button Grid.Row="2" Grid.Column="0"
                             Content="{DynamicResource Str_Settings_CheckUpdate}"
                             Command="{Binding CheckUpdateCommand}"
@@ -366,6 +486,9 @@
                                     <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed"/>
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsDownloading}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
@@ -373,9 +496,28 @@
                     <Button Grid.Row="2" Grid.Column="0"
                             Content="{DynamicResource Str_Settings_DownloadInstall}"
                             Command="{Binding DownloadAndInstallCommand}"
-                            Style="{StaticResource DarkButtonStyle}"
+                            Height="28" Padding="6,0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource DarkButtonStyle}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding UpdateAvailable}" Value="True"/>
+                                            <Condition Binding="{Binding IsDownloading}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Grid.Row="2" Grid.Column="0"
+                            Content="{DynamicResource Str_Settings_CancelDownload}"
+                            Command="{Binding CancelDownloadCommand}"
+                            Style="{StaticResource GhostButtonStyle}"
                             Height="28" Padding="6,0"
-                            Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}"/>
+                            Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}"/>
                     <Button Grid.Row="2" Grid.Column="2"
                             Content="{DynamicResource Str_Settings_OpenLog}"
                             Command="{Binding OpenLogFolderCommand}"

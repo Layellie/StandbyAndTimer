@@ -20,17 +20,21 @@
                 <StackPanel Margin="0,0,0,12">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="9" Height="9" Fill="{DynamicResource AccentPrimary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock Text="{DynamicResource Str_Clean_shader-caches}" FontSize="14" Foreground="{DynamicResource AppFg}"/>
+                        <TextBlock Text="{Binding ActiveGroup.Name}" FontSize="14" Foreground="{DynamicResource AppFg}"/>
                     </StackPanel>
-                    <TextBlock Text="{DynamicResource Str_Shaders_Subtitle}" FontSize="12" FontWeight="Normal"
+                    <TextBlock Text="{Binding ActiveGroup.Subtitle}" FontSize="12" FontWeight="Normal"
                                Foreground="{DynamicResource AppFgDim}" Margin="17,0,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
 
                 <Border Style="{StaticResource SettingsGroupStyle}" Margin="0" Padding="12,6">
-                    <ItemsControl ItemsSource="{Binding Shaders.Caches}" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding ActiveGroup.Caches}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,4" Background="Transparent" ToolTip="{Binding Tip}">
+                                <Grid Margin="0,4" Background="Transparent" ToolTip="{Binding Tip}"
+                                      ContextMenuOpening="Row_ContextMenuOpening">
+                                    <Grid.ContextMenu>
+                                        <ContextMenu/>
+                                    </Grid.ContextMenu>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>

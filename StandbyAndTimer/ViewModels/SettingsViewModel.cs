@@ -46,6 +46,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool     _isOpen;
     [ObservableProperty] private bool     _autoStartEnabled;
     [ObservableProperty] private bool     _updateCheckEnabled = true;
+    [ObservableProperty] private bool     _includeBetaUpdates;
     [ObservableProperty] private Language _selectedLanguage = Language.English;
     [ObservableProperty] private Theme    _selectedTheme    = Theme.Dark;
     [ObservableProperty] private string   _updateStatus = string.Empty;
@@ -54,6 +55,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool     _notifyOnTimerToggle  = true;
     [ObservableProperty] private bool     _notifyOnGameDetected = true;
     [ObservableProperty] private bool     _notifyOnAutoClean    = true;
+    // Two-press "Reset defaults": the first press arms it (the button asks "Sure?"),
+    // the second one resets. Leaving the Settings tab disarms it.
+    [ObservableProperty] private bool     _isResetDefaultsArmed;
     [ObservableProperty] private string   _purgeHotkeyText      = "Ctrl+Alt+P";
     [ObservableProperty] private string   _timerHotkeyText      = "Ctrl+Alt+T";
     [ObservableProperty] private string   _autoPurgeHotkeyText  = "Ctrl+Alt+O";
@@ -123,8 +127,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DownloadAndInstallCommand))]
     [NotifyCanExecuteChangedFor(nameof(CheckUpdateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelDownloadCommand))]
     private bool _isDownloading;
 
+    private CancellationTokenSource? _downloadCts;
+    private UpdateCheckResult?       _pendingUpdateResult;
     private string? _pendingAssetUrl;
     private string? _pendingVersion;
     private string? _pendingSha256;
@@ -143,7 +150,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     public event EventHandler<AppSettings>? SettingsImported;
 
     public Language[] LanguageOptions { get; } = [Language.English, Language.Turkish];
-    public Theme[]    ThemeOptions    { get; } = [Theme.Dark, Theme.Black, Theme.Light, Theme.White, Theme.System];
+    public Theme[]    ThemeOptions    { get; } =
+    [
+        Theme.Dark, Theme.Black,
+        Theme.Oled, Theme.OledLime, Theme.OledRed,
+        Theme.Midnight, Theme.Crimson, Theme.Amethyst, Theme.Amber, Theme.Nord,
+        Theme.Light, Theme.White, Theme.System,
+    ];
 
     // Shown in the Settings panel footer. The release pipeline passes
     // -p:Version=X.Y.Z to dotnet publish so this lines up with the GitHub
@@ -192,7 +205,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         bool notifyOnPurge, bool notifyOnTimerToggle, bool notifyOnGameDetected,
         string purgeHotkey, string timerHotkey, string autoPurgeHotkey,
         bool timerIdleOffEnabled = false, int timerIdleOffMinutes = 10, bool timerOffOnBattery = false,
-        bool notifyOnAutoClean = true)
+        bool notifyOnAutoClean = true, bool includeBetaUpdates = false)
     {
         using (new InitScope(v => _isInitializing = v))
         {
@@ -203,6 +216,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             AutoStartEnabled     = autoStartEnabled;
             SelectedLanguage     = language;
             UpdateCheckEnabled   = updateCheckEnabled;
+            IncludeBetaUpdates   = includeBetaUpdates;
+            _updateService.IncludePreReleases = includeBetaUpdates;
             SelectedTheme        = theme;
             NotifyOnPurge        = notifyOnPurge;
             NotifyOnTimerToggle  = notifyOnTimerToggle;
@@ -280,7 +295,57 @@ public sealed partial class SettingsViewModel : ObservableObject
         else       System.Threading.Interlocked.Increment(ref _logReadTicket);
 
         // Leaving the Settings tab must never strand the hotkeys suspended.
-        if (!value) CancelHotkeyRecording();
+        if (!value)
+        {
+            CancelHotkeyRecording();
+            IsResetDefaultsArmed = false;
+        }
+    }
+
+    // ── Reset defaults ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Everything the user can set goes back to the app's defaults, except what
+    /// is not a preference: the game list (with its per-game rules, ignored
+    /// games and launch counts), the language, and the machine-specific state
+    /// MainViewModel keeps on an import (GlobalTimer*, last auto maintenance).
+    /// </summary>
+    internal static AppSettings BuildDefaultsKeepingLibrary(AppSettings current) => new()
+    {
+        Games             = current.Games,
+        IgnoredGamePaths  = current.IgnoredGamePaths,
+        Language          = current.Language,
+        FirstRunCompleted = true,
+    };
+
+    [RelayCommand]
+    private void ResetDefaults()
+    {
+        if (!IsResetDefaultsArmed)
+        {
+            IsResetDefaultsArmed = true;
+            return;
+        }
+        IsResetDefaultsArmed = false;
+        if (SnapshotProvider is null) return;
+
+        bool hadAutoStart = AutoStartEnabled;
+        try
+        {
+            ApplyImportedSettings(BuildDefaultsKeepingLibrary(SnapshotProvider()));
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("ResetDefaults", ex);
+            UpdateStatus = _localization.GetString("Str_Settings_ResetFailed");
+            return;
+        }
+
+        // Initialize runs without change events, so the scheduled task has to
+        // be removed here or the toggle would say off while it still starts.
+        if (hadAutoStart) _ = HandleAutoStartAsync(false);
+        UpdateStatus = _localization.GetString("Str_Settings_ResetDone");
+        Logger.Info("Settings reset to defaults");
     }
 
     // ── Hotkey rebinding ──────────────────────────────────────────────────────
@@ -429,6 +494,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    partial void OnIncludeBetaUpdatesChanged(bool value)
+    {
+        _updateService.IncludePreReleases = value;
+        if (_isInitializing) return;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    private void ToggleBetaUpdates() => IncludeBetaUpdates = !IncludeBetaUpdates;
+
     partial void OnNotifyOnPurgeChanged(bool value)
     {
         if (_isInitializing) return;
@@ -556,13 +631,38 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    // Everything after the file was read: persist, re-apply to the running
-    // session, re-register the hotkeys. Split from ImportSettings so it can
-    // be exercised without the file dialog.
+    // Everything after the file was read: merge + persist through MainViewModel
+    // (preserving machine-specific state), apply language/theme live, and
+    // re-register hotkeys. Split from ImportSettings so it can be exercised
+    // without the file dialog.
     internal void ApplyImportedSettings(AppSettings imported)
     {
-        _settingsService.Save(imported);
-        SettingsImported?.Invoke(this, imported);
+        Language prevLang  = SelectedLanguage;
+        Theme    prevTheme = SelectedTheme;
+
+        if (SettingsImported is not null)
+        {
+            // MainViewModel preserves machine-specific fields (GlobalTimer*,
+            // AutoCleanLastRunUtc), applies/clamps values, and persists the
+            // merged snapshot.
+            SettingsImported.Invoke(this, imported);
+        }
+        else
+        {
+            _settingsService.Save(imported);
+            using (new InitScope(v => _isInitializing = v))
+            {
+                SelectedLanguage = imported.Language;
+                SelectedTheme    = imported.Theme;
+            }
+        }
+
+        // Settings.Initialize ran inside _isInitializing=true, so language and
+        // theme must be applied live here instead of waiting for a restart.
+        if (SelectedLanguage != prevLang || _localization.CurrentLanguage != SelectedLanguage)
+            _localization.SetLanguage(SelectedLanguage);
+        if (SelectedTheme != prevTheme || _themeService.CurrentTheme != SelectedTheme)
+            _themeService.SetTheme(SelectedTheme);
 
         // The import set the hotkey texts through Initialize (no change
         // events), so the global registrations still held the old combos.
@@ -578,11 +678,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanCheckUpdate))]
     private async Task CheckUpdateAsync()
     {
-        UpdateAvailable = false;
-        _pendingAssetUrl = null;
-        _pendingVersion  = null;
-        _pendingSha256   = null;
+        UpdateAvailable      = false;
+        _pendingUpdateResult = null;
+        _pendingAssetUrl     = null;
+        _pendingVersion      = null;
+        _pendingSha256       = null;
 
+        _updateService.IncludePreReleases = IncludeBetaUpdates;
         UpdateStatus = _localization.GetString("Str_Settings_UpdateChecking");
         var result = await _updateService.CheckAsync().ConfigureAwait(true);
 
@@ -592,6 +694,18 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        ApplyUpdateResult(result, openNotes: true, openPageIfNoAsset: true);
+    }
+
+    /// <summary>
+    /// Stores a newer release result (from CheckUpdateAsync or SilentUpdateCheckAsync),
+    /// updates status / Download &amp; Install availability, and optionally opens the notes overlay.
+    /// </summary>
+    internal void ApplyUpdateResult(UpdateCheckResult result, bool openNotes, bool openPageIfNoAsset = false)
+    {
+        if (!result.IsNewer) return;
+
+        _pendingUpdateResult = result;
         UpdateStatus = string.Format(
             CultureInfo.CurrentCulture,
             _localization.GetString("Str_Settings_UpdateAvailable"),
@@ -603,9 +717,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             _pendingVersion  = result.LatestVersion;
             _pendingSha256   = result.ExpectedSha256;
             UpdateAvailable  = true;
-            ShowUpdateNotes(result);
+            if (openNotes) ShowUpdateNotes(result);
         }
-        else if (!string.IsNullOrWhiteSpace(result.ReleaseUrl))
+        else if (openPageIfNoAsset && !string.IsNullOrWhiteSpace(result.ReleaseUrl))
         {
             // Release found but no .exe asset attached — fall back to opening the
             // release page so the user can grab the binary manually.
@@ -613,7 +727,31 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Opens the release notes overlay for a previously detected update (e.g. clicking the update tray balloon).</summary>
+    internal bool OpenPendingUpdateNotes()
+    {
+        if (_pendingUpdateResult is not { IsNewer: true } result) return false;
+        ShowUpdateNotes(result);
+        return IsUpdateNotesVisible;
+    }
+
+    [RelayCommand]
+    private void OpenUpdateNotes()
+    {
+        if (!OpenPendingUpdateNotes())
+            IsOpen = true;
+    }
+
     private bool CanCheckUpdate() => !IsDownloading;
+
+    private bool CanCancelDownload() => IsDownloading;
+
+    [RelayCommand(CanExecute = nameof(CanCancelDownload))]
+    private void CancelDownload()
+    {
+        try { _downloadCts?.Cancel(); }
+        catch (ObjectDisposedException) { }
+    }
 
     private void ShowUpdateNotes(UpdateCheckResult result)
     {
@@ -652,10 +790,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         IsDownloading = true;
+        var cts = new CancellationTokenSource();
+        _downloadCts = cts;
+        string? targetPath = null;
         try
         {
             Directory.CreateDirectory(UpdateService.DownloadDirectory);
-            string targetPath = Path.Combine(
+            targetPath = Path.Combine(
                 UpdateService.DownloadDirectory,
                 $"{UpdateService.DownloadedInstallerPrefix}{_pendingVersion ?? "latest"}.exe");
 
@@ -666,7 +807,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     (int)p));
 
             await _updateService
-                .DownloadAsync(_pendingAssetUrl!, targetPath, _pendingSha256!, progress)
+                .DownloadAsync(_pendingAssetUrl!, targetPath, _pendingSha256!, progress, cts.Token)
                 .ConfigureAwait(true);
 
             UpdateStatus = _localization.GetString("Str_Settings_LaunchingInstaller");
@@ -688,11 +829,24 @@ public sealed partial class SettingsViewModel : ObservableObject
             await Task.Delay(800).ConfigureAwait(true);
             Application.Current.Shutdown();
         }
+        catch (OperationCanceledException)
+        {
+            if (targetPath is not null)
+                try { if (File.Exists(targetPath)) File.Delete(targetPath); } catch { }
+            Logger.Info("Update download canceled by user");
+            UpdateStatus  = _localization.GetString("Str_Settings_DownloadCanceled");
+            IsDownloading = false;
+        }
         catch (Exception ex)
         {
             Logger.Error("DownloadAndInstall", ex);
             UpdateStatus = _localization.GetString("Str_Settings_DownloadFailed") + ": " + ex.Message;
             IsDownloading = false;
+        }
+        finally
+        {
+            if (ReferenceEquals(_downloadCts, cts)) _downloadCts = null;
+            cts.Dispose();
         }
     }
 

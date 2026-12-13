@@ -4,6 +4,9 @@ public sealed class AppSettings
 {
     public int         StandbyLimitMb        { get; set; }
     public int         FreeLimitMb           { get; set; }
+    public bool        AutoPurgeUsePercent   { get; set; }
+    public int         StandbyLimitPercent   { get; set; }
+    public int         FreeLimitPercent      { get; set; }
     public bool        AutoPurgeEnabled      { get; set; }
     public bool        GameModeEnabled       { get; set; }
     public bool        AutoStartEnabled      { get; set; }
@@ -17,9 +20,13 @@ public sealed class AppSettings
     // v2.3.0 — the lock on the Timer card: Unlocked / Locked (every start) /
     // InGame (follows the listed games).
     public TimerLockMode TimerLock           { get; set; }
+    // Desired timer resolution in 100-ns units: 5000 = 0.5 ms (default), 10000 = 1.0 ms.
+    public int           TimerTargetUnits    { get; set; } = 5000;
     public Language    Language              { get; set; } = Language.English;
     public Theme       Theme                 { get; set; } = Theme.Dark;
     public bool        UpdateCheckEnabled    { get; set; } = true;
+    // Optional pre-release / beta update channel (off by default).
+    public bool        IncludeBetaUpdates    { get; set; }
     // True until the user dismisses the first-run wizard. Defaulting to true
     // means *every* fresh install gets the onboarding overlay; the wizard's
     // Finish handler sets this to false + persists so it never reappears.
@@ -90,6 +97,11 @@ public sealed class AppSettings
     public string      AutoPurgeHotkey       { get; set; } = "Ctrl+Alt+O";
 
     public List<GameEntry> Games             { get; set; } = [];
+
+    // Automatic Game Mode list sorting by most-launched games (LaunchCount desc).
+    // Off by default so existing manual order stays untouched; dragging a game
+    // to reorder manually switches this back off.
+    public bool AutoSortGamesByMostPlayed    { get; set; }
 
     // v2.2.0 — exes the user removed after fullscreen detection auto-added
     // them. Detection never re-adds these; adding one by hand clears it.

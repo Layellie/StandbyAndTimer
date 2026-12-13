@@ -50,6 +50,8 @@ public partial class App : Application
 
     private System.Drawing.Icon?  _iconBase;
     private System.Drawing.Icon?  _iconActive;
+    private System.Drawing.Icon?  _iconActiveTinted;
+    private bool                  _lastBalloonWasUpdate;
 
     // ── Start-up ─────────────────────────────────────────────────────────────
     // OnStartup lists the steps in order; each step is a method below it.
@@ -212,6 +214,7 @@ public partial class App : Application
         // they show changes (OnViewModelPropertyChanged). A timer used to
         // rebuild them every 3 seconds for as long as the app ran.
         tray.RefreshRequested += (_, _) => RefreshTray();
+        tray.BalloonClicked   += OnTrayBalloonClicked;
     }
 
     private void CreateWindow(bool startHidden)
@@ -259,12 +262,26 @@ public partial class App : Application
     private void InitTray()
     {
         if (_tray is null || _iconActive is not null) return;
-        // Tray: grey while the timer is off, the lime app icon while it is on.
+        // Tray: grey while the timer is off, theme-accented icon while it is on.
         _iconActive = AppIconLoader.LoadAppIcon();
         _iconBase   = AppIconLoader.BuildIdleIcon(_iconActive);
-        _tray.Initialize(_iconBase, _iconActive);
+        var (icon, tinted) = BuildActiveIconForTheme(EffectiveTheme());
+        _iconActiveTinted = tinted;
+        _tray.Initialize(_iconBase, icon);
         RefreshTray();
         Mark("tray");
+    }
+
+    private (System.Drawing.Icon Icon, System.Drawing.Icon? OwnedTinted) BuildActiveIconForTheme(Core.Models.Theme theme)
+    {
+        if (_iconActive is null) return (_iconBase!, null);
+        // The bundled icon is already lime; tint only for themes with a different accent.
+        if (theme is Core.Models.Theme.Dark or Core.Models.Theme.Black or Core.Models.Theme.OledLime
+                  or Core.Models.Theme.Light or Core.Models.Theme.White)
+            return (_iconActive, null);
+
+        var tinted = AppIconLoader.BuildTintedIcon(_iconActive, TrayMenuPalette.For(theme).AccentColor);
+        return (tinted, tinted);
     }
 
     /// <summary>
@@ -349,6 +366,9 @@ public partial class App : Application
         if (_mainWindow is not null)
             _mainWindow.MinimizedToTrayOnClose -= OnMinimizedToTrayOnClose;
 
+        if (_tray is not null)
+            _tray.BalloonClicked -= OnTrayBalloonClicked;
+
         // Release every Win32 RegisterHotKey before the HWND goes away —
         // otherwise the OS keeps the registrations bound to a dead window
         // and the next launch fails with "hot key already registered."
@@ -358,6 +378,7 @@ public partial class App : Application
 
         AppIconLoader.DisposeIcon(ref _iconBase);
         AppIconLoader.DisposeIcon(ref _iconActive);
+        AppIconLoader.DisposeIcon(ref _iconActiveTinted);
 
         // Task.Run hop so the async chain inside ShutdownAsync resumes on a
         // ThreadPool thread instead of the WPF dispatcher we're blocking with
@@ -467,6 +488,14 @@ public partial class App : Application
         _viewModel.Settings.IsOpen = true;
     }
 
+    private void OnTrayBalloonClicked(object? sender, EventArgs e)
+    {
+        if (!_lastBalloonWasUpdate || _viewModel is null) return;
+        _lastBalloonWasUpdate = false;
+        ShowSettings();
+        _viewModel.Settings.OpenPendingUpdateNotes();
+    }
+
     private static bool RegisterHotkeyFromSetting(IHotkeyService svc, string id, string? text, Action handler)
     {
         var parsed = HotkeyBinding.Parse(text ?? string.Empty);
@@ -497,7 +526,16 @@ public partial class App : Application
     private void OnThemeChanged(object? sender, EventArgs e) =>
         Dispatcher.InvokeAsync(() =>
         {
-            _tray?.ApplyTheme(EffectiveTheme());
+            var effective = EffectiveTheme();
+            _tray?.ApplyTheme(effective);
+            if (_iconActive is not null)
+            {
+                var oldTinted = _iconActiveTinted;
+                var (icon, newTinted) = BuildActiveIconForTheme(effective);
+                _iconActiveTinted = newTinted;
+                _tray?.SetActiveIcon(icon);
+                AppIconLoader.DisposeIcon(ref oldTinted);
+            }
 
             if (_mainWindow is null) return;
             var hwnd = new System.Windows.Interop.WindowInteropHelper(_mainWindow).Handle;
@@ -519,7 +557,8 @@ public partial class App : Application
                            or nameof(MainViewModel.AutoPurgeEnabled)
                            or nameof(MainViewModel.DeepPurge)
                            or nameof(MainViewModel.GameModeEnabled)
-                           or nameof(MainViewModel.TimerLock))
+                           or nameof(MainViewModel.TimerLock)
+                           or nameof(MainViewModel.RunningGameNames))
             Dispatcher.InvokeAsync(RefreshTray);
     }
 
@@ -528,7 +567,8 @@ public partial class App : Application
         if (_tray is null || _viewModel is null) return;
         _tray.Refresh(new TrayState(_viewModel.TimerActive, _viewModel.PurgeCount,
             _viewModel.DeepPurge, _viewModel.GameModeEnabled, _viewModel.TimerLock,
-            _viewModel.AutoPurgeEnabled, _viewModel.FreeRamMb, _viewModel.StandbyRamMb));
+            _viewModel.AutoPurgeEnabled, _viewModel.FreeRamMb, _viewModel.StandbyRamMb,
+            _viewModel.RunningGameNames));
     }
 
     // `_localization!`: these handlers are only subscribed AFTER _localization
@@ -545,6 +585,7 @@ public partial class App : Application
             MainViewModel.FormatSize(notice.Result.FreedMb),
             _viewModel!.DescribePurge(notice.Result),
             notice.TotalPurges);
+        _lastBalloonWasUpdate = false;
         _tray?.ShowBalloon(title, body);
     }
 
@@ -559,6 +600,7 @@ public partial class App : Application
                 CultureInfo.CurrentCulture,
                 _localization.GetString("Str_Detect_NotifyBody"),
                 fileName);
+            _lastBalloonWasUpdate = false;
             _tray?.ShowBalloon(title, body);
             Logger.Info($"GameDetection balloon shown for {fileName}");
         }
@@ -573,13 +615,17 @@ public partial class App : Application
             CultureInfo.CurrentCulture,
             _localization!.GetString("Str_GameNotify_Title"),
             args.GameName);
+        _lastBalloonWasUpdate = false;
         _tray?.ShowBalloon(title, args.Body);
     }
 
     // The safe cleanups ran by themselves (Auto maintenance). MainViewModel raises
     // this only while Settings -> Notifications -> Auto maintenance is on.
-    private void OnAutoMaintenanceNotification(object? sender, string body) =>
+    private void OnAutoMaintenanceNotification(object? sender, string body)
+    {
+        _lastBalloonWasUpdate = false;
         _tray?.ShowBalloon(_localization!.GetString("Str_Tray_NotifyAutoCleanTitle"), body);
+    }
 
     private void OnTimerToggledNotification(object? sender, TimerToggledArgs args)
     {
@@ -593,12 +639,14 @@ public partial class App : Application
                 args.ActualMs)
             : _localization.GetString("Str_Tray_NotifyTimerOffBody");
 
+        _lastBalloonWasUpdate = false;
         _tray?.ShowBalloon(title, body);
     }
 
     private void OnMinimizedToTrayOnClose(object? sender, EventArgs e)
     {
         if (_localization is null) return;
+        _lastBalloonWasUpdate = false;
         _tray?.ShowBalloon(
             _localization.GetString("Str_Tray_NotifyBackgroundTitle"),
             _localization.GetString("Str_Tray_NotifyBackgroundBody"));
@@ -613,6 +661,7 @@ public partial class App : Application
             await Task.Delay(TimeSpan.FromSeconds(8)).ConfigureAwait(false);
             var svc = _services?.GetService<IUpdateService>();
             if (svc is null) return;
+            svc.IncludePreReleases = _userSettings?.IncludeBetaUpdates == true;
             var result = await svc.CheckAsync().ConfigureAwait(false);
             if (result.IsNewer)
             {
@@ -620,11 +669,15 @@ public partial class App : Application
                 // up Application.Current.Resources, which belongs to the UI
                 // thread, and this method resumes on the thread pool.
                 await Dispatcher.InvokeAsync(() =>
+                {
+                    _viewModel?.Settings.ApplyUpdateResult(result, openNotes: false);
+                    _lastBalloonWasUpdate = true;
                     _tray?.ShowBalloon(
                         _localization!.GetString("Str_Tray_NotifyUpdateTitle"),
                         string.Format(CultureInfo.CurrentCulture,
                             _localization.GetString("Str_Tray_NotifyUpdateBody"),
-                            result.LatestVersion)));
+                            result.LatestVersion));
+                });
             }
         }
         catch (Exception ex) { Logger.Warn($"SilentUpdateCheck: {ex.Message}"); }

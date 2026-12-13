@@ -14,6 +14,10 @@ internal sealed partial class UpdateService : IUpdateService
 {
     private const string ReleasesUrl =
         "https://api.github.com/repos/Layellie/StandbyAndTimer/releases/latest";
+    private const string AllReleasesUrl =
+        "https://api.github.com/repos/Layellie/StandbyAndTimer/releases?per_page=10";
+
+    public bool IncludePreReleases { get; set; }
 
     // Matches "SHA256: abcdef...", "sha-256 = abcdef..." or the release
     // notes' Markdown form "SHA256: `abcdef...`" in release body text.
@@ -42,28 +46,35 @@ internal sealed partial class UpdateService : IUpdateService
 
     public async Task<UpdateCheckResult> CheckAsync(CancellationToken ct = default)
     {
+        bool includePre = IncludePreReleases;
         try
         {
-            using var resp = await _meta.GetAsync(ReleasesUrl, ct).ConfigureAwait(false);
+            string endpoint = includePre ? AllReleasesUrl : ReleasesUrl;
+            using var resp = await _meta.GetAsync(endpoint, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
                 return UpdateCheckResult.None();
 
             await using var stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
 
-            string? tag = doc.RootElement.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() : null;
-            string? url = doc.RootElement.TryGetProperty("html_url", out var urlEl) ? urlEl.GetString() : null;
+            string current = CurrentVersion();
+            JsonElement? chosen = includePre
+                ? SelectLatestRelease(doc.RootElement, current, includePreReleases: true)
+                : doc.RootElement;
+            if (chosen is not { } release) return UpdateCheckResult.None();
+
+            string? tag = release.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() : null;
+            string? url = release.TryGetProperty("html_url", out var urlEl) ? urlEl.GetString() : null;
             if (string.IsNullOrWhiteSpace(tag)) return UpdateCheckResult.None();
 
-            string current = CurrentVersion();
-            bool   newer   = IsNewer(tag, current);
+            bool newer = IsNewer(tag, current, includePre);
 
-            string assetUrl = newer ? FindSetupAssetUrl(doc.RootElement) : string.Empty;
-            string sha256   = newer ? await ResolveSha256Async(doc.RootElement, ct).ConfigureAwait(false) : string.Empty;
+            string assetUrl = newer ? FindSetupAssetUrl(release) : string.Empty;
+            string sha256   = newer ? await ResolveSha256Async(release, ct).ConfigureAwait(false) : string.Empty;
 
-            Logger.Info($"UpdateCheck: current={current} latest={tag} newer={newer} " +
+            Logger.Info($"UpdateCheck: current={current} latest={tag} beta={includePre} newer={newer} " +
                         $"asset={(assetUrl.Length > 0)} sha256={(sha256.Length > 0 ? "yes" : "no")}");
-            string body = newer && doc.RootElement.TryGetProperty("body", out var bodyEl) && bodyEl.ValueKind == JsonValueKind.String
+            string body = newer && release.TryGetProperty("body", out var bodyEl) && bodyEl.ValueKind == JsonValueKind.String
                 ? bodyEl.GetString() ?? string.Empty
                 : string.Empty;
             return new UpdateCheckResult(newer, tag!, url ?? string.Empty, assetUrl, sha256, body);
@@ -73,6 +84,31 @@ internal sealed partial class UpdateService : IUpdateService
             Logger.Warn($"UpdateCheck failed: {ex.Message}");
             return UpdateCheckResult.None();
         }
+    }
+
+    internal static JsonElement? SelectLatestRelease(JsonElement root, string current, bool includePreReleases)
+    {
+        if (root.ValueKind != JsonValueKind.Array) return null;
+
+        JsonElement? best = null;
+        string? bestTag = null;
+        foreach (var item in root.EnumerateArray())
+        {
+            if (item.TryGetProperty("draft", out var draftEl) && draftEl.ValueKind == JsonValueKind.True)
+                continue;
+            if (!includePreReleases
+                && item.TryGetProperty("prerelease", out var preEl) && preEl.ValueKind == JsonValueKind.True)
+                continue;
+            string? tag = item.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() : null;
+            if (string.IsNullOrWhiteSpace(tag)) continue;
+
+            if (bestTag is null || IsNewer(tag, bestTag, includePreReleases))
+            {
+                best = item;
+                bestTag = tag;
+            }
+        }
+        return best;
     }
 
     public async Task DownloadAsync(
@@ -105,20 +141,29 @@ internal sealed partial class UpdateService : IUpdateService
         long downloaded = 0;
 
         // Stream into the destination file while feeding the same bytes into
-        // the hash transform — no second read pass needed.
-        await using (var dst = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        // the hash transform — no second read pass needed. On cancellation or
+        // error, delete the partial file so no incomplete installer stays behind.
+        try
         {
-            var buffer = new byte[81920];
-            int read;
-            while ((read = await src.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+            await using (var dst = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                await dst.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-                sha.TransformBlock(buffer, 0, read, null, 0);
-                downloaded += read;
-                if (total is > 0)
-                    progress?.Report((double)downloaded / total.Value * 100.0);
+                var buffer = new byte[81920];
+                int read;
+                while ((read = await src.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                {
+                    await dst.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                    sha.TransformBlock(buffer, 0, read, null, 0);
+                    downloaded += read;
+                    if (total is > 0)
+                        progress?.Report((double)downloaded / total.Value * 100.0);
+                }
+                sha.TransformFinalBlock([], 0, 0);
             }
-            sha.TransformFinalBlock([], 0, 0);
+        }
+        catch
+        {
+            try { if (File.Exists(targetPath)) File.Delete(targetPath); } catch { /* best-effort cleanup */ }
+            throw;
         }
 
         string actual = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
@@ -242,14 +287,56 @@ internal sealed partial class UpdateService : IUpdateService
     /// release beats a pre-release. A pre-release tag is never offered (the
     /// /releases/latest endpoint skips them anyway), nor is an unreadable one.
     /// </summary>
-    internal static bool IsNewer(string tag, string current)
+    internal static bool IsNewer(string tag, string current) =>
+        IsNewer(tag, current, includePreReleases: false);
+
+    internal static bool IsNewer(string tag, string current, bool includePreReleases)
     {
-        if (!TryParseVersion(tag, out var latest, out bool latestIsPre) || latestIsPre)
+        if (!TryParseVersion(tag, out var latest, out string? latestPre))
             return false;
-        if (!TryParseVersion(current, out var running, out bool runningIsPre))
+        bool latestIsPre = latestPre is not null;
+        if (latestIsPre && !includePreReleases)
+            return false;
+
+        if (!TryParseVersion(current, out var running, out string? runningPre))
             return true;   // unreadable own version: let the user decide
+        bool runningIsPre = runningPre is not null;
+
         int cmp = latest.CompareTo(running);
-        return cmp > 0 || (cmp == 0 && runningIsPre);
+        if (cmp != 0) return cmp > 0;
+        if (!latestIsPre && runningIsPre) return true;   // final release beats its pre-release
+        if (latestIsPre && !runningIsPre) return false;  // pre-release never beats its own final release
+        if (latestIsPre && runningIsPre)
+            return ComparePreRelease(latestPre!, runningPre!) > 0;
+        return false;
+    }
+
+    // Natural comparison for pre-release labels ("beta2" < "beta10", "beta9" < "rc1").
+    private static int ComparePreRelease(string a, string b)
+    {
+        int ia = 0, ib = 0;
+        while (ia < a.Length && ib < b.Length)
+        {
+            bool digA = char.IsAsciiDigit(a[ia]);
+            bool digB = char.IsAsciiDigit(b[ib]);
+            if (digA && digB)
+            {
+                int sa = ia, sb = ib;
+                while (ia < a.Length && char.IsAsciiDigit(a[ia])) ia++;
+                while (ib < b.Length && char.IsAsciiDigit(b[ib])) ib++;
+                if (long.TryParse(a[sa..ia], out long na) && long.TryParse(b[sb..ib], out long nb))
+                {
+                    int cmp = na.CompareTo(nb);
+                    if (cmp != 0) return cmp;
+                    continue;
+                }
+            }
+            int chCmp = char.ToLowerInvariant(a[ia]).CompareTo(char.ToLowerInvariant(b[ib]));
+            if (chCmp != 0) return chCmp;
+            ia++;
+            ib++;
+        }
+        return a.Length.CompareTo(b.Length);
     }
 
     internal static string FindSetupAssetUrl(JsonElement root)
@@ -326,20 +413,21 @@ internal sealed partial class UpdateService : IUpdateService
         return string.Empty;
     }
 
-    // "v2.4.0-beta1+3f2a1c9" -> 2.4.0.0, isPreRelease = true. Build metadata
+    // "v2.4.0-beta1+3f2a1c9" -> 2.4.0.0, preRelease = "beta1". Build metadata
     // after '+' is ignored; anything after '-' marks a pre-release.
-    private static bool TryParseVersion(string text, out Version version, out bool isPreRelease)
+    private static bool TryParseVersion(string text, out Version version, out string? preRelease)
     {
         var s = text.Trim().TrimStart('v', 'V');
         int plus = s.IndexOf('+');
         if (plus >= 0) s = s[..plus];
         int dash = s.IndexOf('-');
-        isPreRelease = dash >= 0;
+        preRelease = dash >= 0 ? s[(dash + 1)..].Trim() : null;
         if (dash >= 0) s = s[..dash];
 
         if (!Version.TryParse(s, out var v))
         {
             version = new Version(0, 0, 0, 0);
+            preRelease = null;
             return false;
         }
         // A 3-part tag (e.g. "v2.0.2") parses to Version(2,0,2) with

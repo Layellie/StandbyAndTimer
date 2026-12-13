@@ -248,16 +248,25 @@ public class MaintenanceViewModelTests
     public async Task Windows_gaming_rows_show_their_state()
     {
         var vm = new MaintenanceViewModel([], new InMemoryCleanupStatsStore(),
-                                          new GamingInfoFake(new GamingInfo(null, true, false, true)),
+                                          new GamingInfoFake(new GamingInfo(null, true, false, true, VbsEnabled: true, WindowedGameOptimization: true)),
                                           new FakeTools(), NullProxy.Of<IDownloadsService>(), new FakeLocalization());
 
         await vm.RefreshAsync();
 
         Assert.Equal("Str_Maint_WindowsDefault", vm.HagsText);
+        Assert.Equal(SettingTone.Neutral, vm.HagsTone);
         Assert.Equal("Str_Maint_On", vm.RecordingText);
+        Assert.Equal(SettingTone.Attention, vm.RecordingTone);
         Assert.Equal("Str_Maint_Off", vm.MemoryIntegrityText);
+        Assert.Equal(SettingTone.Neutral, vm.MemoryIntegrityTone);
+        Assert.Equal("Str_Maint_On", vm.VbsText);
+        Assert.Equal(SettingTone.Attention, vm.VbsTone);
+        Assert.Equal("Str_Maint_On", vm.WindowedOptText);
+        Assert.Equal(SettingTone.Good, vm.WindowedOptTone);
         Assert.Equal("Str_Maint_On", vm.GameModeText);
+        Assert.Equal(SettingTone.Good, vm.GameModeTone);
         Assert.Equal("Str_Maint_PowerBest", vm.PowerModeText);
+        Assert.Equal(SettingTone.Good, vm.PowerModeTone);
     }
 
     // ── Shader caches row (spec §10.1) ──────────────────────────────────────

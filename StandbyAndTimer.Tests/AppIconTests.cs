@@ -54,4 +54,25 @@ public class AppIconTests
             }
         Assert.Equal(0, coloured);
     }
+
+    [Fact]
+    public void The_tinted_icon_shifts_saturated_pixels_to_the_theme_accent_and_keeps_alpha()
+    {
+        using var lime   = new Icon(IcoPath(), 32, 32);
+        using var tinted = AppIconLoader.BuildTintedIcon(lime, Color.FromArgb(0x38, 0xBD, 0xF8));
+        using var a = lime.ToBitmap();
+        using var b = tinted.ToBitmap();
+
+        int shiftedToCyan = 0;
+        for (int y = 0; y < b.Height; y++)
+            for (int x = 0; x < b.Width; x++)
+            {
+                Color orig = a.GetPixel(x, y), got = b.GetPixel(x, y);
+                Assert.InRange(got.A - orig.A, -1, 1);
+                int chroma = Math.Max(orig.R, Math.Max(orig.G, orig.B)) - Math.Min(orig.R, Math.Min(orig.G, orig.B));
+                if (orig.A > 200 && chroma > 80 && got.B > got.R + 40)
+                    shiftedToCyan++;
+            }
+        Assert.True(shiftedToCyan > 20, $"Expected lime ring pixels to shift to cyan (got {shiftedToCyan})");
+    }
 }

@@ -1,0 +1,42 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Crimson palette — vivid coral-crimson accent on deep velvet-charcoal
+         surfaces (#0F0B0D page, #181215 cards). WCAG contrast on SurfaceBg:
+         AppFg ~16.5:1, AppFgDim ~9.5:1, AccentText ~7.3:1. -->
+    <SolidColorBrush x:Key="AppBg"            Color="#0F0B0D"/>
+    <SolidColorBrush x:Key="SurfaceBg"        Color="#181215"/>
+    <SolidColorBrush x:Key="Surface2Bg"       Color="#21191D"/>
+    <SolidColorBrush x:Key="AppFg"            Color="#F7F1F3"/>
+    <SolidColorBrush x:Key="AppFgDim"         Color="#C5B7BC"/>
+    <!-- Non-text only (scrollbar thumb, toggle-off track) -->
+    <SolidColorBrush x:Key="AppFgMuted"       Color="#75656B"/>
+    <SolidColorBrush x:Key="AccentPrimary"    Color="#FF5C77"/>
+    <SolidColorBrush x:Key="AccentHover"      Color="#FF758C"/>
+    <SolidColorBrush x:Key="AccentPressed"    Color="#E1415D"/>
+    <SolidColorBrush x:Key="AccentSubtle"     Color="#36131C"/>
+    <SolidColorBrush x:Key="AccentOnText"     Color="#140508"/>
+    <SolidColorBrush x:Key="AccentText"       Color="#FF758C"/>
+    <SolidColorBrush x:Key="InputBg"          Color="#100C0E"/>
+    <SolidColorBrush x:Key="InputFg"          Color="#EFE7EA"/>
+    <SolidColorBrush x:Key="InputBorder"      Color="#3A2930"/>
+    <SolidColorBrush x:Key="InputFocusBorder" Color="#FF5C77"/>
+    <SolidColorBrush x:Key="BorderColor"      Color="#2E2227"/>
+    <SolidColorBrush x:Key="SeparatorBrush"   Color="#261C20"/>
+    <SolidColorBrush x:Key="SelectionBg"      Color="#4A1926"/>
+    <SolidColorBrush x:Key="SelectionFg"      Color="#F7F1F3"/>
+    <SolidColorBrush x:Key="HoverBg"          Color="#261C21"/>
+    <SolidColorBrush x:Key="SuccessColor"     Color="#FF5C77"/>
+    <SolidColorBrush x:Key="WarningColor"     Color="#F5B942"/>
+    <SolidColorBrush x:Key="DangerColor"      Color="#EF4444"/>
+    <SolidColorBrush x:Key="MemoryUsedColor"  Color="#57444C"/>
+    <SolidColorBrush x:Key="MemoryTrackBg"    Color="#291F24"/>
+
+    <!-- Modal overlay background — semi-transparent, tinted to AppBg -->
+    <SolidColorBrush x:Key="ModalOverlayBrush" Color="#C00F0B0D"/>
+
+    <!-- Title bar DWM mode hint: 1 = dark, 0 = light -->
+    <sys:Int32 x:Key="DwmDarkMode" xmlns:sys="clr-namespace:System;assembly=System.Runtime">1</sys:Int32>
+
+</ResourceDictionary>

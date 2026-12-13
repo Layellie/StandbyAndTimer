@@ -154,13 +154,26 @@ internal sealed class SystemInfoService : ISystemInfoService
 
     // ── Gaming rows (spec §9.3): the registry values Windows' own pages write ──
 
-    public GamingInfo GetGamingInfo() => new(
-        Hags(ReadValue(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode")),
-        BackgroundRecording(ReadValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled"),
-                            ReadValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "HistoricalCaptureEnabled")),
-        MemoryIntegrity(ReadValue(Registry.LocalMachine,
-            @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled")),
-        GameMode(ReadValue(Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled")));
+    public GamingInfo GetGamingInfo()
+    {
+        bool memoryIntegrity = MemoryIntegrity(ReadValue(Registry.LocalMachine,
+            @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled"));
+        bool vbs = Vbs(ReadValue(Registry.LocalMachine,
+            @"SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity"), memoryIntegrity);
+        bool? windowedOpt = Environment.OSVersion.Version.Build >= 22621
+            ? WindowedGameOptimization(ReadValue(Registry.CurrentUser,
+                @"Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings"))
+            : null;
+
+        return new(
+            Hags(ReadValue(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode")),
+            BackgroundRecording(ReadValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled"),
+                                ReadValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "HistoricalCaptureEnabled")),
+            memoryIntegrity,
+            GameMode(ReadValue(Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled")),
+            vbs,
+            windowedOpt);
+    }
 
     /// <summary>HwSchMode: 2 on, 1 off; anything else means Windows decides (null).</summary>
     internal static bool? Hags(object? hwSchMode) => hwSchMode switch
@@ -175,6 +188,31 @@ internal sealed class SystemInfoService : ISystemInfoService
         appCapture is not 0 && historical is 1;
 
     internal static bool MemoryIntegrity(object? enabled) => enabled is 1;
+
+    /// <summary>Virtualization-Based Security: enabled if EnableVirtualizationBasedSecurity = 1, or implied by HVCI.</summary>
+    internal static bool Vbs(object? enableVbs, bool memoryIntegrity) =>
+        enableVbs is 1 || (enableVbs is not 0 && memoryIntegrity);
+
+    /// <summary>
+    /// Windows 11 "Optimizations for windowed games" (DirectFlip / SwapEffectUpgradeEnable
+    /// inside DirectXUserGlobalSettings): "SwapEffectUpgradeEnable=1" on, "=0" off, absent = Windows default (null).
+    /// </summary>
+    internal static bool? WindowedGameOptimization(object? directXUserGlobalSettings)
+    {
+        if (directXUserGlobalSettings is not string raw || string.IsNullOrWhiteSpace(raw))
+            return null;
+        foreach (string part in raw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            int eq = part.IndexOf('=');
+            if (eq <= 0) continue;
+            if (!part[..eq].Trim().Equals("SwapEffectUpgradeEnable", StringComparison.OrdinalIgnoreCase))
+                continue;
+            string val = part[(eq + 1)..].Trim();
+            if (val == "1") return true;
+            if (val == "0") return false;
+        }
+        return null;
+    }
 
     /// <summary>Game Mode is on unless turned off (AutoGameModeEnabled = 0).</summary>
     internal static bool GameMode(object? autoGameMode) => autoGameMode is not 0;

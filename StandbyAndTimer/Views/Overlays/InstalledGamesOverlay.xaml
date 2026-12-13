@@ -99,9 +99,15 @@
                 </Border>
 
                 <Grid Grid.Row="3" Margin="0,12,0,0">
-                    <Button Content="{DynamicResource Str_Dl_Close}"
-                            Command="{Binding DataContext.CloseInstalledGamesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Left" MinWidth="80" Height="30"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Button Content="{DynamicResource Str_Dl_Close}"
+                                Command="{Binding DataContext.CloseInstalledGamesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                Style="{StaticResource GhostButtonStyle}" MinWidth="80" Height="30" Margin="0,0,8,0"/>
+                        <Button Content="{Binding DataContext.IgnoredGamesButtonText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                Command="{Binding DataContext.OpenIgnoredGamesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                ToolTip="{DynamicResource Str_Ignored_ButtonTip}"
+                                Style="{StaticResource GhostButtonStyle}" Padding="10,0" Height="30"/>
+                    </StackPanel>
                     <Button Content="{DynamicResource Str_Scan_AddSelected}" Command="{Binding AddSelectedCommand}"
                             Style="{StaticResource DarkButtonStyle}" HorizontalAlignment="Right" MinWidth="160" Height="30"/>
                 </Grid>

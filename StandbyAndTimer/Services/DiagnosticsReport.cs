@@ -14,13 +14,17 @@ internal sealed record DiagnosticsInfo
     public bool          TimerOn            { get; init; }
     public double        ActualTimerMs      { get; init; }
     public TimerLockMode TimerLock          { get; init; }
+    public int           TimerTargetUnits   { get; init; } = 5000;
     public bool          GlobalTimerOn      { get; init; }
     public bool          GlobalTimerRestart { get; init; }
     public bool          AutoPurge          { get; init; }
     public bool          AutoPurgeIdleOnly  { get; init; }
-    public bool          AutoPurgeInGames   { get; init; }
-    public int           StandbyLimitMb     { get; init; }
-    public int           FreeLimitMb        { get; init; }
+    public bool          AutoPurgeInGames    { get; init; }
+    public bool          AutoPurgeUsePercent { get; init; }
+    public int           StandbyLimitMb      { get; init; }
+    public int           FreeLimitMb         { get; init; }
+    public int           StandbyLimitPercent { get; init; }
+    public int           FreeLimitPercent    { get; init; }
     public bool          LightPurge         { get; init; }
     public bool          DeepPurge          { get; init; }
     public long          TotalRamMb         { get; init; }
@@ -30,6 +34,8 @@ internal sealed record DiagnosticsInfo
     public IReadOnlyList<GameEntry> Games   { get; init; } = [];
     public string        Language           { get; init; } = "";
     public string        Theme              { get; init; } = "";
+    public bool          IncludeBetaUpdates { get; init; }
+    public GamingInfo?   GamingHealth       { get; init; }
 }
 
 /// <summary>
@@ -56,14 +62,23 @@ internal static partial class DiagnosticsReport
         sb.AppendLine(windows);
         sb.AppendLine(inv, $"{runtime}, administrator: {YesNo(elevated)}");
         sb.AppendLine(inv, $"Language / theme: {s.Language} / {s.Theme}");
+        sb.AppendLine(inv, $"Update channel: {(s.IncludeBetaUpdates ? "beta" : "stable")}");
         sb.AppendLine();
 
-        sb.AppendLine(inv, $"Timer: {OnOff(s.TimerOn)}, system timer now {s.ActualTimerMs.ToString("F3", inv)} ms, lock: {s.TimerLock}");
+        string targetMs = (Math.Clamp(s.TimerTargetUnits, 5000, 10_000) / 10_000.0).ToString("F1", inv);
+        sb.AppendLine(inv, $"Timer: {OnOff(s.TimerOn)}, system timer now {s.ActualTimerMs.ToString("F3", inv)} ms, lock: {s.TimerLock}, target: {targetMs} ms");
         sb.AppendLine(inv, $"Timer for all games (GlobalTimerResolutionRequests): {OnOff(s.GlobalTimerOn)}{(s.GlobalTimerRestart ? ", waiting for a restart" : "")}");
+        if (s.GamingHealth is { } gh)
+        {
+            sb.AppendLine(inv, $"Gaming settings: HAGS={Tri(gh.Hags)}, DirectFlip={Tri(gh.WindowedGameOptimization)}, VBS={Tri(gh.VbsEnabled)}, MemoryIntegrity={Tri(gh.MemoryIntegrity)}, BackgroundRecording={Tri(gh.BackgroundRecording)}, GameMode={Tri(gh.GameMode)}");
+        }
 
         string mode = s.DeepPurge ? "deep" : s.LightPurge ? "light" : "normal";
         string when = s.AutoPurgeIdleOnly ? ", only when idle" : s.AutoPurgeInGames ? ", only while a game runs" : "";
-        sb.AppendLine(inv, $"Auto purge: {OnOff(s.AutoPurge)}, standby at least {s.StandbyLimitMb} MB, free below {s.FreeLimitMb} MB{when}, {mode} purge");
+        string limits = s.AutoPurgeUsePercent
+            ? $"standby at least {s.StandbyLimitPercent}%, free below {s.FreeLimitPercent}%"
+            : $"standby at least {s.StandbyLimitMb} MB, free below {s.FreeLimitMb} MB";
+        sb.AppendLine(inv, $"Auto purge: {OnOff(s.AutoPurge)}, {limits}{when}, {mode} purge");
         sb.AppendLine(inv, $"Memory: {s.TotalRamMb} MB total, {s.FreeRamMb} MB free, {s.StandbyRamMb} MB standby");
 
         sb.AppendLine(inv, $"Game mode: {OnOff(s.GameMode)}, {s.Games.Count} game(s) listed");
@@ -86,6 +101,7 @@ internal static partial class DiagnosticsReport
 
     private static string OnOff(bool v) => v ? "on" : "off";
     private static string YesNo(bool v) => v ? "yes" : "no";
+    private static string Tri(bool? v)  => v is null ? "n/a" : OnOff(v.Value);
 
     /// <summary>"Windows 11 Home 24H2 (build 26100.4061), X64": ProductName says Windows 10 on 11, so the build decides.</summary>
     internal static string WindowsVersion()

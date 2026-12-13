@@ -54,6 +54,105 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ClearableTip));
     }
 
+    // ── Stacked RAM bar (Used / Standby / Free + auto-purge threshold marker) ─
+
+    public long UsedRamMb => Math.Max(0, TotalRamMb - FreeRamMb - StandbyRamMb);
+
+    public GridLength MemoryBarUsedLength =>
+        TotalRamMb > 0 ? new GridLength(UsedRamMb, GridUnitType.Star) : new GridLength(0, GridUnitType.Star);
+
+    public GridLength MemoryBarStandbyLength =>
+        TotalRamMb > 0 ? new GridLength(Math.Max(0, StandbyRamMb), GridUnitType.Star) : new GridLength(0, GridUnitType.Star);
+
+    public GridLength MemoryBarFreeLength =>
+        TotalRamMb > 0 && (UsedRamMb + StandbyRamMb + FreeRamMb) > 0
+            ? new GridLength(Math.Max(0, FreeRamMb), GridUnitType.Star)
+            : new GridLength(1, GridUnitType.Star);
+
+    public GridLength MemoryBarGapLength =>
+        TotalRamMb > 0 && StandbyRamMb > 0 && UsedRamMb > 0
+            ? new GridLength(2, GridUnitType.Pixel)
+            : new GridLength(0, GridUnitType.Pixel);
+
+    internal double EffectiveFreeThresholdMb() =>
+        AutoPurgeUsePercent
+            ? (TotalRamMb > 0 && FreeLimitPercent > 0 ? TotalRamMb * (FreeLimitPercent / 100.0) : 0)
+            : Math.Max(0, FreeLimitMb);
+
+    public bool ShowMemoryThresholdMarker
+    {
+        get
+        {
+            if (!AutoPurgeEnabled || TotalRamMb <= 0) return false;
+            double freeMb = EffectiveFreeThresholdMb();
+            return freeMb > 0 && freeMb < TotalRamMb;
+        }
+    }
+
+    public GridLength MemoryThresholdLeftLength
+    {
+        get
+        {
+            if (!ShowMemoryThresholdMarker) return new GridLength(1, GridUnitType.Star);
+            double ratio = Math.Clamp(EffectiveFreeThresholdMb() / TotalRamMb, 0.01, 0.99);
+            return new GridLength(1.0 - ratio, GridUnitType.Star);
+        }
+    }
+
+    public GridLength MemoryThresholdRightLength
+    {
+        get
+        {
+            if (!ShowMemoryThresholdMarker) return new GridLength(0, GridUnitType.Star);
+            double ratio = Math.Clamp(EffectiveFreeThresholdMb() / TotalRamMb, 0.01, 0.99);
+            return new GridLength(ratio, GridUnitType.Star);
+        }
+    }
+
+    public string MemoryBarTip
+    {
+        get
+        {
+            if (TotalRamMb <= 0) return string.Empty;
+            long used = UsedRamMb;
+            long standby = Math.Max(0, StandbyRamMb);
+            long free = Math.Max(0, FreeRamMb);
+            int usedPct    = (int)Math.Round(used    * 100.0 / TotalRamMb);
+            int standbyPct = (int)Math.Round(standby * 100.0 / TotalRamMb);
+            int freePct    = (int)Math.Round(free    * 100.0 / TotalRamMb);
+
+            string line = string.Format(
+                CultureInfo.CurrentCulture,
+                _localization.GetString("Str_Card_MemoryBarTip"),
+                FormatSize(used), usedPct,
+                FormatSize(standby), standbyPct,
+                FormatSize(free), freePct);
+
+            if (ShowMemoryThresholdMarker)
+            {
+                long threshMb = (long)Math.Round(EffectiveFreeThresholdMb());
+                line += Environment.NewLine + string.Format(
+                    CultureInfo.CurrentCulture,
+                    _localization.GetString("Str_Card_MemoryBarThresholdTip"),
+                    FormatSize(threshMb));
+            }
+            return line;
+        }
+    }
+
+    private void NotifyMemoryBarChanged()
+    {
+        OnPropertyChanged(nameof(UsedRamMb));
+        OnPropertyChanged(nameof(MemoryBarUsedLength));
+        OnPropertyChanged(nameof(MemoryBarStandbyLength));
+        OnPropertyChanged(nameof(MemoryBarFreeLength));
+        OnPropertyChanged(nameof(MemoryBarGapLength));
+        OnPropertyChanged(nameof(ShowMemoryThresholdMarker));
+        OnPropertyChanged(nameof(MemoryThresholdLeftLength));
+        OnPropertyChanged(nameof(MemoryThresholdRightLength));
+        OnPropertyChanged(nameof(MemoryBarTip));
+    }
+
     // ── Purge history (kept across restarts) ────────────────────────────────
 
     private void OnPurgeSucceeded(object? sender, PurgeResult result) =>
@@ -234,6 +333,62 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Purge button, AUTO PURGE hotkey, recommended thresholds ─────────────
 
+    public int StandbyThresholdInput
+    {
+        get => AutoPurgeUsePercent ? StandbyLimitPercent : StandbyLimitMb;
+        set
+        {
+            if (AutoPurgeUsePercent) StandbyLimitPercent = Math.Clamp(value, 0, 100);
+            else StandbyLimitMb = Math.Max(0, value);
+        }
+    }
+
+    public int FreeThresholdInput
+    {
+        get => AutoPurgeUsePercent ? FreeLimitPercent : FreeLimitMb;
+        set
+        {
+            if (AutoPurgeUsePercent) FreeLimitPercent = Math.Clamp(value, 0, 100);
+            else FreeLimitMb = Math.Max(0, value);
+        }
+    }
+
+    public string StandbyLimitLabel => _localization.GetString(
+        AutoPurgeUsePercent ? "Str_Purge_StandbyPercentLabel" : "Str_Purge_StandbyLimitLabel");
+
+    public string FreeLimitLabel => _localization.GetString(
+        AutoPurgeUsePercent ? "Str_Purge_FreePercentLabel" : "Str_Purge_FreeLimitLabel");
+
+    public string? StandbyThresholdTip => FormatPercentTip(StandbyLimitPercent);
+
+    public string? FreeThresholdTip => FormatPercentTip(FreeLimitPercent);
+
+    private string? FormatPercentTip(int percent)
+    {
+        if (!AutoPurgeUsePercent) return null;
+        if (TotalRamMb <= 0 || percent <= 0)
+            return _localization.GetString("Str_Purge_PercentTip");
+        long mb = (long)Math.Round(TotalRamMb * (percent / 100.0));
+        return string.Format(CultureInfo.CurrentCulture,
+            _localization.GetString("Str_Purge_PercentValueTip"),
+            percent, FormatSize(TotalRamMb), FormatSize(mb));
+    }
+
+    [RelayCommand]
+    private void SetAutoPurgeUnit(string? unit) =>
+        AutoPurgeUsePercent = string.Equals(unit, "%", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Recommended (StandbyLimitPercent, FreeLimitPercent) for a given total RAM in MB.
+    /// </summary>
+    public static (int StandbyPercent, int FreePercent) GetRecommendedPercentThresholds(long totalRamMb) => totalRamMb switch
+    {
+        <= 0     => (15, 10),
+        <= 12288 => (15, 12),   // <= 8 GB
+        <= 24576 => (15, 8),    // 16 GB
+        _        => (15, 6),    // 32 GB+
+    };
+
     /// <summary>
     /// Recommended (StandbyLimitMb, FreeLimitMb) for a given total RAM in MB,
     /// matching the table in the About / Usage Guide.
@@ -251,6 +406,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ApplyRecommendedThresholds()
     {
+        if (AutoPurgeUsePercent)
+        {
+            var (standbyPct, freePct) = GetRecommendedPercentThresholds(TotalRamMb);
+            StandbyLimitPercent = standbyPct;
+            FreeLimitPercent    = freePct;
+            PersistSettings();
+            StatusMessage = string.Format(CultureInfo.CurrentCulture,
+                _localization.GetString("Str_Status_RecommendedPercentApplied"), standbyPct, freePct);
+            Logger.Info($"Applied recommended percent thresholds: Standby={standbyPct}%, Free={freePct}% (TotalRam={TotalRamMb} MB)");
+            return;
+        }
+
         var (standby, free) = GetRecommendedThresholds(TotalRamMb);
         StandbyLimitMb = standby;
         FreeLimitMb    = free;

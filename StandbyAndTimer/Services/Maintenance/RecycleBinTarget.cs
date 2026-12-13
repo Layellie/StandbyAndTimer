@@ -23,6 +23,7 @@ internal sealed class RecycleBinTarget : ICleanupTarget
 
     public string Id => CleanupTargetIds.RecycleBin;
     public bool BlockedWhileGameRuns => false;
+    public string? ShellFolderUri => "shell:RecycleBinFolder";
 
     public Task<CleanupScan> ScanAsync(CancellationToken ct) => StaTask.Run(() =>
     {

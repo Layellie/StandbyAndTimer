@@ -68,6 +68,72 @@ internal static class AppIconLoader
         }
     }
 
+    /// <summary>
+    /// Recolors the saturated lime ring/glyph pixels of <paramref name="appIcon"/>
+    /// to match the active theme's <paramref name="accent"/> while keeping neutral
+    /// dark background pixels and anti-aliased alpha edges intact.
+    /// </summary>
+    internal static System.Drawing.Icon BuildTintedIcon(System.Drawing.Icon appIcon, System.Drawing.Color accent)
+    {
+        try
+        {
+            using var src = appIcon.ToBitmap();
+            using var bmp = new System.Drawing.Bitmap(src.Width, src.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+
+            int peak = 1;
+            for (int y = 0; y < src.Height; y++)
+            {
+                for (int x = 0; x < src.Width; x++)
+                {
+                    var c = src.GetPixel(x, y);
+                    if (c.A == 0) continue;
+                    int max = Math.Max(c.R, Math.Max(c.G, c.B));
+                    int min = Math.Min(c.R, Math.Min(c.G, c.B));
+                    if (max - min > 25 && max > peak) peak = max;
+                }
+            }
+
+            for (int y = 0; y < src.Height; y++)
+            {
+                for (int x = 0; x < src.Width; x++)
+                {
+                    var c = src.GetPixel(x, y);
+                    if (c.A == 0)
+                    {
+                        bmp.SetPixel(x, y, c);
+                        continue;
+                    }
+
+                    int max = Math.Max(c.R, Math.Max(c.G, c.B));
+                    int min = Math.Min(c.R, Math.Min(c.G, c.B));
+                    int chroma = max - min;
+                    if (chroma <= 18)
+                    {
+                        bmp.SetPixel(x, y, c);
+                        continue;
+                    }
+
+                    // Blend smoothly by pixel saturation so anti-aliased transitions
+                    // between the dark badge and the accent ring stay crisp.
+                    float sat   = Math.Clamp(chroma / (float)Math.Max(1, max), 0f, 1f);
+                    float scale = Math.Clamp(max / (float)peak, 0f, 1f);
+                    int r = (int)Math.Round(c.R * (1f - sat) + accent.R * scale * sat);
+                    int g = (int)Math.Round(c.G * (1f - sat) + accent.G * scale * sat);
+                    int b = (int)Math.Round(c.B * (1f - sat) + accent.B * scale * sat);
+                    bmp.SetPixel(x, y, System.Drawing.Color.FromArgb(
+                        c.A, Math.Clamp(r, 0, 255), Math.Clamp(g, 0, 255), Math.Clamp(b, 0, 255)));
+                }
+            }
+
+            return BitmapToIcon(bmp);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"BuildTintedIcon: {ex.Message}");
+            return (System.Drawing.Icon)appIcon.Clone();
+        }
+    }
+
     internal static void DisposeIcon(ref System.Drawing.Icon? icon)
     {
         if (icon is null) return;

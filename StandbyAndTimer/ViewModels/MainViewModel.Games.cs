@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -72,6 +74,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Listed games starting and exiting (every monitor tick) ──────────────
 
+    private IReadOnlyList<string> _runningGameNames = [];
+
+    /// <summary>Display names of listed games currently running (updated on the monitor tick).</summary>
+    public IReadOnlyList<string> RunningGameNames
+    {
+        get => _runningGameNames;
+        private set => SetProperty(ref _runningGameNames, value);
+    }
+
+    private void UpdateRunningIndicators()
+    {
+        var active = new List<string>();
+        foreach (var game in Games)
+        {
+            bool runningNow = _runningGames.Contains(game.ExecutablePath);
+            game.IsRunning = runningNow;
+            if (runningNow) active.Add(game.DisplayName);
+        }
+        if (!_runningGameNames.SequenceEqual(active, StringComparer.Ordinal))
+            RunningGameNames = active;
+    }
+
     /// <summary>
     /// Per tick: lets the in-game lock act, then announces each listed game
     /// that was not running at the last tick.
@@ -81,6 +105,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // The usual tick: no listed game runs and none did a second ago.
         if (running.Count == 0 && _runningGames.Count == 0)
         {
+            if (_runningGameNames.Count > 0 || Games.Any(g => g.IsRunning))
+                UpdateRunningIndicators();
             await ApplyGameStateAsync(false).ConfigureAwait(true);
             return;
         }
@@ -89,6 +115,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var exited  = _runningGames.Where(p => !running.Contains(p, StringComparer.OrdinalIgnoreCase)).ToList();
         _runningGames.Clear();
         _runningGames.UnionWith(running);
+        UpdateRunningIndicators();
 
         // The IN GAME lock follows only the games that want the timer
         // ("Timer on while it runs"); a game removed from the list meanwhile counts as one.
@@ -97,14 +124,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         await ApplyGameStateAsync(timerGameRunning).ConfigureAwait(true);
 
         bool purgeNow = false;
+        bool launchedAny = false;
         foreach (string path in started)
         {
             var game = Games.FirstOrDefault(g => g.ExecutablePath.Equals(path, StringComparison.OrdinalIgnoreCase));
             if (game is null) continue;   // removed from the list meanwhile
             game.IsMissing = false;       // it runs, so it is there
+            game.LaunchCount++;
+            launchedAny = true;
             purgeNow |= game.PurgeOnStart;
             GameStartedNotification?.Invoke(this, new GameStartedArgs(game.DisplayName, DescribeGameStart(game)));
             Logger.Info($"Game started: {game.DisplayName}");
+        }
+        if (launchedAny)
+        {
+            if (AutoSortGamesByMostPlayed)
+                SortGamesByMostPlayed();
+            PersistSettings();
         }
 
         // "Purge once when it starts": one purge for the tick even if two such
@@ -310,6 +346,120 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RemoveGame();
     }
 
+    // ── Rename game dialog ──────────────────────────────────────────────────
+
+    private GameEntry? _renamingGame;
+
+    [ObservableProperty] private bool   _isRenameGameVisible;
+    [ObservableProperty] private string _renameGameInput       = string.Empty;
+    [ObservableProperty] private string _renameGameDefaultName = string.Empty;
+
+    [RelayCommand]
+    private void OpenRenameGame(GameEntry? game)
+    {
+        if ((game ?? SelectedGame) is not { } target) return;
+        _renamingGame         = target;
+        RenameGameDefaultName = target.DefaultDisplayName;
+        RenameGameInput       = target.DisplayName;
+        IsRenameGameVisible   = true;
+    }
+
+    [RelayCommand]
+    private void SaveRenameGame()
+    {
+        if (_renamingGame is not { } target)
+        {
+            IsRenameGameVisible = false;
+            return;
+        }
+        string trimmed = (RenameGameInput ?? string.Empty).Trim();
+        string next = trimmed.Length > 0 ? trimmed : target.DefaultDisplayName;
+        target.DisplayName  = next;
+        _renamingGame       = null;
+        IsRenameGameVisible = false;
+        _gamesView?.Refresh();
+        OnPropertyChanged(nameof(HasNoGameSearchMatches));
+        UpdateRunningIndicators();
+        PersistSettings();
+        StatusMessage = string.Format(CultureInfo.CurrentCulture,
+            _localization.GetString("Str_Status_GameRenamed"), next);
+        Logger.Info($"Game renamed: {target.ExecutablePath} -> {next}");
+    }
+
+    [RelayCommand]
+    private void ResetRenameGame()
+    {
+        if (_renamingGame is { } target)
+            RenameGameInput = target.DefaultDisplayName;
+    }
+
+    [RelayCommand]
+    private void CloseRenameGame()
+    {
+        _renamingGame       = null;
+        IsRenameGameVisible = false;
+    }
+
+    // ── Ignored games manager ───────────────────────────────────────────────
+
+    public ObservableCollection<IgnoredGameItem> IgnoredGames { get; } = [];
+
+    [ObservableProperty] private bool _isIgnoredGamesVisible;
+
+    public int  IgnoredGamesCount => _ignoredGamePaths.Count;
+    public bool HasIgnoredGames   => _ignoredGamePaths.Count > 0;
+
+    public string IgnoredGamesButtonText => IgnoredGamesCount > 0
+        ? string.Format(CultureInfo.CurrentCulture, _localization.GetString("Str_Ignored_ButtonCount"), IgnoredGamesCount)
+        : _localization.GetString("Str_Ignored_Button");
+
+    private void SyncIgnoredGamesView()
+    {
+        IgnoredGames.Clear();
+        foreach (string path in _ignoredGamePaths.OrderBy(Path.GetFileNameWithoutExtension, StringComparer.CurrentCultureIgnoreCase))
+            IgnoredGames.Add(new IgnoredGameItem(Path.GetFileNameWithoutExtension(path), path));
+        OnPropertyChanged(nameof(IgnoredGamesCount));
+        OnPropertyChanged(nameof(HasIgnoredGames));
+        OnPropertyChanged(nameof(IgnoredGamesButtonText));
+    }
+
+    [RelayCommand]
+    private void OpenIgnoredGames()
+    {
+        SyncIgnoredGamesView();
+        IsIgnoredGamesVisible = true;
+    }
+
+    [RelayCommand]
+    private void CloseIgnoredGames() => IsIgnoredGamesVisible = false;
+
+    [RelayCommand]
+    private void RestoreIgnoredGame(string? exePath)
+    {
+        if (string.IsNullOrWhiteSpace(exePath) || !_ignoredGamePaths.Remove(exePath)) return;
+        SyncIgnoredGamesView();
+        SyncMonitorGames();
+        PersistSettings();
+        string name = Path.GetFileNameWithoutExtension(exePath);
+        StatusMessage = string.Format(CultureInfo.CurrentCulture,
+            _localization.GetString("Str_Status_IgnoredRestored"), name);
+        Logger.Info($"Restored ignored game: {exePath}");
+        if (InstalledGamesDialog is { } dlg) _ = dlg.LoadAsync();
+    }
+
+    [RelayCommand]
+    private void ClearIgnoredGames()
+    {
+        if (_ignoredGamePaths.Count == 0) return;
+        _ignoredGamePaths.Clear();
+        SyncIgnoredGamesView();
+        SyncMonitorGames();
+        PersistSettings();
+        StatusMessage = _localization.GetString("Str_Status_IgnoredCleared");
+        Logger.Info("Cleared all ignored game paths");
+        if (InstalledGamesDialog is { } dlg) _ = dlg.LoadAsync();
+    }
+
     [RelayCommand]
     private async Task OpenInstalledGamesAsync()
     {
@@ -339,7 +489,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             Games.Add(new GameEntry
             {
-                DisplayName    = Path.GetFileNameWithoutExtension(c.ExecutablePath),
+                DisplayName    = !string.IsNullOrWhiteSpace(c.Name)
+                               ? c.Name.Trim()
+                               : Path.GetFileNameWithoutExtension(c.ExecutablePath),
                 ExecutablePath = c.ExecutablePath
             });
             _ignoredGamePaths.Remove(c.ExecutablePath);
@@ -349,6 +501,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CloseInstalledGames();
         if (added > 0)
         {
+            SyncIgnoredGamesView();
             SyncMonitorGames();
             PersistSettings();
             StatusMessage = string.Format(CultureInfo.CurrentCulture,
@@ -374,7 +527,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ExecutablePath = path
         });
         // An explicit add overrides an earlier dismissal of the same exe.
-        _ignoredGamePaths.Remove(path);
+        if (_ignoredGamePaths.Remove(path))
+            SyncIgnoredGamesView();
         SyncMonitorGames();
         PersistSettings();
         StatusMessage = _localization.GetString("Str_Status_GameAdded");
@@ -452,13 +606,129 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // Removing an auto-added game means "this is not a game": remember it
         // so detection never adds it again. User-added games just go.
         if (SelectedGame.AutoAdded)
+        {
             _ignoredGamePaths.Add(SelectedGame.ExecutablePath);
+            SyncIgnoredGamesView();
+        }
         Games.Remove(SelectedGame);
         SelectedGame  = null;
+        UpdateRunningIndicators();
         SyncMonitorGames();
         PersistSettings();
         StatusMessage = _localization.GetString("Str_Status_GameRemoved");
     }
 
     private bool CanRemoveGame() => SelectedGame is not null;
+
+    // ── Game list filter, automatic most-played sort & manual drag-reorder ───
+
+    public bool HasGameSearchText => !string.IsNullOrEmpty(GameSearchText);
+
+    public bool HasNoGameSearchMatches =>
+        !string.IsNullOrWhiteSpace(GameSearchText)
+        && Games.Count > 0
+        && !Games.Any(MatchesGameFilter);
+
+    private ICollectionView CreateGamesView()
+    {
+        var view = CollectionViewSource.GetDefaultView(Games);
+        view.Filter = MatchesGameFilter;
+        return view;
+    }
+
+    private bool MatchesGameFilter(object item)
+    {
+        if (item is not GameEntry game) return false;
+        string q = (GameSearchText ?? string.Empty).Trim();
+        if (q.Length == 0) return true;
+        return game.DisplayName.Contains(q, StringComparison.CurrentCultureIgnoreCase)
+            || game.DefaultDisplayName.Contains(q, StringComparison.CurrentCultureIgnoreCase);
+    }
+
+    partial void OnGameSearchTextChanged(string value)
+    {
+        _gamesView?.Refresh();
+    }
+
+    [RelayCommand]
+    private void ClearGameSearch() => GameSearchText = string.Empty;
+
+    partial void OnAutoSortGamesByMostPlayedChanged(bool value)
+    {
+        if (_isInitializing) return;
+        if (value)
+            SortGamesByMostPlayed();
+        PersistSettings();
+        StatusMessage = _localization.GetString(value
+            ? "Str_Status_GameSortAuto"
+            : "Str_Status_GameSortManual");
+    }
+
+    [RelayCommand]
+    private void ToggleAutoSortGames() => AutoSortGamesByMostPlayed = !AutoSortGamesByMostPlayed;
+
+    /// <summary>
+    /// Stable descending sort by <see cref="GameEntry.LaunchCount"/> using in-place
+    /// moves so selection, icons and UI containers stay intact.
+    /// </summary>
+    internal void SortGamesByMostPlayed()
+    {
+        if (Games.Count < 2) return;
+        var selected = SelectedGame;
+        var ordered  = Games.OrderByDescending(g => g.LaunchCount).ToList();
+        bool moved   = false;
+        for (int targetIndex = 0; targetIndex < ordered.Count; targetIndex++)
+        {
+            int currentIndex = Games.IndexOf(ordered[targetIndex]);
+            if (currentIndex != targetIndex && currentIndex >= 0)
+            {
+                Games.Move(currentIndex, targetIndex);
+                moved = true;
+            }
+        }
+        if (moved && selected is not null && !ReferenceEquals(SelectedGame, selected))
+            SelectedGame = selected;
+    }
+
+    /// <summary>
+    /// Moves <paramref name="source"/> before or after <paramref name="target"/>
+    /// (or to the end when <paramref name="target"/> is null). Manually reordering
+    /// turns off automatic most-played sorting so the user's order sticks.
+    /// </summary>
+    public void ReorderGame(GameEntry source, GameEntry? target, bool insertAfter = false)
+    {
+        if (source is null) return;
+        int from = Games.IndexOf(source);
+        if (from < 0) return;
+
+        int slot;
+        if (target is null)
+        {
+            slot = Games.Count;
+        }
+        else
+        {
+            int targetIdx = Games.IndexOf(target);
+            if (targetIdx < 0) return;
+            slot = insertAfter ? targetIdx + 1 : targetIdx;
+        }
+
+        int dest = from < slot ? slot - 1 : slot;
+        if (dest < 0 || dest >= Games.Count || dest == from) return;
+
+        Games.Move(from, dest);
+        SelectedGame = source;
+
+        bool turnedOffAutoSort = AutoSortGamesByMostPlayed;
+        if (turnedOffAutoSort)
+        {
+            using (new InitScope(v => _isInitializing = v))
+                AutoSortGamesByMostPlayed = false;
+        }
+
+        SyncMonitorGames();
+        PersistSettings();
+        if (turnedOffAutoSort)
+            StatusMessage = _localization.GetString("Str_Status_GameSortManualFromDrag");
+    }
 }

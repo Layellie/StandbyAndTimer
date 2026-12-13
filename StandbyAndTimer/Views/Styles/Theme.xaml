@@ -11,9 +11,9 @@
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
 
     <!-- Corner radius constants -->
-    <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
-    <CornerRadius x:Key="RadiusMedium">6</CornerRadius>
-    <CornerRadius x:Key="RadiusLarge">10</CornerRadius>
+    <CornerRadius x:Key="RadiusSmall">6</CornerRadius>
+    <CornerRadius x:Key="RadiusMedium">9</CornerRadius>
+    <CornerRadius x:Key="RadiusLarge">14</CornerRadius>
 
     <!-- App-wide face. Segoe UI Variable ships with Windows 11; the comma
          list falls back to plain Segoe UI on Windows 10. -->
@@ -46,7 +46,7 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}"
-                            CornerRadius="6">
+                            CornerRadius="{StaticResource RadiusMedium}">
                         <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                 </ControlTemplate>
@@ -71,7 +71,7 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}"
-                            CornerRadius="6"
+                            CornerRadius="{StaticResource RadiusMedium}"
                             SnapsToDevicePixels="True">
                         <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                     </Border>
@@ -93,7 +93,7 @@
                     <Border x:Name="bd"
                             Background="{TemplateBinding Background}"
                             Padding="{TemplateBinding Padding}"
-                            CornerRadius="4"
+                            CornerRadius="{StaticResource RadiusSmall}"
                             SnapsToDevicePixels="True">
                         <ContentPresenter ContentSource="Header"
                                           RecognizesAccessKey="True"
@@ -112,12 +112,20 @@
         </Setter>
     </Style>
 
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+        <Setter Property="Height" Value="1"/>
+        <Setter Property="Margin" Value="6,3"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <Border Height="1" Background="{DynamicResource SeparatorBrush}"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
-    <!--  PRIMARY BUTTON (accent fill + smooth color animation)                 -->
-    <!--  Hardcoded hover/exit colors mirror the lime AccentPrimary / Hover     -->
-    <!--  brushes in Palette.Dark.xaml. Light theme falls back to its own       -->
-    <!--  AccentPressed via the IsPressed trigger, so the animation stops       -->
-    <!--  short of the green-on-white over-saturation.                          -->
+    <!--  PRIMARY BUTTON (theme accent fill, hover, and pressed states)          -->
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <Style x:Key="DarkButtonStyle" TargetType="Button">
         <Setter Property="Background"       Value="{DynamicResource AccentPrimary}"/>
@@ -138,10 +146,8 @@
                             SnapsToDevicePixels="True">
                         <!-- Explicit TextBlock bound to the Button Foreground
                              (AccentOnText). The app-level implicit TextBlock
-                             style otherwise painted every lime button label in
-                             AppFg: white on lime in the dark theme (1.24:1,
-                             e.g. "Run in Background"). A local binding outranks
-                             a style setter. -->
+                             style otherwise painted every accent button label in
+                             AppFg. A local binding outranks a style setter. -->
                         <ContentPresenter HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           Margin="{TemplateBinding Padding}">
@@ -157,26 +163,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation
-                                            Storyboard.TargetName="bd"
-                                            Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                            To="#C8F75A" Duration="0:0:0.12"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation
-                                            Storyboard.TargetName="bd"
-                                            Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                            To="#B8F03A" Duration="0:0:0.18"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
+                            <Setter TargetName="bd" Property="Background"
+                                    Value="{DynamicResource AccentHover}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="bd" Property="Background"
@@ -300,7 +288,7 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="box"
                                 Width="16" Height="16"
-                                CornerRadius="4"
+                                CornerRadius="5"
                                 BorderThickness="1.5"
                                 BorderBrush="{DynamicResource InputBorder}"
                                 Background="Transparent"
@@ -656,10 +644,10 @@
     </Style>
 
     <Style x:Key="HeroValueStyle" TargetType="TextBlock">
-        <Setter Property="FontSize"   Value="56"/>
+        <Setter Property="FontSize"   Value="44"/>
         <Setter Property="FontWeight" Value="Light"/>
         <Setter Property="Foreground" Value="{DynamicResource AppFg}"/>
-        <Setter Property="LineHeight" Value="60"/>
+        <Setter Property="LineHeight" Value="48"/>
     </Style>
 
     <Style x:Key="KpiValueStyle" TargetType="TextBlock">
@@ -900,23 +888,38 @@
     </Style>
 
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
-    <!--  SCROLLBAR (slim, subtle)                                              -->
+    <!--  SCROLLBAR (slim 6px, rounded pill thumb, subtle hover)                 -->
+    <!--  MinWidth=6 overrides WPF's default 17px SystemParameters minimum so    -->
+    <!--  ScrollViewers actually render the intended 6px slim bar.               -->
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <Style TargetType="ScrollBar">
         <Setter Property="Width"       Value="6"/>
+        <Setter Property="MinWidth"    Value="6"/>
         <Setter Property="Background"  Value="Transparent"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
-                    <Grid>
+                    <Grid Background="Transparent">
                         <Track x:Name="PART_Track" IsDirectionReversed="True">
                             <Track.Thumb>
                                 <Thumb>
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border CornerRadius="3"
+                                            <Border x:Name="thumb"
+                                                    CornerRadius="3"
                                                     Background="{DynamicResource AppFgMuted}"
+                                                    Opacity="0.72"
                                                     Margin="1"/>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="thumb" Property="Background" Value="{DynamicResource AppFgDim}"/>
+                                                    <Setter TargetName="thumb" Property="Opacity" Value="0.95"/>
+                                                </Trigger>
+                                                <Trigger Property="IsDragging" Value="True">
+                                                    <Setter TargetName="thumb" Property="Background" Value="{DynamicResource AccentPrimary}"/>
+                                                    <Setter TargetName="thumb" Property="Opacity" Value="1"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
@@ -926,6 +929,47 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width"     Value="Auto"/>
+                <Setter Property="MinWidth"  Value="0"/>
+                <Setter Property="Height"    Value="6"/>
+                <Setter Property="MinHeight" Value="6"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent">
+                                <Track x:Name="PART_Track" IsDirectionReversed="False">
+                                    <Track.Thumb>
+                                        <Thumb>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border x:Name="thumb"
+                                                            CornerRadius="3"
+                                                            Background="{DynamicResource AppFgMuted}"
+                                                            Opacity="0.72"
+                                                            Margin="1"/>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="thumb" Property="Background" Value="{DynamicResource AppFgDim}"/>
+                                                            <Setter TargetName="thumb" Property="Opacity" Value="0.95"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsDragging" Value="True">
+                                                            <Setter TargetName="thumb" Property="Background" Value="{DynamicResource AccentPrimary}"/>
+                                                            <Setter TargetName="thumb" Property="Opacity" Value="1"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
 </ResourceDictionary>

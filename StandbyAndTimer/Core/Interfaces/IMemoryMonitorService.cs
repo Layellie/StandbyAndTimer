@@ -8,9 +8,12 @@ public interface IMemoryMonitorService : IDisposable
     event EventHandler<MemorySnapshot>? SnapshotUpdated;
 
     // Configurable thresholds — updated live from the ViewModel without restart.
-    int  StandbyLimitMb   { get; set; }
-    int  FreeLimitMb      { get; set; }
-    bool AutoPurgeEnabled { get; set; }
+    int  StandbyLimitMb      { get; set; }
+    int  FreeLimitMb         { get; set; }
+    bool AutoPurgeUsePercent { get; set; }
+    int  StandbyLimitPercent { get; set; }
+    int  FreeLimitPercent    { get; set; }
+    bool AutoPurgeEnabled    { get; set; }
     bool GameModeEnabled  { get; set; }
 
     /// <summary>Games that get High priority / all cores (per-game "boost" on).</summary>

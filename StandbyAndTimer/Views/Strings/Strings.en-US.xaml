@@ -54,6 +54,11 @@
     <!-- Purge section -->
     <sys:String x:Key="Str_Purge_StandbyLimitLabel">List size at least (MB):</sys:String>
     <sys:String x:Key="Str_Purge_FreeLimitLabel">Free memory lower than (MB):</sys:String>
+    <sys:String x:Key="Str_Purge_StandbyPercentLabel">List size at least (%):</sys:String>
+    <sys:String x:Key="Str_Purge_FreePercentLabel">Free memory lower than (%):</sys:String>
+    <sys:String x:Key="Str_Purge_UnitTip">Switch thresholds between fixed MB and % of total RAM</sys:String>
+    <sys:String x:Key="Str_Purge_PercentTip">Percentage of total installed RAM (1–100)</sys:String>
+    <sys:String x:Key="Str_Purge_PercentValueTip">{0}% of {1} ≈ {2}</sys:String>
     <sys:String x:Key="Str_Purge_Button">Purge Standby</sys:String>
     <sys:String x:Key="Str_Purge_Recommend">RECOMMENDED</sys:String>
     <sys:String x:Key="Str_Purge_RecommendTip">Fill in the recommended standby and free memory thresholds for your total RAM</sys:String>
@@ -72,14 +77,48 @@
     <sys:String x:Key="Str_Game_ScanTip">Scan Steam and Epic Games libraries for installed games</sys:String>
     <sys:String x:Key="Str_Game_MenuLaunch">Start game</sys:String>
     <sys:String x:Key="Str_Game_MenuOpenFolder">Open file location</sys:String>
+    <sys:String x:Key="Str_Game_MenuRename">Rename…</sys:String>
     <sys:String x:Key="Str_Game_MenuRemove">Remove from list</sys:String>
+    <sys:String x:Key="Str_Game_MenuIgnored">Ignored games…</sys:String>
+    <sys:String x:Key="Str_Rename_Title">Rename game</sys:String>
+    <sys:String x:Key="Str_Rename_Subtitle">Choose how this game appears in the list and notifications. Detection still uses the .exe filename.</sys:String>
+    <sys:String x:Key="Str_Rename_Reset">Reset</sys:String>
+    <sys:String x:Key="Str_Rename_Cancel">Cancel</sys:String>
+    <sys:String x:Key="Str_Rename_Save">Save</sys:String>
+    <sys:String x:Key="Str_Status_GameRenamed">Game renamed to {0}</sys:String>
+    <sys:String x:Key="Str_Ignored_Button">Ignored…</sys:String>
+    <sys:String x:Key="Str_Ignored_ButtonCount">Ignored ({0})</sys:String>
+    <sys:String x:Key="Str_Ignored_ButtonTip">View and restore dismissed AUTO-detected games</sys:String>
+    <sys:String x:Key="Str_Ignored_Title">Ignored games</sys:String>
+    <sys:String x:Key="Str_Ignored_Subtitle">AUTO-detected apps you removed are skipped by fullscreen detection and library scans. Restore one to detect it again.</sys:String>
+    <sys:String x:Key="Str_Ignored_Empty">No ignored games.</sys:String>
+    <sys:String x:Key="Str_Ignored_Restore">Restore</sys:String>
+    <sys:String x:Key="Str_Ignored_ClearAll">Clear all</sys:String>
+    <sys:String x:Key="Str_Status_IgnoredRestored">Removed {0} from ignored list</sys:String>
+    <sys:String x:Key="Str_Status_IgnoredCleared">Ignored games list cleared</sys:String>
     <sys:String x:Key="Str_Game_FileDialogTitle">Select Game Executable</sys:String>
     <sys:String x:Key="Str_Game_FileDialogFilter">Executable Files (*.exe)|*.exe</sys:String>
     <sys:String x:Key="Str_Game_DropHint">Drag &amp; drop .exe files here</sys:String>
-    <sys:String x:Key="Str_Game_ListTip">Drag and drop .exe files here. Double-click a game to start it.</sys:String>
+    <sys:String x:Key="Str_Game_ListTip">Drag and drop .exe files here. Double-click a game to start it. Drag a row up or down to set your own order.</sys:String>
+    <sys:String x:Key="Str_Game_SearchPlaceholder">Filter games…</sys:String>
+    <sys:String x:Key="Str_Game_SearchTip">Type to filter the list by name (the list itself is not changed)</sys:String>
+    <sys:String x:Key="Str_Game_SortMostPlayed">Most played</sys:String>
+    <sys:String x:Key="Str_Game_SortMostPlayedTip">On: the list sorts itself by how often each game was started (most first). Dragging a game to a new place turns it off and keeps your order.</sys:String>
+    <sys:String x:Key="Str_Game_MenuAutoSort">Sort by most played</sys:String>
+    <sys:String x:Key="Str_Game_NoMatches">No game matches the filter</sys:String>
+    <sys:String x:Key="Str_Game_LaunchCountLabel">Started:</sys:String>
+    <sys:String x:Key="Str_Status_GameSortAuto">Games sorted by most played</sys:String>
+    <sys:String x:Key="Str_Status_GameSortManual">Game order is yours now (automatic sort off)</sys:String>
+    <sys:String x:Key="Str_Status_GameSortManualFromDrag">Order saved; automatic most-played sort is off</sys:String>
+    <sys:String x:Key="Str_Settings_ResetDefaults">Reset defaults</sys:String>
+    <sys:String x:Key="Str_Settings_ResetConfirm">Sure? Press again</sys:String>
+    <sys:String x:Key="Str_Settings_ResetTip">Puts thresholds, purge options, timer lock, notifications, hotkeys, theme and startup back to their defaults. Your game list and its rules, the language and this PC's system settings are kept.</sys:String>
+    <sys:String x:Key="Str_Settings_ResetDone">Settings reset to defaults</sys:String>
+    <sys:String x:Key="Str_Settings_ResetFailed">Could not reset the settings; details in the log</sys:String>
     <sys:String x:Key="Str_Game_AutoTag">AUTO</sys:String>
     <sys:String x:Key="Str_Game_AutoTagTip">Detected fullscreen and added automatically. Remove it and it will not be added again.</sys:String>
     <sys:String x:Key="Str_Game_CustomTagTip">This game has its own rules: priority, auto purge, purge once or the timer differ from the defaults.</sys:String>
+    <sys:String x:Key="Str_Game_RunningTip">Running now: Game Mode rules are active for this game.</sys:String>
     <sys:String x:Key="Str_Game_MissingTip">Not found right now: the drive is not connected, or the file was moved or deleted. The game and its rules are kept.</sys:String>
     <sys:String x:Key="Str_Game_BoostRefusedTip">The game did not allow its priority to be changed (usual with anti-cheat). The timer and purge rules still apply.</sys:String>
     <sys:String x:Key="Str_Game_PriorityLabel">Priority</sys:String>
@@ -111,6 +150,14 @@
     <sys:String x:Key="Str_Theme_Light">Light</sys:String>
     <sys:String x:Key="Str_Theme_Black">Black</sys:String>
     <sys:String x:Key="Str_Theme_White">White</sys:String>
+    <sys:String x:Key="Str_Theme_Midnight">Midnight</sys:String>
+    <sys:String x:Key="Str_Theme_Crimson">Crimson</sys:String>
+    <sys:String x:Key="Str_Theme_Amethyst">Amethyst</sys:String>
+    <sys:String x:Key="Str_Theme_Amber">Amber</sys:String>
+    <sys:String x:Key="Str_Theme_Nord">Nord</sys:String>
+    <sys:String x:Key="Str_Theme_Oled">OLED Mint</sys:String>
+    <sys:String x:Key="Str_Theme_OledLime">OLED Lime</sys:String>
+    <sys:String x:Key="Str_Theme_OledRed">OLED Red</sys:String>
     <sys:String x:Key="Str_Theme_System">System</sys:String>
     <sys:String x:Key="Str_Settings_Export">Export Settings</sys:String>
     <sys:String x:Key="Str_Settings_Import">Import Settings</sys:String>
@@ -123,6 +170,10 @@
     <sys:String x:Key="Str_UpdateNotes_Subtitle">A new version is available</sys:String>
     <sys:String x:Key="Str_UpdateNotes_Later">Later</sys:String>
     <sys:String x:Key="Str_Settings_Downloading">Downloading… {0}%</sys:String>
+    <sys:String x:Key="Str_Settings_CancelDownload">Cancel</sys:String>
+    <sys:String x:Key="Str_Settings_DownloadCanceled">Download canceled</sys:String>
+    <sys:String x:Key="Str_Settings_BetaChannel">Beta</sys:String>
+    <sys:String x:Key="Str_Settings_BetaChannelTip">Include pre-release (beta) versions when checking for updates</sys:String>
     <sys:String x:Key="Str_Settings_LaunchingInstaller">Launching installer…</sys:String>
     <sys:String x:Key="Str_Settings_DownloadFailed">Download failed</sys:String>
     <sys:String x:Key="Str_Settings_UpdateNoHash">This release cannot be verified (no SHA-256): download it from the release page</sys:String>
@@ -147,6 +198,7 @@
     <sys:String x:Key="Str_Tray_AutoPurge">Auto purge: {0}</sys:String>
     <sys:String x:Key="Str_Tray_DeepPurge">Deep purge: {0}</sys:String>
     <sys:String x:Key="Str_Tray_GameMode">Game Mode: {0}</sys:String>
+    <sys:String x:Key="Str_Tray_ActiveGame">Playing: {0}</sys:String>
     <sys:String x:Key="Str_Tray_TimerLock">Timer lock: {0}</sys:String>
     <sys:String x:Key="Str_Tray_On">On</sys:String>
     <sys:String x:Key="Str_Tray_Off">Off</sys:String>
@@ -163,6 +215,7 @@
     <!-- Purge result, history, live estimate, purge at game start -->
     <sys:String x:Key="Str_Status_PurgeFreed">Standby purged: {0} freed</sys:String>
     <sys:String x:Key="Str_Status_RecommendedApplied">Recommended thresholds set: list {0} MB · free {1} MB</sys:String>
+    <sys:String x:Key="Str_Status_RecommendedPercentApplied">Recommended thresholds set: list {0}% · free {1}%</sys:String>
     <sys:String x:Key="Str_Status_GamesScannedAdded">{0} game(s) added from library scan</sys:String>
     <sys:String x:Key="Str_Status_GameLaunching">Starting {0}…</sys:String>
     <sys:String x:Key="Str_Status_GameLaunchFailed">Could not start {0}; details in the log</sys:String>
@@ -179,6 +232,27 @@
     <sys:String x:Key="Str_Card_ClearableLight">With light purge</sys:String>
     <sys:String x:Key="Str_Card_ClearableDeep">With deep purge</sys:String>
     <sys:String x:Key="Str_Card_ClearableTip">A purge would free now: normal {0} · light {1} · deep {2} and a little more (system cache). The big number shows the selected purge.</sys:String>
+    <sys:String x:Key="Str_Card_MemoryBarTip">In use: {0} ({1}%) · Standby: {2} ({3}%) · Free: {4} ({5}%)</sys:String>
+    <sys:String x:Key="Str_Card_MemoryBarThresholdTip">Auto purge free threshold: {0}</sys:String>
+    <sys:String x:Key="Str_Timer_TargetTip">Choose the target system timer resolution (0.5 ms or 1.0 ms)</sys:String>
+    <sys:String x:Key="Str_Timer_Verify">Verify</sys:String>
+    <sys:String x:Key="Str_Timer_VerifyTip">Run a quick 1-second Sleep(1) accuracy and jitter check</sys:String>
+    <sys:String x:Key="Str_Status_TimerTargetSet">Timer target set to {0:F1} ms</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Title">Timer accuracy check</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Subtitle">Measures actual Sleep(1) wake-up timing over 40 samples (zero background load)</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Kernel">KERNEL RESOLUTION</sys:String>
+    <sys:String x:Key="Str_TimerVerify_AvgSleep">AVG SLEEP(1)</sys:String>
+    <sys:String x:Key="Str_TimerVerify_MinMax">MIN / MAX</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Delta">AVG DELTA (JITTER)</sys:String>
+    <sys:String x:Key="Str_TimerVerify_GlobalWin10">Windows 10: timer resolution already applies globally across processes.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_GlobalRestart">Global timer (Win 11): changed — restart Windows for it to apply to all games.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_GlobalOn">Global timer (Win 11): ON — applies to all games and background processes.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_GlobalOff">Global timer (Win 11): OFF — applies only to apps that request a timer (enable via Administrator badge for all games).</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Running">Measuring Sleep(1) timing…</sys:String>
+    <sys:String x:Key="Str_TimerVerify_VerdictOff">Timer is currently OFF (Windows default ~15.6 ms). Turn TIMER on and re-run to verify.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_VerdictGood">Timer is active and accurate with low wake-up jitter.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_VerdictJitter">Higher wake-up delay or jitter detected — system load or background power throttling may be affecting timer precision.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Rerun">Re-run</sys:String>
     <sys:String x:Key="Str_Card_PurgesTip">Click to see the purge history</sys:String>
     <sys:String x:Key="Str_Game_PurgeOnceLabel">Purge once</sys:String>
     <sys:String x:Key="Str_Game_PurgeOnceTip">At start: when this game starts, the standby list is purged once, before the game fills RAM. At exit: when it closes, the cache it left behind is purged once. Uses the selected mode (normal, light or deep) and works with AUTO PURGE off too.</sys:String>
@@ -208,7 +282,7 @@
     <sys:String x:Key="Str_Tray_NotifyTimerOffTitle">Timer disabled</sys:String>
     <sys:String x:Key="Str_Tray_NotifyTimerOffBody">System clock restored to default</sys:String>
     <sys:String x:Key="Str_Tray_NotifyUpdateTitle">Update available</sys:String>
-    <sys:String x:Key="Str_Tray_NotifyUpdateBody">New version {0} — open Settings to download.</sys:String>
+    <sys:String x:Key="Str_Tray_NotifyUpdateBody">New version {0} — click to see what's new.</sys:String>
 
     <!-- Status messages -->
     <sys:String x:Key="Str_Status_Ready">Ready</sys:String>
@@ -231,6 +305,8 @@
     <sys:String x:Key="Str_Status_GameAdded">Game added</sys:String>
     <sys:String x:Key="Str_Status_GameExists">Game is already in the list</sys:String>
     <sys:String x:Key="Str_Status_GameRemoved">Game removed</sys:String>
+    <sys:String x:Key="Str_Status_UpdateAvailable">Update available</sys:String>
+    <sys:String x:Key="Str_Status_UpdateAvailableTip">Click to view release notes and install</sys:String>
 
     <!-- About dialog -->
     <sys:String x:Key="Str_About_Title">About &amp; Usage Guide</sys:String>
@@ -239,6 +315,10 @@
     <sys:String x:Key="Str_About_ColRam">RAM</sys:String>
     <sys:String x:Key="Str_About_ColList">List at least</sys:String>
     <sys:String x:Key="Str_About_ColFree">Free below</sys:String>
+    <sys:String x:Key="Str_About_ColListMb">List (MB)</sys:String>
+    <sys:String x:Key="Str_About_ColFreeMb">Free (MB)</sys:String>
+    <sys:String x:Key="Str_About_ColListPct">List (%)</sys:String>
+    <sys:String x:Key="Str_About_ColFreePct">Free (%)</sys:String>
     <sys:String x:Key="Str_About_Developer">Developer: LAYE77IE</sys:String>
     <sys:String x:Key="Str_About_Close">Close</sys:String>
 
@@ -251,6 +331,7 @@
     <sys:String x:Key="Str_Help_Timer4">When the app closes, the timer goes back to the Windows default.</sys:String>
     <sys:String x:Key="Str_Help_Timer5">Games that ask for a timer themselves (most shooters) get 0.5 ms; games that never ask (some story games) stay at 15.6 ms on Windows 11. For those: Administrator badge at the top right → System settings → "Apply the timer to all games" (needs one restart).</sys:String>
     <sys:String x:Key="Str_Help_Timer6">On a laptop, a running timer keeps the CPU out of its power-saving states and drains the battery faster. Settings → General → "Turn the timer off on battery" switches the timer off when you unplug and back on when you plug in (not while a listed game runs; pressing TIMER on battery keeps it on).</sys:String>
+    <sys:String x:Key="Str_Help_Timer7">Use the 0.5 ms / 1.0 ms selector on the Timer card to pick your target resolution. Press Verify to run a 1-second Sleep(1) jitter check on demand (zero background load) and confirm Windows actually honors the requested timer precision.</sys:String>
     <sys:String x:Key="Str_Help_StandbyTitle">STANDBY MEMORY</sys:String>
     <sys:String x:Key="Str_Help_Standby1">Windows keeps files you used recently in RAM as "standby". That is normal and usually helps, but when free memory runs very low it can cause stutter in some games. "Clearable" is the current size of that list.</sys:String>
     <sys:String x:Key="Str_Help_Standby2">The Purge Standby button, the tray menu or the hotkey empties the list right away.</sys:String>
@@ -259,22 +340,27 @@
     <sys:String x:Key="Str_Help_Standby5">Light purge clears only the part Windows rates least likely to be used again. It is gentler but frees little on most systems.</sys:String>
     <sys:String x:Key="Str_Help_Standby6">Deep purge: before purging, writes out the pages waiting to be written (the modified list) and empties Windows' system cache; those land on the standby list and are purged with it. Frees more than a normal purge; can cause a short burst of disk writes. Cannot be combined with light purge.</sys:String>
     <sys:String x:Key="Str_Help_Standby7">The big number on the Standby memory card is what the selected purge would free right now (hover to compare all three). After every purge the app says how much it freed; click the purge count on the card for the history: how much was freed today, in the last 7 days and in all, per purge type, and the last 20 purges. It is kept across restarts.</sys:String>
+    <sys:String x:Key="Str_Help_Standby8">You can switch thresholds between fixed MB and a percentage (%) of total RAM using the MB / % toggle next to AUTO PURGE. Both values are stored separately, and RECOMMENDED fills the active unit.</sys:String>
+    <sys:String x:Key="Str_Help_Standby9">The bar on the Standby memory card shows Standby (accent, anchored left), In-use (grey) and Free (track) at a glance; hover it for exact numbers. While AUTO PURGE is on, the high-contrast notch marks your free-memory threshold.</sys:String>
     <sys:String x:Key="Str_Help_GameTitle">GAME MODE</sys:String>
     <sys:String x:Key="Str_Help_Game1">With Game Mode on, a listed game that runs gets the priority you picked for it (High by default) and all CPU cores, and Windows' background throttling (EcoQoS) is switched off for it.</sys:String>
     <sys:String x:Key="Str_Help_Game2">To add a game, press ADD or drag its .exe onto the list. The app also finds games running fullscreen and adds them with an AUTO tag; delete an AUTO game and it is never added again. Games are recognised by their .exe name.</sys:String>
     <sys:String x:Key="Str_Help_Game3">Select a game in the list and the rules below apply to that game only. "Priority": High, Above normal (Discord, OBS and audio are squeezed less) or Don't change (the app leaves the game alone; pick it if you use a tool such as Process Lasso). Priority is Game Mode's job, so it is greyed while Game Mode is off; a change applies the next time the game starts. With "Auto purge while it runs" off, automatic purges pause while that game runs.</sys:String>
     <sys:String x:Key="Str_Help_Game4">"Purge once": At start purges the standby list once when that game starts, before it fills RAM; At exit purges once when it closes, freeing the cache it left behind. No thresholds to set; works with AUTO PURGE off. "Timer on while it runs": with the IN GAME lock, only the games that have it ticked turn the timer on.</sys:String>
     <sys:String x:Key="Str_Help_Game5">Double-click a game in the list to start it. Even though the app runs as administrator, the game starts with your normal rights (like opening it from the desktop), so the Steam overlay and anti-cheat are not affected.</sys:String>
+    <sys:String x:Key="Str_Help_Game6">Press SCAN to import installed Steam and Epic games with their readable display names. Right-click any game to rename it, open its folder, or open Ignored games… to restore AUTO-detected apps you previously removed.</sys:String>
+    <sys:String x:Key="Str_Help_Game7">Order and filter: drag a game up or down to put it where you want; the line shows where it lands. The Most played button (or right-click → Sort by most played) sorts the list by how often each game was started, most first; dragging a game by hand turns it off again. Type in the filter box to find a game in a long list.</sys:String>
     <sys:String x:Key="Str_Help_KeysTitle">HOTKEYS AND NOTIFICATIONS</sys:String>
     <sys:String x:Key="Str_Help_Keys1">Default hotkeys: Ctrl+Alt+P purges, Ctrl+Alt+T toggles the timer, Ctrl+Alt+O toggles auto purge. To change one, click it under Settings → Hotkeys and press the new keys; Esc cancels. Hotkeys work while the app is in the background.</sys:String>
     <sys:String x:Key="Str_Help_Keys2">Notifications appear on a purge, when the timer turns on or off, when a game is added to the list, when a listed game starts and when Auto maintenance has cleaned by itself. Each one can be switched off under Settings → Notifications.</sys:String>
-    <sys:String x:Key="Str_Help_Keys3">Right-click the tray icon to change deep purge, Game Mode and the timer lock without opening the window.</sys:String>
+    <sys:String x:Key="Str_Help_Keys3">Right-click the tray icon to toggle auto purge, deep purge, Game Mode and the timer lock without opening the window; active options show a theme-colored dot, and the active tray icon tints to match your chosen theme.</sys:String>
     <sys:String x:Key="Str_Help_MoreTitle">SETTINGS AND MORE</sys:String>
     <sys:String x:Key="Str_Help_More1">Launch on startup: starts in the tray through Task Scheduler when you sign in to Windows.</sys:String>
-    <sys:String x:Key="Str_Help_More2">Updates: the app looks for a new version on GitHub when it starts; download and install it from Settings. The download is checked with SHA256 and not installed if the check fails.</sys:String>
-    <sys:String x:Key="Str_Help_More3">Export / Import Settings saves every setting and the game list to a file, to move them to another PC or keep a backup.</sys:String>
+    <sys:String x:Key="Str_Help_More2">Updates: the app checks GitHub on launch; enable Beta next to the toggle to include pre-releases. Click the update notification or bottom-right badge to view What's New, and cancel an in-progress download anytime. Every installer is verified with SHA-256 before running.</sys:String>
+    <sys:String x:Key="Str_Help_More3">Export / Import Settings saves every setting and the game list to a file, to move them to another PC or keep a backup. "Reset defaults" (next to GENERAL, press twice) puts the settings back to the defaults and keeps your game list.</sys:String>
     <sys:String x:Key="Str_Help_More4">If something goes wrong: Settings → Open Log Folder. Uninstalling also removes the settings and the logs.</sys:String>
     <sys:String x:Key="Str_Help_More5">The app runs as administrator: the timer, the memory purge and game priority need it.</sys:String>
+    <sys:String x:Key="Str_Help_More6">Appearance: Settings → Theme offers 12 curated themes (Dark, Black, OLED Mint / Lime / Red, Midnight, Crimson, Amethyst, Amber, Nord, Light, White) plus System; the tray menu and active tray icon follow the selected theme automatically.</sys:String>
 
     <!-- Single instance guard -->
     <sys:String x:Key="Str_AlreadyRunning" xml:space="preserve">Application is already running in the background.&#x0a;Look for the icon in the system tray.</sys:String>
@@ -414,6 +500,10 @@
     <sys:String x:Key="Str_Maint_RecordingTip">Xbox Game Bar's "Record what happened". On keeps recording while you play and costs FPS. Open: Windows' capture settings.</sys:String>
     <sys:String x:Key="Str_Maint_MemoryIntegrity">Memory integrity</sys:String>
     <sys:String x:Key="Str_Maint_MemoryIntegrityTip">A Core isolation security feature: it keeps malicious drivers out of Windows and can cost a few percent FPS in some games. Turning it off is your choice; the app does not recommend it. Open: Windows Security.</sys:String>
+    <sys:String x:Key="Str_Maint_Vbs">VBS (Virtualization)</sys:String>
+    <sys:String x:Key="Str_Maint_VbsTip">Virtualization-Based Security: isolates critical system memory using the hypervisor. It can stay enabled even with Memory integrity off and may cost a few percent FPS in some games. Open: Windows Security.</sys:String>
+    <sys:String x:Key="Str_Maint_WindowedOpt">Windowed game opt.</sys:String>
+    <sys:String x:Key="Str_Maint_WindowedOptTip">Windows 11 "Optimizations for windowed games" (DirectFlip / flip-model upgrade): lowers latency and enables Auto HDR / VRR in borderless windowed DX10/DX11 games. Open: Windows' graphics settings.</sys:String>
     <sys:String x:Key="Str_Maint_GameMode">Game Mode</sys:String>
     <sys:String x:Key="Str_Maint_GameModeTip">Windows Game Mode gives the game priority and holds back Windows Update installs while you play. Open: Windows' Game Mode settings.</sys:String>
     <sys:String x:Key="Str_Maint_On">On</sys:String>
@@ -442,7 +532,7 @@
     <sys:String x:Key="Str_HelpM_WindowsOld">Previous Windows installation: Windows.old after a big update, often 15–30 GB. Windows' own Disk Cleanup removes it; after that, going back to the previous version is no longer possible.</sys:String>
     <sys:String x:Key="Str_HelpM_MoreCaches">DirectX and Steam shader caches: the same rule as the driver caches. Clean once after a driver update or when a game stutters, not regularly.</sys:String>
     <sys:String x:Key="Str_HelpM_Leftovers">Driver installer leftovers, the Delivery Optimization cache, crash dumps, system crash dumps and old Windows logs: files nothing needs any more. Safe to clean; the Delivery Optimization cache is emptied by Windows' own command.</sys:String>
-    <sys:String x:Key="Str_HelpM_Gaming">Power mode (Windows 11, on the Balanced plan; Best performance suits games), GPU scheduling, background recording, memory integrity and Game Mode show how Windows is set up for games; Open goes to Windows' own page. Background recording costs FPS while it is on. Memory integrity is a security feature: leaving it on is the safe choice.</sys:String>
+    <sys:String x:Key="Str_HelpM_Gaming">Power mode (Windows 11, Balanced plan; Best performance suits games), GPU scheduling, Windowed game opt. (DirectFlip), Background recording, Memory integrity, VBS (Virtualization) and Game Mode show how Windows is set up for games; accent dots mark optimal settings, amber dots flag items worth checking, and Open goes straight to Windows' page. Memory integrity and VBS are security features: leaving them on is the safer choice.</sys:String>
     <sys:String x:Key="Str_Maint_Rescan">Rescan</sys:String>
     <sys:String x:Key="Str_Maint_Auto">Auto maintenance</sys:String>
     <sys:String x:Key="Str_Auto_Title">Auto maintenance</sys:String>
@@ -515,6 +605,20 @@
     <sys:String x:Key="Str_CleanShort_delivery-optimization">Delivery</sys:String>
     <sys:String x:Key="Str_CleanShort_crash-dumps">Crashes</sys:String>
     <sys:String x:Key="Str_CleanShort_system-crash-dumps">BSOD</sys:String>
+    <sys:String x:Key="Str_CleanShort_thumbnail-cache">Thumbs</sys:String>
+    <sys:String x:Key="Str_CleanShort_launcher-caches">Launchers</sys:String>
+    <sys:String x:Key="Str_Clean_app-caches">App &amp; thumbnail caches</sys:String>
+    <sys:String x:Key="Str_CleanTip_app-caches">Safe caches that Windows and game launchers rebuild automatically without affecting logins or game shaders. Choose… picks which ones.</sys:String>
+    <sys:String x:Key="Str_AppCaches_Subtitle">Each safe cache on its own; logins and game shaders stay untouched</sys:String>
+    <sys:String x:Key="Str_Clean_thumbnail-cache">Windows thumbnail cache</sys:String>
+    <sys:String x:Key="Str_CleanTip_thumbnail-cache">Cached folder and media previews (thumbcache_*.db). Windows rebuilds them as needed; icon caches stay untouched.</sys:String>
+    <sys:String x:Key="Str_Clean_launcher-caches">Launcher &amp; app caches</sys:String>
+    <sys:String x:Key="Str_CleanTip_launcher-caches">Web and GPU cache files from Steam, Epic Games Launcher and Discord. Login cookies and sessions stay untouched.</sys:String>
+    <sys:String x:Key="Str_Clean_crash-dumps-group">Crash dumps</sys:String>
+    <sys:String x:Key="Str_CleanTip_crash-dumps-group">Application error reports and system crash dumps (MEMORY.DMP, Minidump, LiveKernelReports). Choose… picks which ones.</sys:String>
+    <sys:String x:Key="Str_CrashDumps_Subtitle">Application crash reports and Windows system dumps</sys:String>
+    <sys:String x:Key="Str_Maint_OpenFolder">Open folder</sys:String>
+    <sys:String x:Key="Str_Maint_OpenRecycleBin">Open Recycle Bin</sys:String>
     <sys:String x:Key="Str_CleanShort_windows-logs">Logs</sys:String>
     <sys:String x:Key="Str_CleanShort_windows-old">Win.old</sys:String>
     <sys:String x:Key="Str_CleanShort_recycle-bin">Bin</sys:String>
@@ -525,6 +629,7 @@
     <sys:String x:Key="Str_HelpM_Intro">The Maintenance tab cleans what costs disk space or causes stutter and opens Windows' own tools. Nothing runs by itself: you choose what to clean and when.</sys:String>
     <sys:String x:Key="Str_HelpM_CleanTitle">CLEANUP</sys:String>
     <sys:String x:Key="Str_HelpM_Shader">Shader caches (NVIDIA, AMD, Intel): clean them once after a driver update, or when a game stutters because of a broken cache. Cleaning them regularly is wrong: every game rebuilds its shaders and stutters on its first launch. They cannot be cleaned while a listed game runs.</sys:String>
+    <sys:String x:Key="Str_HelpM_AppCaches">App &amp; thumbnail caches (Windows thumbnail cache and Steam, Epic and Discord web/GPU caches): safe to clean and included in Auto maintenance; logins and game shaders stay untouched. Right-click any cleanup row to open its folder in Explorer.</sys:String>
     <sys:String x:Key="Str_HelpM_Temp">Temporary files: safe to clean now and then. Files changed in the last 24 hours and files in use are left alone, so running installers and programs keep working.</sys:String>
     <sys:String x:Key="Str_HelpM_Update">Windows Update leftovers: update files that are already installed. Safe to clean; Windows downloads again whatever it still needs.</sys:String>
     <sys:String x:Key="Str_HelpM_Bin">Recycle Bin: emptying it is final. Restore what you need first.</sys:String>
