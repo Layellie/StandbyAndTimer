@@ -41,13 +41,14 @@ public sealed class FakeTimer : ITimerResolutionService
     public int Activations { get; private set; }
     public int Deactivations { get; private set; }
     public bool IsActive { get; private set; }
+    public uint TargetUnits { get; set; } = 5000;
     public event EventHandler<double>? ResolutionMeasured { add { } remove { } }
-    public double Activate() { Activations++; IsActive = true; return 0.5; }
+    public double Activate() { Activations++; IsActive = true; return TargetUnits / 10_000.0; }
     public Task<double> ActivateAsync(CancellationToken ct = default) => Task.FromResult(Activate());
     public void Deactivate() { Deactivations++; IsActive = false; }
     /// <summary>What Windows runs at without this app's request (tests set it).</summary>
     public double CurrentMs { get; set; } = 15.625;
-    public double QueryCurrentMs() => IsActive ? 0.5 : CurrentMs;
+    public double QueryCurrentMs() => IsActive ? TargetUnits / 10_000.0 : CurrentMs;
     public void Dispose() { }
 }
 

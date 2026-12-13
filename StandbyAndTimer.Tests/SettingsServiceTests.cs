@@ -65,11 +65,12 @@ public sealed class SettingsServiceTests : IDisposable
             TimerIdleOffEnabled = true, TimerIdleOffMinutes = 25,
             AutoPurgeCooldownEnabled = true, AutoPurgeCooldownSeconds = 120, CloseToTrayDirectly = true,
             TimerOffOnBattery = true, NotifyOnAutoClean = false,
+            TimerTargetUnits = 10_000, IncludeBetaUpdates = true,
             AutoCleanEnabled = true, AutoCleanIntervalDays = 30,
             AutoCleanLastRunUtc = new DateTime(2026, 11, 2, 17, 0, 0, DateTimeKind.Utc),
             Games =
             [
-                new GameEntry { DisplayName = "cs2", ExecutablePath = cs2, Priority = GamePriority.AboveNormal, PurgeOnExit = true },
+                new GameEntry { DisplayName = "Counter-Strike 2", ExecutablePath = cs2, Priority = GamePriority.AboveNormal, PurgeOnExit = true },
                 new GameEntry { DisplayName = "VALORANT", ExecutablePath = val, AutoAdded = true,
                                 BoostPriority = false, AllowAutoPurge = false, PurgeOnStart = true, TimerInGame = false },
             ],
@@ -85,6 +86,8 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(10, s.FreeLimitPercent);
         Assert.True(s.AutoPurgeEnabled);
         Assert.Equal(TimerLockMode.InGame, s.TimerLock);
+        Assert.Equal(10_000, s.TimerTargetUnits);
+        Assert.True(s.IncludeBetaUpdates);
         Assert.True(s.AutoPurgeOnlyInGames);
         Assert.True(s.LightPurge);
         Assert.Equal(7, s.IdleThresholdMinutes);
@@ -104,6 +107,8 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(new DateTime(2026, 11, 2, 17, 0, 0, DateTimeKind.Utc), s.AutoCleanLastRunUtc);
 
         Assert.Equal([cs2, val], s.Games.Select(g => g.ExecutablePath));
+        Assert.Equal("Counter-Strike 2", s.Games[0].DisplayName);
+        Assert.Equal("VALORANT", s.Games[1].DisplayName);
         Assert.True(s.Games[0].BoostPriority);
         Assert.True(s.Games[0].AllowAutoPurge);
         Assert.False(s.Games[0].AutoAdded);

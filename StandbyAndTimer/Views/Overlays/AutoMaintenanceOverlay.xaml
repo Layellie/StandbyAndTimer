@@ -13,7 +13,11 @@
 
         <!-- One line: tick, name, size / result (same look as the cleanup card). -->
         <DataTemplate x:Key="AutoItemTemplate" DataType="{x:Type vm:AutoItemViewModel}">
-            <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tip}">
+            <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tip}"
+                  ContextMenuOpening="Row_ContextMenuOpening">
+                <Grid.ContextMenu>
+                    <ContextMenu/>
+                </Grid.ContextMenu>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>

@@ -23,8 +23,17 @@ public enum PowerMode
     BetterBattery, BetterPerformance, NotAvailable,
 }
 
-/// <summary>Windows settings that matter in games. Hags null = not set (Windows' default).</summary>
-public sealed record GamingInfo(bool? Hags, bool BackgroundRecording, bool MemoryIntegrity, bool GameMode);
+/// <summary>Visual status tone for a read-only Windows gaming setting row.</summary>
+public enum SettingTone { Neutral, Good, Attention }
+
+/// <summary>Windows settings that matter in games. Hags / WindowedGameOptimization null = Windows' default.</summary>
+public sealed record GamingInfo(
+    bool? Hags,
+    bool  BackgroundRecording,
+    bool  MemoryIntegrity,
+    bool  GameMode,
+    bool  VbsEnabled               = false,
+    bool? WindowedGameOptimization = null);
 
 /// <summary>A top-level item of the Downloads folder.</summary>
 public sealed record DownloadEntry(string Path, string Name, bool IsFolder, long Bytes, DateTime Modified);

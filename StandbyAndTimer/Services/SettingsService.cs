@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.Win32;
 using StandbyAndTimer.Core.Interfaces;
 using StandbyAndTimer.Core.Models;
@@ -46,14 +47,17 @@ internal sealed class SettingsService : ISettingsService
                 FreeLimitPercent      = GetInt(key,      "FreeLimitPercent",    0),
                 AutoPurgeEnabled      = GetBool(key,     "AutoPurgeEnabled"),
                 GameModeEnabled       = GetBool(key,     "GameModeEnabled"),
+                AutoSortGamesByMostPlayed = GetBool(key, "AutoSortGamesByMostPlayed"),
                 AutoStartEnabled      = GetBool(key,     "AutoStartEnabled"),
                 TimerResolutionActive = GetBool(key,     "TimerResolutionActive"),
                 TimerLocked           = GetBool(key,     "TimerLocked"),
                 TimerLock             = GetEnum(key, "TimerLockMode", TimerLockMode.Unlocked),
+                TimerTargetUnits      = GetInt (key, "TimerTargetUnits", 5000),
                 AutoPurgeOnlyInGames  = GetBool(key,     "AutoPurgeOnlyInGames"),
                 Language              = GetEnum(key, "Language", Language.English),
                 Theme                 = GetEnum(key, "Theme",    Theme.Dark),
                 UpdateCheckEnabled    = GetBool(key,     "UpdateCheckEnabled", defaultValue: true),
+                IncludeBetaUpdates    = GetBool(key,     "IncludeBetaUpdates"),
                 FirstRunCompleted     = GetBool(key,     "FirstRunCompleted"),
 
                 NotifyOnPurge         = GetBool(key,     "NotifyOnPurge",        defaultValue: true),
@@ -99,9 +103,13 @@ internal sealed class SettingsService : ISettingsService
             // 3.0.5: boosted games at Above normal instead of High, and games purged once when they close.
             var aboveNormal = new HashSet<string>(SplitPaths(key.GetValue("AboveNormalGamePaths")), StringComparer.OrdinalIgnoreCase);
             var purgeOnExit = new HashSet<string>(SplitPaths(key.GetValue("PurgeOnExitGamePaths")), StringComparer.OrdinalIgnoreCase);
+            var displayNames = ReadDisplayNames(key.GetValue("GameDisplayNames"));
+            var launchCounts = ReadLaunchCounts(key.GetValue("GameLaunchCounts"));
             GameEntry GameAt(string p, bool missing) => new()
             {
-                DisplayName    = Path.GetFileNameWithoutExtension(p),
+                DisplayName    = displayNames.TryGetValue(p, out string? customName) && !string.IsNullOrWhiteSpace(customName)
+                               ? customName
+                               : Path.GetFileNameWithoutExtension(p),
                 ExecutablePath = p,
                 IsMissing      = missing,   // kept though its drive is away: the list shows it dimmed
                 AutoAdded      = autoPaths.Contains(p),
@@ -111,7 +119,8 @@ internal sealed class SettingsService : ISettingsService
                 AllowAutoPurge = !noPurge.Contains(p),
                 PurgeOnStart   = purgeOnStart.Contains(p),
                 PurgeOnExit    = purgeOnExit.Contains(p),
-                TimerInGame    = !noTimer.Contains(p)
+                TimerInGame    = !noTimer.Contains(p),
+                LaunchCount    = launchCounts.TryGetValue(p, out int count) ? count : 0
             };
             settings.Games = SplitPaths(key.GetValue("GamePaths"))
                 .Select(p => (Path: p, Exists: File.Exists(p)))   // the disk is asked once per game
@@ -167,14 +176,17 @@ internal sealed class SettingsService : ISettingsService
             Flag  (key, "TimerResolutionActive", settings.TimerResolutionActive);
             Flag  (key, "TimerLocked",           settings.TimerLocked);
             Text  (key, "TimerLockMode",         settings.TimerLock.ToString());
+            NumberUnless(key, "TimerTargetUnits", settings.TimerTargetUnits, defaultValue: 5000);
             Flag  (key, "TimerIdleOffEnabled",   settings.TimerIdleOffEnabled);
             Number(key, "TimerIdleOffMinutes",   settings.TimerIdleOffMinutes);
             FlagWhenOn(key, "TimerOffOnBattery", settings.TimerOffOnBattery);
 
             // ── App ──────────────────────────────────────────────────────
             Flag  (key, "GameModeEnabled",       settings.GameModeEnabled);
+            FlagWhenOn(key, "AutoSortGamesByMostPlayed", settings.AutoSortGamesByMostPlayed);
             Flag  (key, "AutoStartEnabled",      settings.AutoStartEnabled);
             Flag  (key, "UpdateCheckEnabled",    settings.UpdateCheckEnabled);
+            FlagWhenOn(key, "IncludeBetaUpdates", settings.IncludeBetaUpdates);
             Flag  (key, "FirstRunCompleted",     settings.FirstRunCompleted);
             Text  (key, "Language",              settings.Language.ToString());
             Text  (key, "Theme",                 settings.Theme.ToString());
@@ -215,6 +227,8 @@ internal sealed class SettingsService : ISettingsService
             SetPaths(key, "PurgeOnStartGamePaths", PathsWhere(g => g.PurgeOnStart));
             SetPaths(key, "PurgeOnExitGamePaths",  PathsWhere(g => g.PurgeOnExit));
             SetPaths(key, "NoTimerGamePaths",      PathsWhere(g => !g.TimerInGame));
+            SaveDisplayNames(key, games);
+            SaveLaunchCounts(key, games);
         }
         catch (Exception ex)
         {
@@ -286,6 +300,66 @@ internal sealed class SettingsService : ISettingsService
     // ';'-separated exe path lists (paths cannot contain ';' on Windows).
     private static string[] SplitPaths(object? raw) =>
         (raw?.ToString() ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static Dictionary<string, string> ReadDisplayNames(object? raw)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (raw is not string json || string.IsNullOrWhiteSpace(json)) return map;
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+            if (parsed is null) return map;
+            foreach (var (path, name) in parsed)
+                if (!string.IsNullOrWhiteSpace(path) && !string.IsNullOrWhiteSpace(name))
+                    map[path] = name.Trim();
+        }
+        catch (JsonException ex)
+        {
+            Logger.Warn($"SettingsService: invalid GameDisplayNames ignored: {ex.Message}");
+        }
+        return map;
+    }
+
+    private static void SaveDisplayNames(RegistryKey key, IReadOnlyList<GameEntry> games)
+    {
+        var custom = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in games)
+            if (g.HasCustomDisplayName && !string.IsNullOrWhiteSpace(g.ExecutablePath))
+                custom[g.ExecutablePath] = g.DisplayName.Trim();
+
+        if (custom.Count > 0) key.SetValue("GameDisplayNames", JsonSerializer.Serialize(custom));
+        else                  Remove(key, "GameDisplayNames");
+    }
+
+    private static Dictionary<string, int> ReadLaunchCounts(object? raw)
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (raw is not string json || string.IsNullOrWhiteSpace(json)) return map;
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<Dictionary<string, int>>(json);
+            if (parsed is null) return map;
+            foreach (var (path, count) in parsed)
+                if (!string.IsNullOrWhiteSpace(path) && count > 0)
+                    map[path] = count;
+        }
+        catch (JsonException ex)
+        {
+            Logger.Warn($"SettingsService: invalid GameLaunchCounts ignored: {ex.Message}");
+        }
+        return map;
+    }
+
+    private static void SaveLaunchCounts(RegistryKey key, IReadOnlyList<GameEntry> games)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in games)
+            if (g.LaunchCount > 0 && !string.IsNullOrWhiteSpace(g.ExecutablePath))
+                counts[g.ExecutablePath] = g.LaunchCount;
+
+        if (counts.Count > 0) key.SetValue("GameLaunchCounts", JsonSerializer.Serialize(counts));
+        else                  Remove(key, "GameLaunchCounts");
+    }
 
     private static void SetPaths(RegistryKey key, string name, IEnumerable<string> paths)
     {

@@ -65,6 +65,58 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style x:Key="TimerTargetPillButtonStyle" TargetType="Button">
+            <Setter Property="Cursor"           Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Focusable"        Value="False"/>
+            <Setter Property="Padding"          Value="6,0"/>
+            <Setter Property="Height"           Value="18"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="Transparent"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <TextBlock x:Name="lbl"
+                                       Text="{TemplateBinding Content}"
+                                       FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFgDim}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentSubtle}"/>
+                                <Setter TargetName="lbl" Property="Foreground" Value="{DynamicResource AccentText}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TimerTargetHalfStyle" TargetType="Button" BasedOn="{StaticResource TimerTargetPillButtonStyle}">
+            <Setter Property="Tag" Value="False"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTimerTargetHalfMs}" Value="True">
+                    <Setter Property="Tag" Value="True"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TimerTargetOneStyle" TargetType="Button" BasedOn="{StaticResource TimerTargetPillButtonStyle}">
+            <Setter Property="Tag" Value="False"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTimerTargetOneMs}" Value="True">
+                    <Setter Property="Tag" Value="True"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <!-- Hero card — actual timer resolution + toggle button + start-up lock.
@@ -78,12 +130,13 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <!-- MinHeight keeps the title row at the pill's height whatever
                  its state, so toggling never makes the card "breathe". -->
-            <Grid Grid.Row="0" Margin="0,0,0,4" MinHeight="24">
+            <Grid Grid.Row="0" Margin="0,0,0,0" MinHeight="24">
                 <TextBlock Text="{DynamicResource Str_Card_TimerTitle}"
                            Style="{StaticResource SectionLabelStyle}"
                            VerticalAlignment="Center"/>
@@ -97,32 +150,61 @@
                         Command="{Binding ToggleTimerLockCommand}"/>
             </Grid>
 
-            <!-- Value above, full-width button below: in the landscape
-                 three-column layout the card is ~238 px wide, too narrow
-                 for the 56 px hero value and a 120 px button side by side. -->
-            <Grid Grid.Row="1" Margin="0,0,0,10" VerticalAlignment="Center">
+            <!-- Hero value + refresh rate aligned cleanly with the right edge of Verify & TIMER -->
+            <Grid Grid.Row="1" Margin="0,-2,0,0">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding ActualTimerMs, StringFormat={}{0:F2}}"
                                Style="{StaticResource HeroValueStyle}"/>
                     <TextBlock Text="ms"
-                               FontSize="18"
+                               FontSize="16"
                                FontWeight="Light"
                                Foreground="{DynamicResource AppFgDim}"
                                VerticalAlignment="Bottom"
-                               Margin="6,0,0,12"/>
+                               Margin="5,0,0,8"/>
                 </StackPanel>
                 <!-- The primary display's refresh rate (spec §10.3), on the
-                     value's baseline; empty when Windows does not report one. -->
+                     value's baseline; slight right inset aligns the glyph with
+                     the rounded right edge of Verify and TIMER below. -->
                 <TextBlock Text="{Binding RefreshRateText}"
                            FontSize="13"
                            Foreground="{DynamicResource AppFgDim}"
                            HorizontalAlignment="Right"
                            VerticalAlignment="Bottom"
-                           Margin="0,0,0,13"
+                           Margin="0,0,3,9"
                            ToolTip="{DynamicResource Str_Card_RefreshTip}"/>
             </Grid>
 
-            <Button Grid.Row="2"
+            <!-- Target resolution pill (0.5 ms / 1.0 ms) + on-demand Sleep(1) verify,
+                 centered vertically between the hero value and the TIMER button. -->
+            <Grid Grid.Row="2" VerticalAlignment="Center" Margin="0,2,0,4">
+                <Border HorizontalAlignment="Left"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource RadiusSmall}"
+                        Padding="1"
+                        VerticalAlignment="Center"
+                        ToolTip="{DynamicResource Str_Timer_TargetTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="0.5 ms"
+                                Command="{Binding SetTimerTargetCommand}"
+                                CommandParameter="0.5"
+                                Style="{StaticResource TimerTargetHalfStyle}"/>
+                        <Button Content="1.0 ms"
+                                Command="{Binding SetTimerTargetCommand}"
+                                CommandParameter="1.0"
+                                Style="{StaticResource TimerTargetOneStyle}"/>
+                    </StackPanel>
+                </Border>
+                <Button HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Content="{DynamicResource Str_Timer_Verify}"
+                        Command="{Binding OpenTimerVerifyCommand}"
+                        ToolTip="{DynamicResource Str_Timer_VerifyTip}"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Height="22" Padding="9,0" FontSize="10.5"/>
+            </Grid>
+
+            <Button Grid.Row="3"
                     Content="{Binding TimerButtonLabel}"
                     Command="{Binding ToggleTimerResolutionCommand}"
                     Style="{StaticResource DarkButtonStyle}"

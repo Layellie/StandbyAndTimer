@@ -17,14 +17,44 @@
             <Setter Property="TextTrimming"      Value="CharacterEllipsis"/>
         </Style>
         <Style x:Key="GamingRowStyle" TargetType="Grid">
-            <Setter Property="Margin"     Value="0,2"/>
+            <Setter Property="Margin"     Value="0,1"/>
             <Setter Property="Background" Value="Transparent"/>   <!-- the whole row shows the tooltip -->
         </Style>
+        <Style x:Key="GamingTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource SettingTitleStyle}">
+            <Setter Property="FontSize"          Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="GamingStatusDotStyle" TargetType="Ellipse">
+            <Setter Property="Width"             Value="6"/>
+            <Setter Property="Height"            Value="6"/>
+            <Setter Property="Margin"            Value="0,0,5,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Fill"              Value="{DynamicResource AppFgMuted}"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="{x:Static models:SettingTone.Good}">
+                    <Setter Property="Fill" Value="{DynamicResource AccentText}"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="{x:Static models:SettingTone.Attention}">
+                    <Setter Property="Fill" Value="{DynamicResource WarningColor}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="GamingValueTextStyle" TargetType="TextBlock" BasedOn="{StaticResource ValueTextStyle}">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="{x:Static models:SettingTone.Good}">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="{x:Static models:SettingTone.Attention}">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="OpenButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
-            <Setter Property="Height"            Value="24"/>
-            <Setter Property="Padding"           Value="8,0"/>
-            <Setter Property="FontSize"          Value="11"/>
-            <Setter Property="MinWidth"          Value="56"/>
+            <Setter Property="Height"            Value="20"/>
+            <Setter Property="Padding"           Value="7,0"/>
+            <Setter Property="FontSize"          Value="10.5"/>
+            <Setter Property="MinWidth"          Value="50"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style x:Key="ToolButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
@@ -222,45 +252,48 @@
                             Style="{StaticResource ToolButtonStyle}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="0">
-                    <Grid Margin="0,2,0,4" Background="Transparent" ToolTip="{DynamicResource Str_Maint_PowerTip}">
+                    <Grid Margin="0,0,0,2" Background="Transparent" ToolTip="{DynamicResource Str_Maint_PowerTip}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="{DynamicResource Str_Maint_PowerPlan}" Style="{StaticResource SettingTitleStyle}"/>
-                            <TextBlock Text="{Binding PowerPlanText}" Style="{StaticResource ValueTextStyle}"/>
+                            <TextBlock Text="{DynamicResource Str_Maint_PowerPlan}" Style="{StaticResource SettingTitleStyle}" FontSize="12.5"/>
+                            <TextBlock Text="{Binding PowerPlanText}" Style="{StaticResource ValueTextStyle}" FontSize="11.5"/>
                         </StackPanel>
                         <Button Grid.Column="1" Content="{DynamicResource Str_Maint_Change}"
                                 Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.PowerOptions}"
-                                Style="{StaticResource GhostButtonStyle}" Height="26" Padding="10,0" MinWidth="72" VerticalAlignment="Center"/>
+                                Style="{StaticResource GhostButtonStyle}" Height="22" Padding="9,0" FontSize="11" MinWidth="68" VerticalAlignment="Center"/>
                     </Grid>
 
-                    <Grid Margin="0,4" Background="Transparent" ToolTip="{DynamicResource Str_Maint_AdjustTip}">
+                    <Grid Margin="0,2" Background="Transparent" ToolTip="{DynamicResource Str_Maint_AdjustTip}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="{DynamicResource Str_Maint_VirtualMemory}" Style="{StaticResource SettingTitleStyle}"/>
-                            <TextBlock Text="{Binding PageFileText}" Style="{StaticResource ValueTextStyle}" TextWrapping="Wrap" TextTrimming="None"/>
+                            <TextBlock Text="{DynamicResource Str_Maint_VirtualMemory}" Style="{StaticResource SettingTitleStyle}" FontSize="12.5"/>
+                            <TextBlock Text="{Binding PageFileText}" Style="{StaticResource ValueTextStyle}" FontSize="11.5" TextWrapping="Wrap" TextTrimming="None"/>
                         </StackPanel>
                         <Button Grid.Column="1" Content="{DynamicResource Str_Maint_Adjust}"
                                 Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.VirtualMemory}"
-                                Style="{StaticResource GhostButtonStyle}" Height="26" Padding="10,0" MinWidth="72" VerticalAlignment="Center"/>
+                                Style="{StaticResource GhostButtonStyle}" Height="22" Padding="9,0" FontSize="11" MinWidth="68" VerticalAlignment="Center"/>
                     </Grid>
 
-                    <!-- Gaming settings (spec §9.3): name, state, and Open for
+                    <!-- Gaming settings (spec §9.3): name, state + status tone, and Open for
                          Windows' own page. The app changes nothing here. -->
-                    <Border Height="1" Margin="0,4,0,4" Background="{DynamicResource SeparatorBrush}"/>
+                    <Border Height="1" Margin="0,3,0,3" Background="{DynamicResource SeparatorBrush}"/>
                     <Grid Style="{StaticResource GamingRowStyle}" ToolTip="{DynamicResource Str_Maint_PowerModeTip}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{DynamicResource Str_Maint_PowerMode}" Style="{StaticResource SettingTitleStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Grid.Column="1" Text="{Binding PowerModeText}" Style="{StaticResource ValueTextStyle}" Margin="8,0,10,0"/>
+                        <TextBlock Text="{DynamicResource Str_Maint_PowerMode}" Style="{StaticResource GamingTitleStyle}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,8,0">
+                            <Ellipse Style="{StaticResource GamingStatusDotStyle}" Tag="{Binding PowerModeTone}"/>
+                            <TextBlock Text="{Binding PowerModeText}" Style="{StaticResource GamingValueTextStyle}" Tag="{Binding PowerModeTone}"/>
+                        </StackPanel>
                         <Button Grid.Column="2" Content="{DynamicResource Str_Maint_Open}" Style="{StaticResource OpenButtonStyle}"
                                 Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.PowerSettings}"/>
                     </Grid>
@@ -270,8 +303,25 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{DynamicResource Str_Maint_Hags}" Style="{StaticResource SettingTitleStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Grid.Column="1" Text="{Binding HagsText}" Style="{StaticResource ValueTextStyle}" Margin="8,0,10,0"/>
+                        <TextBlock Text="{DynamicResource Str_Maint_Hags}" Style="{StaticResource GamingTitleStyle}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,8,0">
+                            <Ellipse Style="{StaticResource GamingStatusDotStyle}" Tag="{Binding HagsTone}"/>
+                            <TextBlock Text="{Binding HagsText}" Style="{StaticResource GamingValueTextStyle}" Tag="{Binding HagsTone}"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="{DynamicResource Str_Maint_Open}" Style="{StaticResource OpenButtonStyle}"
+                                Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.GraphicsSettings}"/>
+                    </Grid>
+                    <Grid Style="{StaticResource GamingRowStyle}" ToolTip="{DynamicResource Str_Maint_WindowedOptTip}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource Str_Maint_WindowedOpt}" Style="{StaticResource GamingTitleStyle}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,8,0">
+                            <Ellipse Style="{StaticResource GamingStatusDotStyle}" Tag="{Binding WindowedOptTone}"/>
+                            <TextBlock Text="{Binding WindowedOptText}" Style="{StaticResource GamingValueTextStyle}" Tag="{Binding WindowedOptTone}"/>
+                        </StackPanel>
                         <Button Grid.Column="2" Content="{DynamicResource Str_Maint_Open}" Style="{StaticResource OpenButtonStyle}"
                                 Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.GraphicsSettings}"/>
                     </Grid>
@@ -281,8 +331,11 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{DynamicResource Str_Maint_Recording}" Style="{StaticResource SettingTitleStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Grid.Column="1" Text="{Binding RecordingText}" Style="{StaticResource ValueTextStyle}" Margin="8,0,10,0"/>
+                        <TextBlock Text="{DynamicResource Str_Maint_Recording}" Style="{StaticResource GamingTitleStyle}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,8,0">
+                            <Ellipse Style="{StaticResource GamingStatusDotStyle}" Tag="{Binding RecordingTone}"/>
+                            <TextBlock Text="{Binding RecordingText}" Style="{StaticResource GamingValueTextStyle}" Tag="{Binding RecordingTone}"/>
+                        </StackPanel>
                         <Button Grid.Column="2" Content="{DynamicResource Str_Maint_Open}" Style="{StaticResource OpenButtonStyle}"
                                 Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.CaptureSettings}"/>
                     </Grid>
@@ -292,8 +345,25 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{DynamicResource Str_Maint_MemoryIntegrity}" Style="{StaticResource SettingTitleStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Grid.Column="1" Text="{Binding MemoryIntegrityText}" Style="{StaticResource ValueTextStyle}" Margin="8,0,10,0"/>
+                        <TextBlock Text="{DynamicResource Str_Maint_MemoryIntegrity}" Style="{StaticResource GamingTitleStyle}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,8,0">
+                            <Ellipse Style="{StaticResource GamingStatusDotStyle}" Tag="{Binding MemoryIntegrityTone}"/>
+                            <TextBlock Text="{Binding MemoryIntegrityText}" Style="{StaticResource GamingValueTextStyle}" Tag="{Binding MemoryIntegrityTone}"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="{DynamicResource Str_Maint_Open}" Style="{StaticResource OpenButtonStyle}"
+                                Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.CoreIsolation}"/>
+                    </Grid>
+                    <Grid Style="{StaticResource GamingRowStyle}" ToolTip="{DynamicResource Str_Maint_VbsTip}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource Str_Maint_Vbs}" Style="{StaticResource GamingTitleStyle}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,8,0">
+                            <Ellipse Style="{StaticResource GamingStatusDotStyle}" Tag="{Binding VbsTone}"/>
+                            <TextBlock Text="{Binding VbsText}" Style="{StaticResource GamingValueTextStyle}" Tag="{Binding VbsTone}"/>
+                        </StackPanel>
                         <Button Grid.Column="2" Content="{DynamicResource Str_Maint_Open}" Style="{StaticResource OpenButtonStyle}"
                                 Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.CoreIsolation}"/>
                     </Grid>
@@ -303,8 +373,11 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{DynamicResource Str_Maint_GameMode}" Style="{StaticResource SettingTitleStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Grid.Column="1" Text="{Binding GameModeText}" Style="{StaticResource ValueTextStyle}" Margin="8,0,10,0"/>
+                        <TextBlock Text="{DynamicResource Str_Maint_GameMode}" Style="{StaticResource GamingTitleStyle}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,8,0">
+                            <Ellipse Style="{StaticResource GamingStatusDotStyle}" Tag="{Binding GameModeTone}"/>
+                            <TextBlock Text="{Binding GameModeText}" Style="{StaticResource GamingValueTextStyle}" Tag="{Binding GameModeTone}"/>
+                        </StackPanel>
                         <Button Grid.Column="2" Content="{DynamicResource Str_Maint_Open}" Style="{StaticResource OpenButtonStyle}"
                                 Command="{Binding OpenToolCommand}" CommandParameter="{x:Static models:SystemTool.GameModeSettings}"/>
                     </Grid>

@@ -287,8 +287,17 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _hagsText            = "";
     [ObservableProperty] private string _recordingText       = "";
     [ObservableProperty] private string _memoryIntegrityText = "";
+    [ObservableProperty] private string _vbsText             = "";
+    [ObservableProperty] private string _windowedOptText     = "";
     [ObservableProperty] private string _gameModeText        = "";
     [ObservableProperty] private string _powerModeText       = "";
+    [ObservableProperty] private SettingTone _powerModeTone;
+    [ObservableProperty] private SettingTone _hagsTone;
+    [ObservableProperty] private SettingTone _recordingTone;
+    [ObservableProperty] private SettingTone _memoryIntegrityTone;
+    [ObservableProperty] private SettingTone _vbsTone;
+    [ObservableProperty] private SettingTone _windowedOptTone;
+    [ObservableProperty] private SettingTone _gameModeTone;
     [ObservableProperty] private string _downloadsSizeText = "";
     [ObservableProperty] private string _cleanButtonText   = "";
     [ObservableProperty] private long   _selectedBytes;
@@ -477,18 +486,35 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
                   _loc.GetString(f.SystemManaged ? "Str_Maint_SystemManaged" : "Str_Maint_Custom"),
                   MainViewModel.FormatSize(f.InUseMb))));
 
-        // Gaming rows: state only; the buttons open Windows' own pages.
+        // Gaming rows: state + visual tone; the buttons open Windows' own pages.
         string OnOff(bool on) => _loc.GetString(on ? "Str_Maint_On" : "Str_Maint_Off");
         if (_info.GetGamingInfo() is { } gaming)
         {
             HagsText            = gaming.Hags is { } hags ? OnOff(hags) : _loc.GetString("Str_Maint_WindowsDefault");
+            HagsTone            = gaming.Hags switch { true => SettingTone.Good, false => SettingTone.Attention, _ => SettingTone.Neutral };
+
             RecordingText       = OnOff(gaming.BackgroundRecording);
+            RecordingTone       = gaming.BackgroundRecording ? SettingTone.Attention : SettingTone.Good;
+
             MemoryIntegrityText = OnOff(gaming.MemoryIntegrity);
+            MemoryIntegrityTone = gaming.MemoryIntegrity ? SettingTone.Attention : SettingTone.Neutral;
+
+            VbsText             = OnOff(gaming.VbsEnabled);
+            VbsTone             = gaming.VbsEnabled ? SettingTone.Attention : SettingTone.Neutral;
+
+            WindowedOptText     = gaming.WindowedGameOptimization is { } winOpt ? OnOff(winOpt) : _loc.GetString("Str_Maint_WindowsDefault");
+            WindowedOptTone     = gaming.WindowedGameOptimization switch { true => SettingTone.Good, false => SettingTone.Attention, _ => SettingTone.Neutral };
+
             GameModeText        = OnOff(gaming.GameMode);
+            GameModeTone        = gaming.GameMode ? SettingTone.Good : SettingTone.Attention;
         }
         else
-            HagsText = RecordingText = MemoryIntegrityText = GameModeText = _loc.GetString("Str_Maint_PowerUnknown");
-        PowerModeText = _loc.GetString(_info.GetPowerMode() switch
+        {
+            HagsText = RecordingText = MemoryIntegrityText = VbsText = WindowedOptText = GameModeText = _loc.GetString("Str_Maint_PowerUnknown");
+            HagsTone = RecordingTone = MemoryIntegrityTone = VbsTone = WindowedOptTone = GameModeTone = SettingTone.Neutral;
+        }
+        var mode = _info.GetPowerMode();
+        PowerModeText = _loc.GetString(mode switch
         {
             PowerMode.BestPerformance     => "Str_Maint_PowerBest",
             PowerMode.Balanced            => "Str_Maint_PowerBalanced",
@@ -499,6 +525,12 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
             PowerMode.NotAvailable        => "Str_Maint_PowerNotAvailable",
             _                             => "Str_Maint_PowerUnknown",
         });
+        PowerModeTone = mode switch
+        {
+            PowerMode.BestPerformance or PowerMode.BetterPerformance   => SettingTone.Good,
+            PowerMode.BestPowerEfficiency or PowerMode.BetterBattery   => SettingTone.Attention,
+            _                                                          => SettingTone.Neutral,
+        };
     }
 
     // ── Cleaning ─────────────────────────────────────────────────────────────
@@ -863,6 +895,12 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
     // ── Context-menu folder shortcuts ────────────────────────────────────────
 
     internal Func<string, bool, bool> LaunchLocation { get; set; } = OpenLocationInExplorer;
+
+    internal GamingInfo? ReadGamingInfoForDiagnostics()
+    {
+        try { return _info.GetGamingInfo(); }
+        catch { return null; }
+    }
 
     public IReadOnlyList<CleanupLocationAction> GetLocationActions(CleanupRowViewModel row)
     {

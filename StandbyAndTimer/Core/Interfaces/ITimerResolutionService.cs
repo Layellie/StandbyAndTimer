@@ -5,6 +5,12 @@ public interface ITimerResolutionService : IDisposable
     bool IsActive { get; }
 
     /// <summary>
+    /// Desired timer resolution in 100-ns units (5000 = 0.5 ms, 10000 = 1.0 ms).
+    /// Takes effect on the next <see cref="Activate"/> / <see cref="ActivateAsync"/> call.
+    /// </summary>
+    uint TargetUnits { get; set; }
+
+    /// <summary>
     /// Raised by the self-heal watchdog whenever it re-samples the active
     /// timer period. Lets the ViewModel update its "actual ms" display after
     /// the OS has finished settling on the requested resolution (the very

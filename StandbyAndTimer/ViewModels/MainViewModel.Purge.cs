@@ -54,6 +54,105 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ClearableTip));
     }
 
+    // ── Stacked RAM bar (Used / Standby / Free + auto-purge threshold marker) ─
+
+    public long UsedRamMb => Math.Max(0, TotalRamMb - FreeRamMb - StandbyRamMb);
+
+    public GridLength MemoryBarUsedLength =>
+        TotalRamMb > 0 ? new GridLength(UsedRamMb, GridUnitType.Star) : new GridLength(0, GridUnitType.Star);
+
+    public GridLength MemoryBarStandbyLength =>
+        TotalRamMb > 0 ? new GridLength(Math.Max(0, StandbyRamMb), GridUnitType.Star) : new GridLength(0, GridUnitType.Star);
+
+    public GridLength MemoryBarFreeLength =>
+        TotalRamMb > 0 && (UsedRamMb + StandbyRamMb + FreeRamMb) > 0
+            ? new GridLength(Math.Max(0, FreeRamMb), GridUnitType.Star)
+            : new GridLength(1, GridUnitType.Star);
+
+    public GridLength MemoryBarGapLength =>
+        TotalRamMb > 0 && StandbyRamMb > 0 && UsedRamMb > 0
+            ? new GridLength(2, GridUnitType.Pixel)
+            : new GridLength(0, GridUnitType.Pixel);
+
+    internal double EffectiveFreeThresholdMb() =>
+        AutoPurgeUsePercent
+            ? (TotalRamMb > 0 && FreeLimitPercent > 0 ? TotalRamMb * (FreeLimitPercent / 100.0) : 0)
+            : Math.Max(0, FreeLimitMb);
+
+    public bool ShowMemoryThresholdMarker
+    {
+        get
+        {
+            if (!AutoPurgeEnabled || TotalRamMb <= 0) return false;
+            double freeMb = EffectiveFreeThresholdMb();
+            return freeMb > 0 && freeMb < TotalRamMb;
+        }
+    }
+
+    public GridLength MemoryThresholdLeftLength
+    {
+        get
+        {
+            if (!ShowMemoryThresholdMarker) return new GridLength(1, GridUnitType.Star);
+            double ratio = Math.Clamp(EffectiveFreeThresholdMb() / TotalRamMb, 0.01, 0.99);
+            return new GridLength(1.0 - ratio, GridUnitType.Star);
+        }
+    }
+
+    public GridLength MemoryThresholdRightLength
+    {
+        get
+        {
+            if (!ShowMemoryThresholdMarker) return new GridLength(0, GridUnitType.Star);
+            double ratio = Math.Clamp(EffectiveFreeThresholdMb() / TotalRamMb, 0.01, 0.99);
+            return new GridLength(ratio, GridUnitType.Star);
+        }
+    }
+
+    public string MemoryBarTip
+    {
+        get
+        {
+            if (TotalRamMb <= 0) return string.Empty;
+            long used = UsedRamMb;
+            long standby = Math.Max(0, StandbyRamMb);
+            long free = Math.Max(0, FreeRamMb);
+            int usedPct    = (int)Math.Round(used    * 100.0 / TotalRamMb);
+            int standbyPct = (int)Math.Round(standby * 100.0 / TotalRamMb);
+            int freePct    = (int)Math.Round(free    * 100.0 / TotalRamMb);
+
+            string line = string.Format(
+                CultureInfo.CurrentCulture,
+                _localization.GetString("Str_Card_MemoryBarTip"),
+                FormatSize(used), usedPct,
+                FormatSize(standby), standbyPct,
+                FormatSize(free), freePct);
+
+            if (ShowMemoryThresholdMarker)
+            {
+                long threshMb = (long)Math.Round(EffectiveFreeThresholdMb());
+                line += Environment.NewLine + string.Format(
+                    CultureInfo.CurrentCulture,
+                    _localization.GetString("Str_Card_MemoryBarThresholdTip"),
+                    FormatSize(threshMb));
+            }
+            return line;
+        }
+    }
+
+    private void NotifyMemoryBarChanged()
+    {
+        OnPropertyChanged(nameof(UsedRamMb));
+        OnPropertyChanged(nameof(MemoryBarUsedLength));
+        OnPropertyChanged(nameof(MemoryBarStandbyLength));
+        OnPropertyChanged(nameof(MemoryBarFreeLength));
+        OnPropertyChanged(nameof(MemoryBarGapLength));
+        OnPropertyChanged(nameof(ShowMemoryThresholdMarker));
+        OnPropertyChanged(nameof(MemoryThresholdLeftLength));
+        OnPropertyChanged(nameof(MemoryThresholdRightLength));
+        OnPropertyChanged(nameof(MemoryBarTip));
+    }
+
     // ── Purge history (kept across restarts) ────────────────────────────────
 
     private void OnPurgeSucceeded(object? sender, PurgeResult result) =>

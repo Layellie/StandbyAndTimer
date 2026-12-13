@@ -9,10 +9,18 @@ internal sealed class ThemeService : IThemeService
 {
     private static readonly Dictionary<Theme, string> PalettePaths = new()
     {
-        [Theme.Dark]  = "Views/Styles/Palette.Dark.xaml",
-        [Theme.Light] = "Views/Styles/Palette.Light.xaml",
-        [Theme.Black] = "Views/Styles/Palette.Black.xaml",
-        [Theme.White] = "Views/Styles/Palette.White.xaml",
+        [Theme.Dark]     = "Views/Styles/Palette.Dark.xaml",
+        [Theme.Light]    = "Views/Styles/Palette.Light.xaml",
+        [Theme.Black]    = "Views/Styles/Palette.Black.xaml",
+        [Theme.White]    = "Views/Styles/Palette.White.xaml",
+        [Theme.Midnight] = "Views/Styles/Palette.Midnight.xaml",
+        [Theme.Crimson]  = "Views/Styles/Palette.Crimson.xaml",
+        [Theme.Amethyst] = "Views/Styles/Palette.Amethyst.xaml",
+        [Theme.Amber]    = "Views/Styles/Palette.Amber.xaml",
+        [Theme.Nord]     = "Views/Styles/Palette.Nord.xaml",
+        [Theme.Oled]     = "Views/Styles/Palette.Oled.xaml",
+        [Theme.OledLime] = "Views/Styles/Palette.OledLime.xaml",
+        [Theme.OledRed]  = "Views/Styles/Palette.OledRed.xaml",
     };
 
     // Slot 0 = Theme.xaml (styles), Slot 1 = Palette.*.xaml (swapped here),

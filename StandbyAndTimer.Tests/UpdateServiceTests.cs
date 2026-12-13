@@ -27,6 +27,36 @@ public class UpdateVersionTests
     [InlineData("v2.x")]
     public void Unreadable_tag_is_never_newer(string tag) =>
         Assert.False(UpdateService.IsNewer(tag, "2.3.1"));
+
+    [Theory]
+    [InlineData("v3.1.0-beta1",  "3.0.11",       true)]
+    [InlineData("v3.1.0-beta2",  "3.1.0-beta1",  true)]
+    [InlineData("v3.1.0-beta10", "3.1.0-beta2",  true)]
+    [InlineData("v3.1.0-rc1",    "3.1.0-beta10", true)]
+    [InlineData("v3.1.0",        "3.1.0-beta2",  true)]
+    [InlineData("v3.1.0-beta2",  "3.1.0",        false)]
+    [InlineData("v3.1.0-beta1",  "3.1.0-beta2",  false)]
+    [InlineData("v3.1.0-beta1",  "3.1.0-beta1",  false)]
+    public void Beta_channel_compares_prereleases_naturally(string tag, string current, bool newer) =>
+        Assert.Equal(newer, UpdateService.IsNewer(tag, current, includePreReleases: true));
+
+    [Fact]
+    public void SelectLatestRelease_skips_drafts_and_picks_newest_beta()
+    {
+        using var doc = JsonDocument.Parse("""
+            [
+                { "tag_name": "v3.2.0-beta1", "draft": true,  "prerelease": true },
+                { "tag_name": "v3.1.0-beta1", "draft": false, "prerelease": true },
+                { "tag_name": "v3.1.0-beta2", "draft": false, "prerelease": true },
+                { "tag_name": "v3.0.11",      "draft": false, "prerelease": false }
+            ]
+            """);
+
+        var chosen = UpdateService.SelectLatestRelease(doc.RootElement, "3.0.11", includePreReleases: true);
+
+        Assert.NotNull(chosen);
+        Assert.Equal("v3.1.0-beta2", chosen.Value.GetProperty("tag_name").GetString());
+    }
 }
 
 public class UpdateReleaseJsonTests

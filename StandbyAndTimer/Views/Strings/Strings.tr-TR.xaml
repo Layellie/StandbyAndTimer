@@ -77,11 +77,44 @@
     <sys:String x:Key="Str_Game_ScanTip">Kurulu oyunlar için Steam ve Epic Games kütüphanelerini tara</sys:String>
     <sys:String x:Key="Str_Game_MenuLaunch">Oyunu başlat</sys:String>
     <sys:String x:Key="Str_Game_MenuOpenFolder">Dosya konumunu aç</sys:String>
+    <sys:String x:Key="Str_Game_MenuRename">Yeniden adlandır…</sys:String>
     <sys:String x:Key="Str_Game_MenuRemove">Listeden kaldır</sys:String>
+    <sys:String x:Key="Str_Game_MenuIgnored">Yoksayılan oyunlar…</sys:String>
+    <sys:String x:Key="Str_Rename_Title">Oyunu yeniden adlandır</sys:String>
+    <sys:String x:Key="Str_Rename_Subtitle">Oyunun listede ve bildirimlerde nasıl görüneceğini seç. Algılama yine .exe adına göre yapılır.</sys:String>
+    <sys:String x:Key="Str_Rename_Reset">Sıfırla</sys:String>
+    <sys:String x:Key="Str_Rename_Cancel">Vazgeç</sys:String>
+    <sys:String x:Key="Str_Rename_Save">Kaydet</sys:String>
+    <sys:String x:Key="Str_Status_GameRenamed">Oyun adı güncellendi: {0}</sys:String>
+    <sys:String x:Key="Str_Ignored_Button">Yoksayılanlar…</sys:String>
+    <sys:String x:Key="Str_Ignored_ButtonCount">Yoksayılan ({0})</sys:String>
+    <sys:String x:Key="Str_Ignored_ButtonTip">Kaldırılan OTO algılanmış oyunları gör ve geri al</sys:String>
+    <sys:String x:Key="Str_Ignored_Title">Yoksayılan oyunlar</sys:String>
+    <sys:String x:Key="Str_Ignored_Subtitle">OTO ile eklenip sildiğin uygulamalar tam ekran algılamasında ve kütüphane taramasında atlanır. Tekrar algılanması için geri alabilirsin.</sys:String>
+    <sys:String x:Key="Str_Ignored_Empty">Yoksayılan oyun yok.</sys:String>
+    <sys:String x:Key="Str_Ignored_Restore">Geri al</sys:String>
+    <sys:String x:Key="Str_Ignored_ClearAll">Tümünü temizle</sys:String>
+    <sys:String x:Key="Str_Status_IgnoredRestored">{0} yoksayılanlardan çıkarıldı</sys:String>
+    <sys:String x:Key="Str_Status_IgnoredCleared">Yoksayılan oyunlar listesi temizlendi</sys:String>
     <sys:String x:Key="Str_Game_FileDialogTitle">Oyun Çalıştırılabilir Dosyasını Seç</sys:String>
     <sys:String x:Key="Str_Game_FileDialogFilter">Yürütülebilir Dosyalar (*.exe)|*.exe</sys:String>
     <sys:String x:Key="Str_Game_DropHint">.exe dosyalarını buraya sürükleyin</sys:String>
-    <sys:String x:Key="Str_Game_ListTip">.exe dosyalarını buraya sürükleyin. Bir oyunu başlatmak için üzerine çift tıklayın.</sys:String>
+    <sys:String x:Key="Str_Game_ListTip">.exe dosyalarını buraya sürükleyin. Bir oyunu başlatmak için üzerine çift tıklayın. Kendi sıranı belirlemek için bir satırı yukarı ya da aşağı sürükleyin.</sys:String>
+    <sys:String x:Key="Str_Game_SearchPlaceholder">Oyun ara…</sys:String>
+    <sys:String x:Key="Str_Game_SearchTip">Listeyi ada göre süzmek için yaz (listenin kendisi değişmez)</sys:String>
+    <sys:String x:Key="Str_Game_SortMostPlayed">En çok açılan</sys:String>
+    <sys:String x:Key="Str_Game_SortMostPlayedTip">Açıkken liste, her oyunun kaç kez açıldığına göre kendiliğinden sıralanır (en çok açılan üstte). Bir oyunu elle başka yere sürüklersen kapanır ve senin sıran korunur.</sys:String>
+    <sys:String x:Key="Str_Game_MenuAutoSort">En çok açılana göre sırala</sys:String>
+    <sys:String x:Key="Str_Game_NoMatches">Süzgece uyan oyun yok</sys:String>
+    <sys:String x:Key="Str_Game_LaunchCountLabel">Açılış:</sys:String>
+    <sys:String x:Key="Str_Status_GameSortAuto">Oyunlar en çok açılana göre sıralandı</sys:String>
+    <sys:String x:Key="Str_Status_GameSortManual">Oyun sırası artık senin (otomatik sıralama kapalı)</sys:String>
+    <sys:String x:Key="Str_Status_GameSortManualFromDrag">Sıra kaydedildi; otomatik en çok açılan sıralaması kapalı</sys:String>
+    <sys:String x:Key="Str_Settings_ResetDefaults">Varsayılana dön</sys:String>
+    <sys:String x:Key="Str_Settings_ResetConfirm">Emin misin? Tekrar bas</sys:String>
+    <sys:String x:Key="Str_Settings_ResetTip">Eşikleri, temizlik seçeneklerini, timer kilidini, bildirimleri, kısayolları, temayı ve başlangıç ayarını varsayılana döndürür. Oyun listen ve kuralları, dil ve bu PC'nin sistem ayarları korunur.</sys:String>
+    <sys:String x:Key="Str_Settings_ResetDone">Ayarlar varsayılana döndürüldü</sys:String>
+    <sys:String x:Key="Str_Settings_ResetFailed">Ayarlar sıfırlanamadı; ayrıntı log'da</sys:String>
     <sys:String x:Key="Str_Game_AutoTag">OTO</sys:String>
     <sys:String x:Key="Str_Game_AutoTagTip">Tam ekranda algılanıp otomatik eklendi. Silersen bir daha eklenmez.</sys:String>
     <sys:String x:Key="Str_Game_CustomTagTip">Bu oyunun kendi ayarları var: öncelik, oto temizlik, bir kez temizleme ya da timer varsayılandan farklı.</sys:String>
@@ -117,6 +150,14 @@
     <sys:String x:Key="Str_Theme_Light">Açık</sys:String>
     <sys:String x:Key="Str_Theme_Black">Siyah</sys:String>
     <sys:String x:Key="Str_Theme_White">Beyaz</sys:String>
+    <sys:String x:Key="Str_Theme_Midnight">Gece Mavisi</sys:String>
+    <sys:String x:Key="Str_Theme_Crimson">Kızıl</sys:String>
+    <sys:String x:Key="Str_Theme_Amethyst">Ametist</sys:String>
+    <sys:String x:Key="Str_Theme_Amber">Kehribar</sys:String>
+    <sys:String x:Key="Str_Theme_Nord">Nord</sys:String>
+    <sys:String x:Key="Str_Theme_Oled">OLED Mint</sys:String>
+    <sys:String x:Key="Str_Theme_OledLime">OLED Lime</sys:String>
+    <sys:String x:Key="Str_Theme_OledRed">OLED Kızıl</sys:String>
     <sys:String x:Key="Str_Theme_System">Sistem</sys:String>
     <sys:String x:Key="Str_Settings_Export">Ayarları Dışa Aktar</sys:String>
     <sys:String x:Key="Str_Settings_Import">Ayarları İçe Aktar</sys:String>
@@ -129,6 +170,10 @@
     <sys:String x:Key="Str_UpdateNotes_Subtitle">Yeni bir sürüm var</sys:String>
     <sys:String x:Key="Str_UpdateNotes_Later">Sonra</sys:String>
     <sys:String x:Key="Str_Settings_Downloading">İndiriliyor… %{0}</sys:String>
+    <sys:String x:Key="Str_Settings_CancelDownload">İptal</sys:String>
+    <sys:String x:Key="Str_Settings_DownloadCanceled">İndirme iptal edildi</sys:String>
+    <sys:String x:Key="Str_Settings_BetaChannel">Beta</sys:String>
+    <sys:String x:Key="Str_Settings_BetaChannelTip">Güncelleme kontrolünde ön sürüm (beta) sürümlerini de dahil et</sys:String>
     <sys:String x:Key="Str_Settings_LaunchingInstaller">Yükleyici başlatılıyor…</sys:String>
     <sys:String x:Key="Str_Settings_DownloadFailed">İndirme başarısız</sys:String>
     <sys:String x:Key="Str_Settings_UpdateNoHash">Bu sürüm doğrulanamıyor (SHA-256 yok): release sayfasından indir</sys:String>
@@ -187,6 +232,27 @@
     <sys:String x:Key="Str_Card_ClearableLight">Hafif temizlikle</sys:String>
     <sys:String x:Key="Str_Card_ClearableDeep">Derin temizlikle</sys:String>
     <sys:String x:Key="Str_Card_ClearableTip">Şu an temizlik açar: normal {0} · hafif {1} · derin {2} ve biraz daha (sistem önbelleği). Büyük değer seçili temizlik türünü gösterir.</sys:String>
+    <sys:String x:Key="Str_Card_MemoryBarTip">Kullanılan: {0} (%{1}) · Standby: {2} (%{3}) · Serbest: {4} (%{5})</sys:String>
+    <sys:String x:Key="Str_Card_MemoryBarThresholdTip">Oto temizlik serbest bellek eşiği: {0}</sys:String>
+    <sys:String x:Key="Str_Timer_TargetTip">Hedef sistem zamanlayıcı çözünürlüğünü seç (0,5 ms ya da 1,0 ms)</sys:String>
+    <sys:String x:Key="Str_Timer_Verify">Doğrula</sys:String>
+    <sys:String x:Key="Str_Timer_VerifyTip">1 saniyelik isteğe bağlı Sleep(1) sapma ve jitter ölçümü çalıştır</sys:String>
+    <sys:String x:Key="Str_Status_TimerTargetSet">Timer hedefi {0:F1} ms olarak ayarlandı</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Title">Timer doğrulama testi</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Subtitle">40 örnek üzerinde gerçek Sleep(1) uyanma süresini ve sapmayı ölçer (arka planda sıfır yük)</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Kernel">ÇEKİRDEK ÇÖZÜNÜRLÜĞÜ</sys:String>
+    <sys:String x:Key="Str_TimerVerify_AvgSleep">ORT. SLEEP(1)</sys:String>
+    <sys:String x:Key="Str_TimerVerify_MinMax">EN AZ / EN ÇOK</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Delta">ORT. SAPMA (JITTER)</sys:String>
+    <sys:String x:Key="Str_TimerVerify_GlobalWin10">Windows 10: timer çözünürlüğü tüm süreçlere zaten genel olarak uygulanır.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_GlobalRestart">Genel timer (Win 11): değiştirildi — tüm oyunlara uygulanması için Windows'u yeniden başlat.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_GlobalOn">Genel timer (Win 11): AÇIK — tüm oyun ve arka plan süreçlerine uygulanıyor.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_GlobalOff">Genel timer (Win 11): KAPALI — sadece kendisi isteyen uygulamalara uygulanır (tüm oyunlar için Yönetici rozetinden aç).</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Running">Sleep(1) zamanlaması ölçülüyor…</sys:String>
+    <sys:String x:Key="Str_TimerVerify_VerdictOff">Timer şu an KAPALI (Windows varsayılanı ~15,6 ms). Doğrulamak için TIMER'ı açıp tekrar dene.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_VerdictGood">Timer etkin, kararlı ve düşük uyanma sapmasıyla çalışıyor.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_VerdictJitter">Yüksek uyanma gecikmesi ya da sapma görüldü — sistem yükü veya güç kısıtlaması hassasiyeti etkiliyor olabilir.</sys:String>
+    <sys:String x:Key="Str_TimerVerify_Rerun">Tekrar ölç</sys:String>
     <sys:String x:Key="Str_Card_PurgesTip">Temizlik geçmişini görmek için tıkla</sys:String>
     <sys:String x:Key="Str_Game_PurgeOnceLabel">Bir kez temizle</sys:String>
     <sys:String x:Key="Str_Game_PurgeOnceTip">Açılınca: oyun başladığında, RAM'e yüklenmeden önce standby bir kez temizlenir. Kapanınca: oyun kapandığında geride bıraktığı önbellek bir kez temizlenir. Seçili türde temizler (normal, hafif ya da derin); OTO TEMİZLE kapalıyken de çalışır.</sys:String>
@@ -216,7 +282,7 @@
     <sys:String x:Key="Str_Tray_NotifyTimerOffTitle">Timer devre dışı</sys:String>
     <sys:String x:Key="Str_Tray_NotifyTimerOffBody">Sistem saati varsayılana döndü</sys:String>
     <sys:String x:Key="Str_Tray_NotifyUpdateTitle">Güncelleme var</sys:String>
-    <sys:String x:Key="Str_Tray_NotifyUpdateBody">Yeni sürüm {0} — indirmek için Ayarlar'ı aç.</sys:String>
+    <sys:String x:Key="Str_Tray_NotifyUpdateBody">Yeni sürüm {0} — yenilikleri görmek için tıkla.</sys:String>
 
     <!-- Durum mesajları -->
     <sys:String x:Key="Str_Status_Ready">Hazır</sys:String>
@@ -239,6 +305,8 @@
     <sys:String x:Key="Str_Status_GameAdded">Oyun eklendi</sys:String>
     <sys:String x:Key="Str_Status_GameExists">Bu oyun zaten listede</sys:String>
     <sys:String x:Key="Str_Status_GameRemoved">Oyun kaldırıldı</sys:String>
+    <sys:String x:Key="Str_Status_UpdateAvailable">Güncelleme var</sys:String>
+    <sys:String x:Key="Str_Status_UpdateAvailableTip">Sürüm notlarını görmek ve kurmak için tıkla</sys:String>
 
     <!-- Hakkında penceresi -->
     <sys:String x:Key="Str_About_Title">Hakkında ve Kullanım Kılavuzu</sys:String>
@@ -263,6 +331,7 @@
     <sys:String x:Key="Str_Help_Timer4">Uygulama kapanınca timer Windows'un varsayılanına döner.</sys:String>
     <sys:String x:Key="Str_Help_Timer5">Timer'ı kendisi isteyen oyunlar (FPS oyunlarının çoğu) 0,5 ms'yi alır; hiç istemeyenler (bazı hikâye oyunları) Windows 11'de 15,6 ms'de kalır. Onlar için: sağ üstteki Yönetici rozeti → Sistem ayarları → "Timer'ı tüm oyunlara uygula" (bir kez yeniden başlatma gerekir).</sys:String>
     <sys:String x:Key="Str_Help_Timer6">Dizüstünde açık bir timer, işlemcinin güç tasarrufu durumlarına inmesini engeller ve pili daha hızlı bitirir. Ayarlar → Genel → "Pildeyken timer'ı kapat" açıkken fişi çekince timer kapanır, takınca tekrar açılır (listedeki bir oyun çalışırken değil; pilde TIMER'a basarsan açık kalır).</sys:String>
+    <sys:String x:Key="Str_Help_Timer7">Timer kartındaki 0.5 ms / 1.0 ms seçiciyle hedef çözünürlüğü seçebilirsin. Doğrula butonu arka planda sıfır yükle yalnızca tıklandığında 1 saniyelik Sleep(1) sapma ölçümü yaparak Windows'un istenen hassasiyeti gerçekten uyguladığını doğrular.</sys:String>
     <sys:String x:Key="Str_Help_StandbyTitle">STANDBY BELLEK</sys:String>
     <sys:String x:Key="Str_Help_Standby1">Windows son kullandığın dosyaları RAM'de "standby" olarak tutar. Bu normaldir ve çoğu zaman işe yarar; ama boş bellek çok azalınca bazı oyunlarda takılmaya yol açabilir. "Temizlenebilir" bu listenin şu anki boyutudur.</sys:String>
     <sys:String x:Key="Str_Help_Standby2">Standby Temizle butonu, tepsi menüsü ya da kısayol listeyi hemen boşaltır.</sys:String>
@@ -272,22 +341,26 @@
     <sys:String x:Key="Str_Help_Standby6">Derin temizlik: temizlikten önce diske yazılmayı bekleyen (değiştirilmiş) sayfaları yazar ve Windows'un sistem önbelleğini boşaltır; bunlar da standby'a iner ve birlikte temizlenir. Normal temizlikten daha çok yer açar, kısa bir disk yazımı olabilir. Hafif temizlikle birlikte seçilemez.</sys:String>
     <sys:String x:Key="Str_Help_Standby7">Standby bellek kartındaki büyük değer, seçili temizlik türünün şu an ne kadar açacağını gösterir (üzerine gelince üç türün karşılaştırması). Her temizlikten sonra ne kadar boşaltıldığı yazılır; kartın altındaki temizleme sayısına tıklayınca geçmiş açılır: bugün, son 7 gün ve tüm zamanlarda ne kadar boşaltıldığı, türlere göre dağılım ve son 20 temizlik. Geçmiş yeniden başlatınca da kalır.</sys:String>
     <sys:String x:Key="Str_Help_Standby8">OTO TEMİZLE yanındaki MB / % seçiciyle eşikleri sabit MB ve toplam RAM yüzdesi (%) arasında değiştirebilirsin. İki değer ayrı saklanır; ÖNERİLEN butonu o anki birime uygun değerleri doldurur.</sys:String>
+    <sys:String x:Key="Str_Help_Standby9">Standby bellek kartındaki çubuk soldan sağa Standby (vurgu rengi), Kullanılan (gri) ve Boş alanı tek bakışta gösterir; üzerine gelince tam değerler görünür. OTO TEMİZLE açıkken yüksek kontrastlı çentik serbest bellek eşiğini işaretler.</sys:String>
     <sys:String x:Key="Str_Help_GameTitle">OYUN MODU</sys:String>
     <sys:String x:Key="Str_Help_Game1">Oyun Modu açıkken listedeki bir oyun çalışınca ona o oyun için seçtiğin öncelik (varsayılan Yüksek) ve tüm CPU çekirdekleri verilir, Windows'un arka plan kısıtlaması (EcoQoS) kapatılır.</sys:String>
     <sys:String x:Key="Str_Help_Game2">Oyun eklemek için EKLE'ye bas ya da .exe dosyasını listeye sürükle. Tam ekran çalışan bir oyunu uygulama kendisi de bulup OTO etiketiyle ekler; OTO bir oyunu silersen bir daha eklenmez. Oyunlar .exe adına göre tanınır.</sys:String>
     <sys:String x:Key="Str_Help_Game3">Listeden bir oyun seçince altındaki ayarlar sadece o oyun içindir. "Öncelik": Yüksek, Normalin üstü (Discord, OBS ve ses daha az sıkışır) ya da Dokunma (uygulama o oyuna hiç dokunmaz; Process Lasso gibi bir araç kullanıyorsan seç). Öncelik Oyun Modu'nun işidir, Oyun Modu kapalıyken soluk görünür; değişiklik oyunun bir sonraki açılışında geçerli olur. "Açıkken oto temizle" kapalıysa o oyun çalışırken otomatik temizlik durur.</sys:String>
     <sys:String x:Key="Str_Help_Game4">"Bir kez temizle": Açılınca seçersen oyun başlarken, RAM'e yüklenmeden önce; Kapanınca seçersen oyun kapanınca, geride bıraktığı önbellek için standby bir kez temizlenir. Eşik ayarlamadan, OTO TEMİZLE kapalıyken de çalışır. "Açıkken timer'ı aç": OYUNDA kilidiyle timer'ı yalnızca bu kutusu işaretli oyunlar açar.</sys:String>
     <sys:String x:Key="Str_Help_Game5">Listedeki bir oyuna çift tıklayınca oyun başlar. Uygulama yönetici olarak çalışsa da oyun senin normal yetkinle açılır (masaüstünden açmak gibi), böylece Steam overlay ve anti-cheat sorun çıkarmaz.</sys:String>
+    <sys:String x:Key="Str_Help_Game6">TARA ile kurulu Steam ve Epic oyunlarını okunabilir adlarıyla ekleyebilirsin. Listede bir oyuna sağ tıklayarak adını değiştirebilir, klasörünü açabilir veya Yoksayılan oyunlar… penceresinden daha önce sildiğin OTO uygulamaları geri alabilirsin.</sys:String>
+    <sys:String x:Key="Str_Help_Game7">Sıralama ve süzme: bir oyunu yukarı ya da aşağı sürükleyip istediğin yere bırak; çizgi nereye gireceğini gösterir. En çok açılan butonu (ya da sağ tık → En çok açılana göre sırala) listeyi her oyunun kaç kez açıldığına göre sıralar, en çok açılan üstte; bir oyunu elle sürüklersen kapanır. Uzun listede oyun bulmak için süzgeç kutusuna yaz.</sys:String>
     <sys:String x:Key="Str_Help_KeysTitle">KISAYOLLAR VE BİLDİRİMLER</sys:String>
     <sys:String x:Key="Str_Help_Keys1">Varsayılan kısayollar: Ctrl+Alt+P temizler, Ctrl+Alt+T timer'ı açıp kapatır, Ctrl+Alt+O oto temizliği açıp kapatır. Değiştirmek için Ayarlar → Kısayollar'da kısayola tıklayıp yeni tuşlara bas; Esc vazgeçer. Kısayollar uygulama arka plandayken de çalışır.</sys:String>
     <sys:String x:Key="Str_Help_Keys2">Bildirimler temizlikte, timer açılıp kapanınca, bir oyun listeye eklenince, listedeki bir oyun başlayınca ve Otomatik bakım kendiliğinden temizlik yapınca çıkar. Her biri Ayarlar → Bildirimler'den kapatılabilir.</sys:String>
-    <sys:String x:Key="Str_Help_Keys3">Tepsi simgesine sağ tıklayınca pencereyi açmadan derin temizliği, Oyun Modu'nu ve timer kilidini değiştirebilirsin.</sys:String>
+    <sys:String x:Key="Str_Help_Keys3">Tepsi simgesine sağ tıklayınca pencereyi açmadan oto temizliği, derin temizliği, Oyun Modu'nu ve timer kilidini değiştirebilirsin; açık ayarların yanında tema renginde durum noktası görünür ve aktif tepsi simgesi seçili temaya uyum sağlar.</sys:String>
     <sys:String x:Key="Str_Help_MoreTitle">AYARLAR VE DİĞER</sys:String>
     <sys:String x:Key="Str_Help_More1">Başlangıçta başlat: Windows'a girince Görev Zamanlayıcı ile tepside açılır.</sys:String>
-    <sys:String x:Key="Str_Help_More2">Güncellemeler: açılışta GitHub'da yeni sürüm aranır, Ayarlar'dan indirilip kurulur. İndirilen dosya SHA256 ile doğrulanır; doğrulanamazsa kurulmaz.</sys:String>
-    <sys:String x:Key="Str_Help_More3">Ayarları dışa aktar / içe aktar: tüm ayarları ve oyun listesini bir dosyaya kaydeder; başka bir PC'ye taşımak ya da yedeklemek için.</sys:String>
+    <sys:String x:Key="Str_Help_More2">Güncellemeler: açılışta GitHub'da yeni sürüm aranır; ön sürümleri de almak için Beta seçeneğini açabilirsin. Güncelleme bildirimine veya sağ alttaki rozete tıklayınca Neler Yeni açılır; indirme sırasında istediğin an İptal edebilirsin. Her kurulum dosyası çalıştırılmadan önce SHA-256 ile doğrulanır.</sys:String>
+    <sys:String x:Key="Str_Help_More3">Ayarları dışa aktar / içe aktar: tüm ayarları ve oyun listesini bir dosyaya kaydeder; başka bir PC'ye taşımak ya da yedeklemek için. "Varsayılana dön" (GENEL'in yanında, iki kez bas) ayarları varsayılana döndürür, oyun listeni korur.</sys:String>
     <sys:String x:Key="Str_Help_More4">Bir sorun olursa: Ayarlar → Log Klasörünü Aç. Uygulamayı kaldırınca ayarlar ve loglar da silinir.</sys:String>
     <sys:String x:Key="Str_Help_More5">Uygulama yönetici izniyle çalışır: timer, bellek temizliği ve oyun önceliği bunu gerektirir.</sys:String>
+    <sys:String x:Key="Str_Help_More6">Görünüm: Ayarlar → Tema altında 12 hazır tema (Koyu, Siyah, OLED Mint / Lime / Kızıl, Gece Mavisi, Kızıl, Ametist, Kehribar, Nord, Açık, Beyaz) ve Sistem seçeneği bulunur; tepsi menüsü ve aktif tepsi simgesi seçilen temaya otomatik uyar.</sys:String>
 
     <!-- Tek instance uyarısı -->
     <sys:String x:Key="Str_AlreadyRunning" xml:space="preserve">Uygulama zaten arka planda çalışıyor.&#x0a;Sistem tepsisindeki simgeye bakın.</sys:String>
@@ -427,6 +500,10 @@
     <sys:String x:Key="Str_Maint_RecordingTip">Xbox Game Bar'ın "Olanı kaydet" özelliği. Açıkken oynarken sürekli kayıt yapar ve FPS'e mal olur. Aç: Windows'un yakalama ayarları.</sys:String>
     <sys:String x:Key="Str_Maint_MemoryIntegrity">Bellek bütünlüğü</sys:String>
     <sys:String x:Key="Str_Maint_MemoryIntegrityTip">Çekirdek yalıtımının bir güvenlik özelliği: kötü amaçlı sürücüleri Windows'tan uzak tutar, bazı oyunlarda birkaç yüzde FPS'e mal olabilir. Kapatmak senin kararın; uygulama bunu önermez. Aç: Windows Güvenliği.</sys:String>
+    <sys:String x:Key="Str_Maint_Vbs">VBS (Sanallaştırma)</sys:String>
+    <sys:String x:Key="Str_Maint_VbsTip">Sanallaştırma Tabanlı Güvenlik: kritik sistem belleğini hipervizörle yalıtır. Bellek bütünlüğü kapalı olsa bile açık kalabilir ve bazı oyunlarda birkaç yüzde FPS'e mal olabilir. Aç: Windows Güvenliği.</sys:String>
+    <sys:String x:Key="Str_Maint_WindowedOpt">Pencereli oyun opt.</sys:String>
+    <sys:String x:Key="Str_Maint_WindowedOptTip">Windows 11 "Pencereli oyunlar için iyileştirmeler" (DirectFlip): çerçevesiz pencereli DX10/DX11 oyunlarda gecikmeyi azaltır, Auto HDR ve VRR'yi etkinleştirir. Aç: Windows'un grafik ayarları.</sys:String>
     <sys:String x:Key="Str_Maint_GameMode">Oyun Modu</sys:String>
     <sys:String x:Key="Str_Maint_GameModeTip">Windows Oyun Modu oyuna öncelik verir ve sen oynarken Windows Update kurulumlarını bekletir. Aç: Windows'un Oyun Modu ayarları.</sys:String>
     <sys:String x:Key="Str_Maint_On">Açık</sys:String>
@@ -455,7 +532,7 @@
     <sys:String x:Key="Str_HelpM_WindowsOld">Eski Windows kurulumu: büyük bir güncellemeden sonra kalan Windows.old, çoğu zaman 15–30 GB. Windows'un kendi Disk Temizleme aracı siler; sonrasında önceki sürüme geri dönülemez.</sys:String>
     <sys:String x:Key="Str_HelpM_MoreCaches">DirectX ve Steam shader önbellekleri: sürücü önbellekleriyle aynı kural. Sürücü güncellemesinden sonra ya da bir oyun takılıyorsa bir kez temizle, düzenli değil.</sys:String>
     <sys:String x:Key="Str_HelpM_Leftovers">Sürücü kurulum artıkları, Teslimat İyileştirme önbelleği, çökme dökümleri, sistem çökme dökümleri ve eski Windows günlükleri: artık hiçbir şeyin ihtiyaç duymadığı dosyalar. Temizlemek güvenli; Teslimat İyileştirme önbelleğini Windows'un kendi komutu boşaltır.</sys:String>
-    <sys:String x:Key="Str_HelpM_Gaming">Güç modu (Windows 11, Dengeli planda; oyunlar için En iyi performans uygundur), GPU zamanlaması, arka planda kayıt, bellek bütünlüğü ve Oyun Modu, Windows'un oyunlar için nasıl ayarlandığını gösterir; Aç, Windows'un kendi sayfasına götürür. Arka planda kayıt açıkken FPS'e mal olur. Bellek bütünlüğü bir güvenlik özelliğidir: açık bırakmak güvenli seçimdir.</sys:String>
+    <sys:String x:Key="Str_HelpM_Gaming">Güç modu (Windows 11, Dengeli planda; oyunlar için En iyi performans uygundur), GPU zamanlaması, Pencereli oyun iyil. (DirectFlip), Arka planda kayıt, Bellek bütünlüğü, VBS (Sanallaştırma) ve Oyun Modu, Windows'un oyunlar için nasıl ayarlandığını gösterir; renkli noktalar ideal durumu, kehribar noktalar kontrol edilmesi gereken ayarları işaretler ve Aç doğrudan Windows'un ilgili sayfasını açar. Bellek bütünlüğü ve VBS güvenlik özelliğidir: açık bırakmak daha güvenli seçimdir.</sys:String>
     <sys:String x:Key="Str_Maint_Rescan">Yenile</sys:String>
     <sys:String x:Key="Str_Maint_Auto">Otomatik bakım</sys:String>
     <sys:String x:Key="Str_Auto_Title">Otomatik bakım</sys:String>

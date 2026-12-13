@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="clr-namespace:StandbyAndTimer.Views.Converters"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              FontFamily="{StaticResource AppFont}" FontSize="13">
     <UserControl.Resources>
         <conv:GameIconConverter x:Key="GameIconConv"/>
@@ -78,6 +79,90 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+
+        <!-- Compact left-aligned filter box above the game list. -->
+        <Style x:Key="GameSearchTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background"               Value="{DynamicResource InputBg}"/>
+            <Setter Property="Foreground"               Value="{DynamicResource InputFg}"/>
+            <Setter Property="CaretBrush"               Value="{DynamicResource AccentPrimary}"/>
+            <Setter Property="SelectionBrush"           Value="{DynamicResource AccentSubtle}"/>
+            <Setter Property="BorderThickness"          Value="1"/>
+            <Setter Property="BorderBrush"              Value="{DynamicResource InputBorder}"/>
+            <Setter Property="FontFamily"               Value="{StaticResource AppFont}"/>
+            <Setter Property="FontSize"                 Value="11"/>
+            <Setter Property="Height"                   Value="24"/>
+            <Setter Property="TextAlignment"            Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle"         Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"
+                                          VerticalAlignment="Center"
+                                          RenderOptions.EdgeMode="Aliased"
+                                          Margin="7,0,20,0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource InputFocusBorder}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact auto-sort toggle pill next to the search box. -->
+        <Style x:Key="AutoSortPillStyle" TargetType="Button">
+            <Setter Property="Cursor"           Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Focusable"        Value="False"/>
+            <Setter Property="Height"           Value="24"/>
+            <Setter Property="Padding"          Value="7,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <TextBlock x:Name="lbl"
+                                       Text="{TemplateBinding Content}"
+                                       FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFgDim}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                            </Trigger>
+                            <Trigger Property="Tag">
+                                <Trigger.Value>
+                                    <sys:Boolean>True</sys:Boolean>
+                                </Trigger.Value>
+                                <Setter TargetName="bd"  Property="BorderBrush" Value="{DynamicResource AccentText}"/>
+                                <Setter TargetName="bd"  Property="Background"  Value="{DynamicResource AccentSubtle}"/>
+                                <Setter TargetName="lbl" Property="Foreground"  Value="{DynamicResource AccentText}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <!-- Game Mode toggle + executable list with drag-drop and add/remove/scan
@@ -87,12 +172,13 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>  <!-- 0 Title + toggle -->
-                <RowDefinition Height="*"/>     <!-- 1 Game list -->
-                <RowDefinition Height="Auto"/>  <!-- 2 Per-game switches -->
-                <RowDefinition Height="Auto"/>  <!-- 3 DEL / SCAN / ADD -->
+                <RowDefinition Height="Auto"/>  <!-- 1 Quick filter + auto-sort -->
+                <RowDefinition Height="*"/>     <!-- 2 Game list -->
+                <RowDefinition Height="Auto"/>  <!-- 3 Per-game switches -->
+                <RowDefinition Height="Auto"/>  <!-- 4 DEL / SCAN / ADD -->
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid Grid.Row="0" Margin="0,0,0,8">
                 <TextBlock Text="{DynamicResource Str_Card_GameModeTitle}"
                            Style="{StaticResource SectionLabelStyle}"
                            VerticalAlignment="Center"/>
@@ -117,18 +203,99 @@
                 </CheckBox>
             </Grid>
 
+            <!-- Quick filter + automatic most-played sort toggle. -->
+            <Grid Grid.Row="1" Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0">
+                    <TextBox x:Name="GameSearchBox"
+                             Text="{Binding GameSearchText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource GameSearchTextBoxStyle}"
+                             ToolTip="{DynamicResource Str_Game_SearchTip}"/>
+                    <TextBlock Text="{DynamicResource Str_Game_SearchPlaceholder}"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppFgDim}"
+                               VerticalAlignment="Center"
+                               Margin="8,0,20,0"
+                               TextTrimming="CharacterEllipsis"
+                               IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasGameSearchText}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Content="✕"
+                            Command="{Binding ClearGameSearchCommand}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Width="20" Height="20"
+                            Margin="0,0,2,0"
+                            Focusable="False"
+                            FocusVisualStyle="{x:Null}"
+                            Cursor="Hand"
+                            Visibility="{Binding HasGameSearchText, Converter={StaticResource BoolToVis}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="Transparent">
+                                    <TextBlock x:Name="x"
+                                               Text="{TemplateBinding Content}"
+                                               FontSize="10"
+                                               Foreground="{DynamicResource AppFgDim}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="x" Property="Foreground" Value="{DynamicResource AppFg}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+                <Button Grid.Column="2"
+                        Content="{DynamicResource Str_Game_SortMostPlayed}"
+                        Command="{Binding ToggleAutoSortGamesCommand}"
+                        Tag="{Binding AutoSortGamesByMostPlayed}"
+                        ToolTip="{DynamicResource Str_Game_SortMostPlayedTip}"
+                        Style="{StaticResource AutoSortPillStyle}"/>
+            </Grid>
+
             <ListBox x:Name="GamesList"
-                     Grid.Row="1"
-                     ItemsSource="{Binding Games}"
+                     Grid.Row="2"
+                     ItemsSource="{Binding GamesView}"
                      SelectedItem="{Binding SelectedGame}"
                      Style="{StaticResource GameListBoxStyle}"
                      Margin="0,0,0,8"
                      AllowDrop="True"
+                     PreviewMouseLeftButtonDown="GamesList_PreviewMouseLeftButtonDown"
+                     PreviewMouseMove="GamesList_PreviewMouseMove"
+                     PreviewMouseLeftButtonUp="GamesList_PreviewMouseLeftButtonUp"
                      DragEnter="GamesList_DragEnter"
-                     DragOver="GamesList_DragEnter"
+                     DragOver="GamesList_DragOver"
+                     DragLeave="GamesList_DragLeave"
                      Drop="GamesList_Drop"
                      MouseDoubleClick="GamesList_MouseDoubleClick"
                      ToolTip="{DynamicResource Str_Game_ListTip}">
+                <ListBox.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="{DynamicResource Str_Game_MenuAutoSort}"
+                                  IsCheckable="True"
+                                  IsChecked="{Binding AutoSortGamesByMostPlayed}"/>
+                        <Separator/>
+                        <MenuItem Header="{DynamicResource Str_Game_MenuIgnored}"
+                                  Command="{Binding OpenIgnoredGamesCommand}"/>
+                    </ContextMenu>
+                </ListBox.ContextMenu>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <!-- Name trims; the AUTO tag (fullscreen detection
@@ -143,9 +310,18 @@
                                     <MenuItem Header="{DynamicResource Str_Game_MenuOpenFolder}"
                                               Command="{Binding PlacementTarget.Tag.OpenGameFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                               CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                    <MenuItem Header="{DynamicResource Str_Game_MenuRename}"
+                                              Command="{Binding PlacementTarget.Tag.OpenRenameGameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                     <MenuItem Header="{DynamicResource Str_Game_MenuRemove}"
                                               Command="{Binding PlacementTarget.Tag.RemoveSpecificGameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                               CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                    <Separator/>
+                                    <MenuItem Header="{DynamicResource Str_Game_MenuAutoSort}"
+                                              IsCheckable="True"
+                                              IsChecked="{Binding PlacementTarget.Tag.AutoSortGamesByMostPlayed, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=TwoWay}"/>
+                                    <MenuItem Header="{DynamicResource Str_Game_MenuIgnored}"
+                                              Command="{Binding PlacementTarget.Tag.OpenIgnoredGamesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                 </ContextMenu>
                             </Grid.ContextMenu>
                             <Grid.ColumnDefinitions>
@@ -199,6 +375,11 @@
                                     <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                         <StackPanel MaxWidth="440">
                                             <TextBlock Text="{Binding ExecutablePath}" TextWrapping="Wrap"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
+                                                        Visibility="{Binding HasLaunchCount, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{DynamicResource Str_Game_LaunchCountLabel}" Margin="0,0,4,0"/>
+                                                <TextBlock Text="{Binding LaunchCount}"/>
+                                            </StackPanel>
                                             <TextBlock Text="{DynamicResource Str_Game_RunningTip}"
                                                        TextWrapping="Wrap" Margin="0,4,0,0"
                                                        Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
@@ -241,7 +422,7 @@
 
             <!-- The drag-and-drop hint, inside the empty list: it took a row
                  of its own before; the list tooltip says it too. -->
-            <TextBlock Grid.Row="1"
+            <TextBlock Grid.Row="2"
                        Text="{DynamicResource Str_Game_DropHint}"
                        FontSize="11"
                        TextWrapping="Wrap"
@@ -263,12 +444,25 @@
                 </TextBlock.Style>
             </TextBlock>
 
+            <!-- Shown when a quick filter hides every game in the list. -->
+            <TextBlock Grid.Row="2"
+                       Text="{DynamicResource Str_Game_NoMatches}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Margin="16,0,16,8"
+                       IsHitTestVisible="False"
+                       Foreground="{DynamicResource AppFgDim}"
+                       Visibility="{Binding HasNoGameSearchMatches, Converter={StaticResource BoolToVis}}"/>
+
             <!-- The selected game's own rules. Always shown so the user
                  sees they exist; greyed (like DEL) until a row is picked,
                  showing the defaults (High priority, auto purge on, no purge
                  once). Tooltips still open while greyed so the rules explain
                  themselves. -->
-            <StackPanel Grid.Row="2" Margin="0,0,0,8">
+            <StackPanel Grid.Row="3" Margin="0,0,0,8">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
                         <Style.Triggers>
@@ -324,7 +518,7 @@
                           Style="{StaticResource DarkCheckBoxStyle}"/>
             </StackPanel>
 
-            <Grid Grid.Row="3">
+            <Grid Grid.Row="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="5"/>

@@ -2,11 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="{StaticResource AppFont}" FontSize="13">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
 
-    <!-- Bottom status strip under both tabs: live status message (left) +
-         app version (right, WhichGPU-style). Binds to StatusMessage and
-         Settings.CurrentVersion on MainViewModel. The "v" prefix matches the
-         GitHub release tag format so it reads the same as the release page. -->
+    <!-- Bottom status strip under all tabs: live status message (left) +
+         optional update badge and clickable app version (right). -->
     <Border BorderBrush="{DynamicResource SeparatorBrush}"
             BorderThickness="0,1,0,0"
             Padding="2,8,2,0"
@@ -22,12 +23,65 @@
                        TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource AppFgDim}"
                        VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="1"
-                       Text="{Binding Settings.CurrentVersion, StringFormat=v{0}}"
-                       FontSize="11"
-                       Foreground="{DynamicResource AppFgDim}"
-                       VerticalAlignment="Center"
-                       Margin="12,0,0,0"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <Button Command="{Binding Settings.OpenUpdateNotesCommand}"
+                        Visibility="{Binding Settings.UpdateAvailable, Converter={StaticResource BoolToVis}}"
+                        ToolTip="{DynamicResource Str_Status_UpdateAvailableTip}"
+                        Cursor="Hand"
+                        Focusable="False"
+                        VerticalAlignment="Center"
+                        Margin="0,0,10,0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="pill"
+                                    Background="{DynamicResource AccentSubtle}"
+                                    BorderBrush="{DynamicResource AccentText}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusSmall}"
+                                    Padding="6,1"
+                                    SnapsToDevicePixels="True">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="5" Height="5"
+                                             Fill="{DynamicResource AccentText}"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,5,0"/>
+                                    <TextBlock Text="{DynamicResource Str_Status_UpdateAvailable}"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentText}"
+                                               VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="pill" Property="Background" Value="{DynamicResource HoverBg}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+                <Button Command="{Binding ShowAboutCommand}"
+                        ToolTip="{DynamicResource Str_About_Title}"
+                        Cursor="Hand"
+                        Focusable="False"
+                        VerticalAlignment="Center">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <TextBlock x:Name="ver"
+                                       Text="{Binding Settings.CurrentVersion, StringFormat=v{0}}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource AppFgDim}"
+                                       VerticalAlignment="Center"/>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ver" Property="Foreground" Value="{DynamicResource AppFg}"/>
+                                    <Setter TargetName="ver" Property="TextDecorations" Value="Underline"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </StackPanel>
         </Grid>
     </Border>
 </UserControl>

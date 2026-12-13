@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -63,11 +65,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool    _deepPurge;
     [ObservableProperty] private int     _idleThresholdMinutes = 5;
     [ObservableProperty] private bool    _gameModeEnabled;
+    [ObservableProperty] private bool    _autoSortGamesByMostPlayed;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasGameSearchText), nameof(HasNoGameSearchMatches))]
+    private string _gameSearchText = string.Empty;
     [ObservableProperty] private bool    _timerActive;
     // The lock on the Timer card: locked = the timer turns on by itself at
     // every app start. Independent of TimerActive (the TIMER button can
     // still switch the timer off for this session while it stays locked).
     [ObservableProperty] private TimerLockMode _timerLock;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTimerTargetHalfMs), nameof(IsTimerTargetOneMs))]
+    private int _timerTargetUnits = 5000;
     // Automatic purges only while a listed game runs (excludes AutoPurgeIdleOnly).
     [ObservableProperty] private bool    _autoPurgeOnlyInGames;
 
@@ -99,6 +108,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsInstalledGamesVisible => InstalledGamesDialog is not null;
 
     public ObservableCollection<GameEntry> Games    { get; } = [];
+    private ICollectionView? _gamesView;
+    public ICollectionView GamesView => _gamesView ??= CreateGamesView();
     public SettingsViewModel               Settings { get; }
     public SystemViewModel                 SystemSettings { get; }
 
@@ -162,6 +173,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _gameDetection   = gameDetection;
 
         Settings = settingsViewModel;
+        Games.CollectionChanged    += (_, _) => OnPropertyChanged(nameof(HasNoGameSearchMatches));
         Settings.SettingsChanged   += (_, _) => PersistSettings();
         // System settings describe this machine (its registry, its last
         // boot), not the exported one: an import keeps the current values.
@@ -174,6 +186,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             imported.GlobalTimerBootValue      = now.GlobalTimerBootValue;
             imported.AutoCleanLastRunUtc       = now.AutoCleanLastRunUtc;   // this PC's own last run
             ApplySettings(imported);
+            // Persist the merged, sanitized settings back so the registry keeps
+            // this machine's GlobalTimer / AutoCleanLastRunUtc values intact.
+            PersistSettings();
         };
         Settings.SnapshotProvider  = BuildCurrentSettings;
         Settings.DiagnosticsProvider = BuildDiagnostics;
@@ -279,12 +294,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             DeepPurge            = s.DeepPurge;
             IdleThresholdMinutes = s.IdleThresholdMinutes > 0 ? s.IdleThresholdMinutes : 5;
             GameModeEnabled      = s.GameModeEnabled;
+            AutoSortGamesByMostPlayed = s.AutoSortGamesByMostPlayed;
             // TimerActive is NOT taken from settings: it mirrors the timer
             // service. Setting it here showed the timer as active at start-up
             // before anything ran, and after an import without activating it.
             // 2.2.x saved only the two-state TimerLocked flag.
             TimerLock            = s.TimerLock != TimerLockMode.Unlocked ? s.TimerLock
                                  : s.TimerLocked ? TimerLockMode.Locked : TimerLockMode.Unlocked;
+            TimerTargetUnits     = s.TimerTargetUnits >= 7500 ? 10_000 : 5_000;
+            _timerService.TargetUnits = (uint)TimerTargetUnits;
             _firstRunCompleted   = s.FirstRunCompleted;
 
             Games.Clear();
@@ -301,16 +319,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     continue;
                 Games.Add(g);
             }
+            if (AutoSortGamesByMostPlayed)
+                SortGamesByMostPlayed();
 
             _ignoredGamePaths.Clear();
             foreach (var p in s.IgnoredGamePaths ?? [])
                 _ignoredGamePaths.Add(p);
+            SyncIgnoredGamesView();
 
             Settings.Initialize(
                 s.AutoStartEnabled, s.Language, s.UpdateCheckEnabled, s.Theme,
                 s.NotifyOnPurge, s.NotifyOnTimerToggle, s.NotifyOnGameDetected,
                 s.PurgeHotkey, s.TimerHotkey, s.AutoPurgeHotkey,
-                s.TimerIdleOffEnabled, s.TimerIdleOffMinutes, s.TimerOffOnBattery, s.NotifyOnAutoClean);
+                s.TimerIdleOffEnabled, s.TimerIdleOffMinutes, s.TimerOffOnBattery,
+                s.NotifyOnAutoClean, s.IncludeBetaUpdates);
             SystemSettings.Initialize(s.GlobalTimerPromptAnswered, s.GlobalTimerSetByApp,
                               s.GlobalTimerChangedUtc, s.GlobalTimerBootValue,
                               s.AutoPurgeCooldownEnabled, s.AutoPurgeCooldownSeconds,
@@ -320,6 +342,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         SyncMonitorThresholds();
         SyncMonitorGames();
+        NotifyMemoryBarChanged();
     }
 
     // Pushes only the threshold / flag state to the monitor — does NOT rebuild
@@ -409,6 +432,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TimerOn            = TimerActive,
         ActualTimerMs      = ActualTimerMs,
         TimerLock          = TimerLock,
+        TimerTargetUnits   = TimerTargetUnits,
         GlobalTimerOn      = SystemSettings.GlobalTimerEnabled,
         GlobalTimerRestart = SystemSettings.RestartPending,
         AutoPurge          = AutoPurgeEnabled,
@@ -428,6 +452,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Games              = Games.ToList(),
         Language           = Settings.SelectedLanguage.ToString(),
         Theme              = Settings.SelectedTheme.ToString(),
+        IncludeBetaUpdates = Settings.IncludeBetaUpdates,
+        GamingHealth       = Maintenance.ReadGamingInfoForDiagnostics(),
     };
 
     internal AppSettings BuildCurrentSettings() => new()
@@ -444,13 +470,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         DeepPurge             = DeepPurge,
         IdleThresholdMinutes  = IdleThresholdMinutes,
         GameModeEnabled       = GameModeEnabled,
+        AutoSortGamesByMostPlayed = AutoSortGamesByMostPlayed,
         AutoStartEnabled      = Settings.AutoStartEnabled,
         TimerResolutionActive = TimerActive || _timerPausedForIdle || _timerPausedForBattery,   // a pause is not "off"
         TimerLock             = TimerLock,
+        TimerTargetUnits      = TimerTargetUnits,
         TimerLocked           = TimerLock == TimerLockMode.Locked,   // for 2.2.x
         Language              = Settings.SelectedLanguage,
         Theme                 = Settings.SelectedTheme,
         UpdateCheckEnabled    = Settings.UpdateCheckEnabled,
+        IncludeBetaUpdates    = Settings.IncludeBetaUpdates,
         NotifyOnPurge         = Settings.NotifyOnPurge,
         NotifyOnTimerToggle   = Settings.NotifyOnTimerToggle,
         NotifyOnGameDetected  = Settings.NotifyOnGameDetected,
@@ -507,15 +536,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         // Once a second, also in the tray: the card's label does not depend
-        // on the numbers, and its tooltip is rebuilt only when one of the
-        // three numbers in it moved.
+        // on the numbers, and its tooltip / RAM bar are rebuilt only when the
+        // numbers they show actually moved.
         bool tipChanged = _lastSnapshot is not { } last
                        || last.StandbyMb    != snapshot.StandbyMb
                        || last.StandbyLowMb != snapshot.StandbyLowMb
                        || last.ModifiedMb   != snapshot.ModifiedMb;
+        bool barChanged = _lastSnapshot is not { } prev
+                       || prev.TotalMb   != snapshot.TotalMb
+                       || prev.FreeMb    != snapshot.FreeMb
+                       || prev.StandbyMb != snapshot.StandbyMb;
         _lastSnapshot = snapshot;
         ClearableMb   = snapshot.ClearableMb(SelectedPurgeKind);
         if (tipChanged) OnPropertyChanged(nameof(ClearableTip));
+        if (barChanged) NotifyMemoryBarChanged();
         ApplyBoostRefusals(snapshot.BoostRefusedPaths);
     }
 
@@ -627,6 +661,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(WizardTitle));
             OnPropertyChanged(nameof(WizardBody));
             OnPropertyChanged(nameof(WizardFinish));
+            OnPropertyChanged(nameof(IgnoredGamesButtonText));
+            RefreshTimerVerifyLabels();
+            NotifyMemoryBarChanged();
         });
 
     // ── Property-change side effects ──────────────────────────────────────────
@@ -642,12 +679,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(FreeThresholdInput));
         SyncMonitorThresholds();
+        NotifyMemoryBarChanged();
         SchedulePersist();  // debounced — TextBox emits a change per keystroke
     }
 
     partial void OnAutoPurgeUsePercentChanged(bool value)
     {
         SyncMonitorThresholds();
+        NotifyMemoryBarChanged();
         PersistSettings();
     }
 
@@ -672,12 +711,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
         SyncMonitorThresholds();
+        NotifyMemoryBarChanged();
         SchedulePersist();
     }
 
     partial void OnAutoPurgeEnabledChanged(bool value)
     {
         SyncMonitorThresholds();
+        NotifyMemoryBarChanged();
         PersistSettings();
     }
 
@@ -801,6 +842,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Microsoft.Win32.SystemEvents.PowerModeChanged       -= OnPowerModeChanged;
 
         InstalledGamesDialog?.Dispose();
+        _timerVerifyCts?.Cancel();
+        _timerVerifyCts?.Dispose();
         _timerService.Dispose();
         _memoryService.Dispose();
         _gameDetection.Dispose();
@@ -823,3 +866,6 @@ public sealed record PurgeHistoryRow(PurgeResult Result, string Time, string Wha
 
 /// <summary>One day in the history bar chart; <see cref="Height"/> is in pixels.</summary>
 public sealed record DayBar(string Day, double Height, bool IsToday, string Tip);
+
+/// <summary>One dismissed AUTO-detected executable path in the ignored games manager.</summary>
+public sealed record IgnoredGameItem(string DisplayName, string ExecutablePath);

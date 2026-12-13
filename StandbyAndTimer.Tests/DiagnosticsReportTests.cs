@@ -42,7 +42,8 @@ public class DiagnosticsReportTests
         Assert.Contains("StandbyAndTimer 3.0.10+abc", text);
         Assert.Contains("Windows 11 Home 25H2 (build 26300.1), X64", text);
         Assert.Contains(".NET 10.0.1, administrator: yes", text);
-        Assert.Contains("Timer: on, system timer now 0.500 ms, lock: InGame", text);
+        Assert.Contains("Update channel: stable", text);
+        Assert.Contains("Timer: on, system timer now 0.500 ms, lock: InGame, target: 0.5 ms", text);
         Assert.Contains("(GlobalTimerResolutionRequests): on, waiting for a restart", text);
         Assert.Contains("Auto purge: on, standby at least 4096 MB, free below 1024 MB, only while a game runs, deep purge", text);
         Assert.Contains("Memory: 16087 MB total, 2356 MB free, 3600 MB standby", text);
@@ -52,6 +53,22 @@ public class DiagnosticsReportTests
         Assert.DoesNotContain("SteamLibrary", text);
         Assert.DoesNotContain("samet", text);
         Assert.EndsWith("line one\nline two\n", text);
+    }
+
+    [Fact]
+    public void Build_includes_timer_target_beta_channel_and_gaming_health()
+    {
+        var info = Sample() with
+        {
+            TimerTargetUnits   = 10_000,
+            IncludeBetaUpdates = true,
+            GamingHealth       = new GamingInfo(true, false, false, true, VbsEnabled: false, WindowedGameOptimization: true),
+        };
+        string text = DiagnosticsReport.Build(info, "3.0.12-beta2", "Windows 11", ".NET 10", true, "");
+
+        Assert.Contains("Update channel: beta", text);
+        Assert.Contains("target: 1.0 ms", text);
+        Assert.Contains("Gaming settings: HAGS=on, DirectFlip=on, VBS=off, MemoryIntegrity=off, BackgroundRecording=off, GameMode=on", text);
     }
 
     [Fact]

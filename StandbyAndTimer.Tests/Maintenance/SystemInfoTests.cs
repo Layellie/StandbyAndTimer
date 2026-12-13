@@ -111,6 +111,24 @@ public class SystemInfoTests
     public void Game_mode_from_AutoGameModeEnabled(object? raw, bool expected) =>
         Assert.Equal(expected, SystemInfoService.GameMode(raw));
 
+    [Theory]
+    [InlineData(1, false, true)]
+    [InlineData(0, true, false)]
+    [InlineData(null, true, true)]
+    [InlineData(null, false, false)]
+    public void Vbs_from_DeviceGuard_and_MemoryIntegrity(object? enableVbs, bool hvci, bool expected) =>
+        Assert.Equal(expected, SystemInfoService.Vbs(enableVbs, hvci));
+
+    [Theory]
+    [InlineData("SwapEffectUpgradeEnable=1;", true)]
+    [InlineData("VRROptimizeEnable=0;SwapEffectUpgradeEnable=1;", true)]
+    [InlineData("SwapEffectUpgradeEnable=0;", false)]
+    [InlineData("VRROptimizeEnable=1;", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Windowed_game_optimization_from_DirectXUserGlobalSettings(object? raw, bool? expected) =>
+        Assert.Equal(expected, SystemInfoService.WindowedGameOptimization(raw));
+
     [Fact]
     public void Reads_this_machines_gaming_settings() =>
         Assert.NotNull(new SystemInfoService().GetGamingInfo());

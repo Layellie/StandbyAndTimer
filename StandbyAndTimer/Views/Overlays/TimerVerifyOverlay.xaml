@@ -1,0 +1,132 @@
+<UserControl x:Class="StandbyAndTimer.Views.Overlays.TimerVerifyOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFont}" FontSize="13">
+    <UserControl.Resources>
+        <Style x:Key="MetricBoxStyle" TargetType="Border">
+            <Setter Property="Background"      Value="{DynamicResource SurfaceBg}"/>
+            <Setter Property="BorderBrush"     Value="{DynamicResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius"    Value="{StaticResource RadiusMedium}"/>
+            <Setter Property="Padding"         Value="12,8"/>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- On-demand Sleep(1) accuracy & jitter verification dialog (DataContext = MainViewModel).
+         Built when opened, dropped when closed. -->
+    <Border Background="{DynamicResource ModalOverlayBrush}">
+        <Border.InputBindings>
+            <MouseBinding MouseAction="LeftClick" Command="{Binding CloseTimerVerifyCommand}"/>
+        </Border.InputBindings>
+        <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{DynamicResource Surface2Bg}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLarge}"
+                Padding="22,18,22,16"
+                Width="440"
+                MouseLeftButtonDown="DialogMouseDown">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                    <Ellipse Width="9" Height="9" Fill="{DynamicResource AccentPrimary}"
+                             VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="{DynamicResource Str_TimerVerify_Title}"
+                               FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppFg}"/>
+                </StackPanel>
+                <TextBlock Text="{DynamicResource Str_TimerVerify_Subtitle}"
+                           FontSize="12" Foreground="{DynamicResource AppFgDim}"
+                           TextWrapping="Wrap" Margin="17,0,0,12"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MetricBoxStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_TimerVerify_Kernel}"
+                                       FontSize="10.5" Foreground="{DynamicResource AppFgDim}"/>
+                            <TextBlock Text="{Binding TimerVerifyKernelText}"
+                                       FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentText}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource MetricBoxStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_TimerVerify_AvgSleep}"
+                                       FontSize="10.5" Foreground="{DynamicResource AppFgDim}"/>
+                            <TextBlock Text="{Binding TimerVerifyAvgText}"
+                                       FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFg}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource MetricBoxStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_TimerVerify_MinMax}"
+                                       FontSize="10.5" Foreground="{DynamicResource AppFgDim}"/>
+                            <TextBlock Text="{Binding TimerVerifyMinMaxText}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFg}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource MetricBoxStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_TimerVerify_Delta}"
+                                       FontSize="10.5" Foreground="{DynamicResource AppFgDim}"/>
+                            <TextBlock Text="{Binding TimerVerifyDeltaText}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFg}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource MetricBoxStyle}" Margin="0,10,0,0" Padding="12,9">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TimerVerifyGlobalText}"
+                                   FontSize="11.5" Foreground="{DynamicResource AppFgDim}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding TimerVerifyVerdictText}"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Margin="0,5,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource AppFgDim}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TimerVerifyTone}" Value="Good">
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding TimerVerifyTone}" Value="Attention">
+                                            <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,14,0,0">
+                    <Button Content="{DynamicResource Str_TimerVerify_Rerun}"
+                            Command="{Binding RunTimerVerifyCommand}"
+                            Style="{StaticResource GhostButtonStyle}"
+                            HorizontalAlignment="Left" Padding="12,0" Height="30"/>
+                    <Button Content="{DynamicResource Str_Dl_Close}"
+                            Command="{Binding CloseTimerVerifyCommand}"
+                            Style="{StaticResource DarkButtonStyle}"
+                            HorizontalAlignment="Right" MinWidth="84" Height="30"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

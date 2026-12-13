@@ -40,6 +40,9 @@ public interface ITrayIconService : IDisposable
     /// </summary>
     event EventHandler? RefreshRequested;
 
+    /// <summary>Invoked when the user clicks the currently displayed tray balloon notification.</summary>
+    event EventHandler? BalloonClicked;
+
     /// <summary>Builds the NotifyIcon, attaches the dark menu, and shows it.</summary>
     void Initialize(System.Drawing.Icon baseIcon, System.Drawing.Icon? activeIcon);
 
@@ -51,6 +54,9 @@ public interface ITrayIconService : IDisposable
 
     /// <summary>Switches the context menu to the palette of <paramref name="effectiveTheme"/> (never System) — call on start and when the effective theme changes.</summary>
     void ApplyTheme(Theme effectiveTheme);
+
+    /// <summary>Replaces the active (timer-on) tray icon — e.g. tinted to match the active theme.</summary>
+    void SetActiveIcon(System.Drawing.Icon? activeIcon);
 
     /// <summary>Shows a balloon notification. Title and body are pre-localized.</summary>
     void ShowBalloon(string title, string body);
