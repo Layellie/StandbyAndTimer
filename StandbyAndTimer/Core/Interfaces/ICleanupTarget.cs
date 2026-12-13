@@ -11,6 +11,12 @@ public interface ICleanupTarget
     /// <summary>True for targets that must not run while a listed game runs (shader caches).</summary>
     bool BlockedWhileGameRuns { get; }
 
+    /// <summary>Local folder or file paths this target scans/cleans, for Explorer shortcuts.</summary>
+    IReadOnlyList<string> Roots => [];
+
+    /// <summary>Optional shell URI (e.g. shell:RecycleBinFolder) when the target has no single folder.</summary>
+    string? ShellFolderUri => null;
+
     /// <summary>What a clean would remove now. Never throws for single files; may throw OperationCanceledException.</summary>
     Task<CleanupScan> ScanAsync(CancellationToken ct);
 

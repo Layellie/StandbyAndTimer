@@ -234,6 +234,62 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Purge button, AUTO PURGE hotkey, recommended thresholds ─────────────
 
+    public int StandbyThresholdInput
+    {
+        get => AutoPurgeUsePercent ? StandbyLimitPercent : StandbyLimitMb;
+        set
+        {
+            if (AutoPurgeUsePercent) StandbyLimitPercent = Math.Clamp(value, 0, 100);
+            else StandbyLimitMb = Math.Max(0, value);
+        }
+    }
+
+    public int FreeThresholdInput
+    {
+        get => AutoPurgeUsePercent ? FreeLimitPercent : FreeLimitMb;
+        set
+        {
+            if (AutoPurgeUsePercent) FreeLimitPercent = Math.Clamp(value, 0, 100);
+            else FreeLimitMb = Math.Max(0, value);
+        }
+    }
+
+    public string StandbyLimitLabel => _localization.GetString(
+        AutoPurgeUsePercent ? "Str_Purge_StandbyPercentLabel" : "Str_Purge_StandbyLimitLabel");
+
+    public string FreeLimitLabel => _localization.GetString(
+        AutoPurgeUsePercent ? "Str_Purge_FreePercentLabel" : "Str_Purge_FreeLimitLabel");
+
+    public string? StandbyThresholdTip => FormatPercentTip(StandbyLimitPercent);
+
+    public string? FreeThresholdTip => FormatPercentTip(FreeLimitPercent);
+
+    private string? FormatPercentTip(int percent)
+    {
+        if (!AutoPurgeUsePercent) return null;
+        if (TotalRamMb <= 0 || percent <= 0)
+            return _localization.GetString("Str_Purge_PercentTip");
+        long mb = (long)Math.Round(TotalRamMb * (percent / 100.0));
+        return string.Format(CultureInfo.CurrentCulture,
+            _localization.GetString("Str_Purge_PercentValueTip"),
+            percent, FormatSize(TotalRamMb), FormatSize(mb));
+    }
+
+    [RelayCommand]
+    private void SetAutoPurgeUnit(string? unit) =>
+        AutoPurgeUsePercent = string.Equals(unit, "%", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Recommended (StandbyLimitPercent, FreeLimitPercent) for a given total RAM in MB.
+    /// </summary>
+    public static (int StandbyPercent, int FreePercent) GetRecommendedPercentThresholds(long totalRamMb) => totalRamMb switch
+    {
+        <= 0     => (15, 10),
+        <= 12288 => (15, 12),   // <= 8 GB
+        <= 24576 => (15, 8),    // 16 GB
+        _        => (15, 6),    // 32 GB+
+    };
+
     /// <summary>
     /// Recommended (StandbyLimitMb, FreeLimitMb) for a given total RAM in MB,
     /// matching the table in the About / Usage Guide.
@@ -251,6 +307,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ApplyRecommendedThresholds()
     {
+        if (AutoPurgeUsePercent)
+        {
+            var (standbyPct, freePct) = GetRecommendedPercentThresholds(TotalRamMb);
+            StandbyLimitPercent = standbyPct;
+            FreeLimitPercent    = freePct;
+            PersistSettings();
+            StatusMessage = string.Format(CultureInfo.CurrentCulture,
+                _localization.GetString("Str_Status_RecommendedPercentApplied"), standbyPct, freePct);
+            Logger.Info($"Applied recommended percent thresholds: Standby={standbyPct}%, Free={freePct}% (TotalRam={TotalRamMb} MB)");
+            return;
+        }
+
         var (standby, free) = GetRecommendedThresholds(TotalRamMb);
         StandbyLimitMb = standby;
         FreeLimitMb    = free;

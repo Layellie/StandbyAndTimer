@@ -79,10 +79,14 @@
 
                 <ItemsControl Grid.Row="0" ItemsSource="{Binding DisplayRows}" Focusable="False">
                     <ItemsControl.Resources>
-                        <!-- The shader caches as one row: tick (all / none / some),
-                             size of the ticked caches, Choose… lists them one by one. -->
+                        <!-- Grouped cleanup row: tick (all / none / some),
+                             size of the ticked items, Choose… lists them one by one. -->
                         <DataTemplate DataType="{x:Type vm:ShaderGroupViewModel}">
-                            <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tip}">
+                            <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tip}"
+                                  ContextMenuOpening="Row_ContextMenuOpening">
+                                <Grid.ContextMenu>
+                                    <ContextMenu/>
+                                </Grid.ContextMenu>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
@@ -109,7 +113,8 @@
                                 <TextBlock Grid.Column="2" Text="{Binding DisplayText}"
                                            Style="{StaticResource ValueTextStyle}" MaxWidth="150" Margin="0,0,8,0"/>
                                 <Button Grid.Column="3" Content="{DynamicResource Str_Maint_Choose}"
-                                        Command="{Binding DataContext.OpenShadersCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Command="{Binding DataContext.OpenGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
                                         Style="{StaticResource GhostButtonStyle}" Height="20" Padding="8,0" FontSize="10"
                                         VerticalAlignment="Center" Margin="0,-2"/>   <!-- -2: the row keeps the height of the others -->
 
@@ -118,7 +123,11 @@
                         <DataTemplate DataType="{x:Type vm:CleanupRowViewModel}">
                             <!-- Transparent background: the whole row shows the tooltip. -->
                             <!-- 2 px apart: eleven rows fit the fixed window (spec §9.2; 2.5 px was 11 px too tall). -->
-                            <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tip}">
+                            <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tip}"
+                                  ContextMenuOpening="Row_ContextMenuOpening">
+                                <Grid.ContextMenu>
+                                    <ContextMenu/>
+                                </Grid.ContextMenu>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
@@ -153,7 +162,11 @@
                      divider: name and hint on the left, size and Choose on the right. -->
                 <StackPanel Grid.Row="2" VerticalAlignment="Top">
                     <Border x:Name="CleanupDivider" Height="1" Margin="0,6,0,6" Background="{DynamicResource SeparatorBrush}"/>
-                    <Grid Background="Transparent" ToolTip="{DynamicResource Str_CleanTip_downloads}">
+                    <Grid Background="Transparent" ToolTip="{DynamicResource Str_CleanTip_downloads}"
+                          ContextMenuOpening="Downloads_ContextMenuOpening">
+                        <Grid.ContextMenu>
+                            <ContextMenu/>
+                        </Grid.ContextMenu>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>

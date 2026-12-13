@@ -43,6 +43,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private int     _purgeCount;
     [ObservableProperty] private int     _standbyLimitMb;
     [ObservableProperty] private int     _freeLimitMb;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StandbyThresholdInput), nameof(FreeThresholdInput),
+                              nameof(StandbyLimitLabel), nameof(FreeLimitLabel),
+                              nameof(StandbyThresholdTip), nameof(FreeThresholdTip))]
+    private bool _autoPurgeUsePercent;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StandbyThresholdInput), nameof(StandbyThresholdTip))]
+    private int _standbyLimitPercent;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FreeThresholdInput), nameof(FreeThresholdTip))]
+    private int _freeLimitPercent;
     [ObservableProperty] private bool    _autoPurgeEnabled;
     [ObservableProperty] private bool    _autoPurgeIdleOnly;
     // Light purge: only the low-priority standby pages (see IStandbyPurgeService.LightMode).
@@ -258,6 +269,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             StandbyLimitMb       = s.StandbyLimitMb;
             FreeLimitMb          = s.FreeLimitMb;
+            AutoPurgeUsePercent  = s.AutoPurgeUsePercent;
+            StandbyLimitPercent  = Math.Clamp(s.StandbyLimitPercent, 0, 100);
+            FreeLimitPercent     = Math.Clamp(s.FreeLimitPercent, 0, 100);
             AutoPurgeEnabled     = s.AutoPurgeEnabled;
             AutoPurgeIdleOnly    = s.AutoPurgeIdleOnly;
             AutoPurgeOnlyInGames = s.AutoPurgeOnlyInGames && !s.AutoPurgeIdleOnly;
@@ -315,6 +329,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _memoryService.StandbyLimitMb           = StandbyLimitMb;
         _memoryService.FreeLimitMb              = FreeLimitMb;
+        _memoryService.AutoPurgeUsePercent      = AutoPurgeUsePercent;
+        _memoryService.StandbyLimitPercent      = StandbyLimitPercent;
+        _memoryService.FreeLimitPercent         = FreeLimitPercent;
         _memoryService.AutoPurgeEnabled         = AutoPurgeEnabled;
         _memoryService.AutoPurgeIdleOnly        = AutoPurgeIdleOnly;
         _memoryService.AutoPurgeOnlyInGames     = AutoPurgeOnlyInGames;
@@ -396,9 +413,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         GlobalTimerRestart = SystemSettings.RestartPending,
         AutoPurge          = AutoPurgeEnabled,
         AutoPurgeIdleOnly  = AutoPurgeIdleOnly,
-        AutoPurgeInGames   = AutoPurgeOnlyInGames,
-        StandbyLimitMb     = StandbyLimitMb,
-        FreeLimitMb        = FreeLimitMb,
+        AutoPurgeInGames    = AutoPurgeOnlyInGames,
+        AutoPurgeUsePercent = AutoPurgeUsePercent,
+        StandbyLimitMb      = StandbyLimitMb,
+        FreeLimitMb         = FreeLimitMb,
+        StandbyLimitPercent = StandbyLimitPercent,
+        FreeLimitPercent    = FreeLimitPercent,
         LightPurge         = LightPurge,
         DeepPurge          = DeepPurge,
         TotalRamMb         = TotalRamMb,
@@ -414,6 +434,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         StandbyLimitMb        = StandbyLimitMb,
         FreeLimitMb           = FreeLimitMb,
+        AutoPurgeUsePercent   = AutoPurgeUsePercent,
+        StandbyLimitPercent   = StandbyLimitPercent,
+        FreeLimitPercent      = FreeLimitPercent,
         AutoPurgeEnabled      = AutoPurgeEnabled,
         AutoPurgeIdleOnly     = AutoPurgeIdleOnly,
         AutoPurgeOnlyInGames  = AutoPurgeOnlyInGames,
@@ -477,6 +500,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TotalRamMb    = snapshot.TotalMb;
         FreeRamMb     = snapshot.FreeMb;
         StandbyRamMb  = snapshot.StandbyMb;
+        if (AutoPurgeUsePercent)
+        {
+            OnPropertyChanged(nameof(StandbyThresholdTip));
+            OnPropertyChanged(nameof(FreeThresholdTip));
+        }
 
         // Once a second, also in the tray: the card's label does not depend
         // on the numbers, and its tooltip is rebuilt only when one of the
@@ -589,6 +617,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             SetIdleStatus();
             UpdateClearable();
             RelabelPurgeHistory();
+            OnPropertyChanged(nameof(StandbyLimitLabel));
+            OnPropertyChanged(nameof(FreeLimitLabel));
+            OnPropertyChanged(nameof(StandbyThresholdTip));
+            OnPropertyChanged(nameof(FreeThresholdTip));
             OnPropertyChanged(nameof(TimerButtonLabel));
             OnPropertyChanged(nameof(AboutTitle));
             OnPropertyChanged(nameof(AboutClose));
@@ -601,14 +633,46 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnStandbyLimitMbChanged(int value)
     {
+        OnPropertyChanged(nameof(StandbyThresholdInput));
         SyncMonitorThresholds();
         SchedulePersist();  // debounced — TextBox emits a change per keystroke
     }
 
     partial void OnFreeLimitMbChanged(int value)
     {
+        OnPropertyChanged(nameof(FreeThresholdInput));
         SyncMonitorThresholds();
         SchedulePersist();  // debounced — TextBox emits a change per keystroke
+    }
+
+    partial void OnAutoPurgeUsePercentChanged(bool value)
+    {
+        SyncMonitorThresholds();
+        PersistSettings();
+    }
+
+    partial void OnStandbyLimitPercentChanged(int value)
+    {
+        int clamped = Math.Clamp(value, 0, 100);
+        if (clamped != value)
+        {
+            StandbyLimitPercent = clamped;
+            return;
+        }
+        SyncMonitorThresholds();
+        SchedulePersist();
+    }
+
+    partial void OnFreeLimitPercentChanged(int value)
+    {
+        int clamped = Math.Clamp(value, 0, 100);
+        if (clamped != value)
+        {
+            FreeLimitPercent = clamped;
+            return;
+        }
+        SyncMonitorThresholds();
+        SchedulePersist();
     }
 
     partial void OnAutoPurgeEnabledChanged(bool value)

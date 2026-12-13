@@ -323,4 +323,212 @@ public sealed class NewFeaturesTests : IDisposable
         Assert.True(h.Main.SystemSettings.CloseToTrayDirectly);
         Assert.True(h.Store.Saved[^1].CloseToTrayDirectly);
     }
+
+    // ── Percent-based Auto Purge ─────────────────────────────────────────
+
+    [Fact]
+    public void Percent_auto_purge_uses_total_ram_percentage()
+    {
+        var snap = new MemorySnapshot(TotalMb: 16_000, FreeMb: 1_200, StandbyMb: 4_100);
+
+        // 25% of 16000 = 4000 (4100 >= 4000), 10% of 16000 = 1600 (1200 <= 1600)
+        Assert.True(MemoryMonitorService.ShouldAutoPurge(
+            enabled: true, standbyLimitMb: 0, freeLimitMb: 0, snap,
+            idleGatePassed: true, blockingGameRunning: false, onlyInGames: false, anyGameRunning: false,
+            usePercent: true, standbyLimitPercent: 25, freeLimitPercent: 10));
+
+        // 30% of 16000 = 4800 -> standby 4100 < 4800 -> false
+        Assert.False(MemoryMonitorService.ShouldAutoPurge(
+            enabled: true, standbyLimitMb: 0, freeLimitMb: 0, snap,
+            idleGatePassed: true, blockingGameRunning: false, onlyInGames: false, anyGameRunning: false,
+            usePercent: true, standbyLimitPercent: 30, freeLimitPercent: 10));
+
+        // 5% of 16000 = 800 -> free 1200 > 800 -> false
+        Assert.False(MemoryMonitorService.ShouldAutoPurge(
+            enabled: true, standbyLimitMb: 0, freeLimitMb: 0, snap,
+            idleGatePassed: true, blockingGameRunning: false, onlyInGames: false, anyGameRunning: false,
+            usePercent: true, standbyLimitPercent: 25, freeLimitPercent: 5));
+
+        // Zero percent or zero total never purges
+        Assert.False(MemoryMonitorService.ShouldAutoPurge(
+            enabled: true, standbyLimitMb: 100, freeLimitMb: 5000, snap,
+            idleGatePassed: true, blockingGameRunning: false, onlyInGames: false, anyGameRunning: false,
+            usePercent: true, standbyLimitPercent: 0, freeLimitPercent: 10));
+    }
+
+    [Fact]
+    public void Auto_purge_unit_switch_keeps_mb_and_percent_separate_and_clamps()
+    {
+        var mem = new FakeMemory();
+        var h = new Harness(memory: mem);
+        typeof(MainViewModel).GetField("_totalRamMb", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(h.Main, 16384L);
+
+        h.Main.StandbyThresholdInput = 2048;
+        h.Main.FreeThresholdInput = 1024;
+
+        h.Main.SetAutoPurgeUnitCommand.Execute("%");
+        Assert.True(h.Main.AutoPurgeUsePercent);
+        Assert.True(mem.AutoPurgeUsePercent);
+
+        h.Main.StandbyThresholdInput = 150;   // clamped to 100
+        h.Main.FreeThresholdInput = -5;       // clamped to 0
+        Assert.Equal(100, h.Main.StandbyLimitPercent);
+        Assert.Equal(0, h.Main.FreeLimitPercent);
+
+        h.Main.ApplyRecommendedThresholdsCommand.Execute(null);
+        Assert.Equal(15, h.Main.StandbyLimitPercent);
+        Assert.Equal(8, h.Main.FreeLimitPercent);
+
+        // Switching back to MB preserves original MB values
+        h.Main.SetAutoPurgeUnitCommand.Execute("MB");
+        Assert.False(h.Main.AutoPurgeUsePercent);
+        Assert.Equal(2048, h.Main.StandbyThresholdInput);
+        Assert.Equal(1024, h.Main.FreeThresholdInput);
+    }
+
+    // ── Running Game Highlight & Tray Active Game ────────────────────────
+
+    [Fact]
+    public async Task Running_games_update_IsRunning_and_RunningGameNames()
+    {
+        var h = new Harness();
+        string exe1 = Path.Combine(_tempDir, "cs2.exe");
+        string exe2 = Path.Combine(_tempDir, "hades.exe");
+        File.WriteAllBytes(exe1, [1]);
+        File.WriteAllBytes(exe2, [1]);
+        h.Main.AddGameFromPath(exe1);
+        h.Main.AddGameFromPath(exe2);
+
+        await h.Main.HandleRunningGamesAsync([exe1]);
+        Assert.True(h.Main.Games[0].IsRunning);
+        Assert.False(h.Main.Games[1].IsRunning);
+        Assert.Equal(["cs2"], h.Main.RunningGameNames);
+
+        await h.Main.HandleRunningGamesAsync([exe1, exe2]);
+        Assert.True(h.Main.Games[1].IsRunning);
+        Assert.Equal(["cs2", "hades"], h.Main.RunningGameNames);
+
+        await h.Main.HandleRunningGamesAsync([]);
+        Assert.False(h.Main.Games[0].IsRunning);
+        Assert.False(h.Main.Games[1].IsRunning);
+        Assert.Empty(h.Main.RunningGameNames);
+    }
+
+    [Fact]
+    public void Tray_shows_active_game_in_menu_and_tooltip_and_hides_when_idle()
+    {
+        var loc = new FakeLocalization();
+        var tray = new TrayIconService(loc);
+        var menu = (WinForms.ContextMenuStrip)typeof(TrayIconService)
+            .GetMethod("BuildMenu", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(tray, null)!;
+        var activeItem = (WinForms.ToolStripMenuItem)typeof(TrayIconService)
+            .GetField("_activeGameMenuItem", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(tray)!;
+
+        // No active games -> menu item hidden
+        tray.Refresh(new TrayState(true, 1, ActiveGames: []));
+        Assert.False(activeItem.Available);
+        Assert.False(activeItem.Enabled);
+
+        // One active game -> visible and formatted
+        tray.Refresh(new TrayState(true, 1, ActiveGames: ["Counter-Strike 2"]));
+        Assert.True(activeItem.Available);
+        Assert.Contains("Counter-Strike 2", activeItem.Text);
+        string tip1 = tray.FormatTooltip(new TrayState(true, 1, FreeRamMb: 4000, StandbyRamMb: 2000, ActiveGames: ["Counter-Strike 2"]));
+        Assert.Contains("Counter-Strike 2", tip1);
+        Assert.True(tip1.Length <= 127);
+
+        // Multiple games with very long name -> truncated safely within 127 chars
+        string longName = new('A', 120);
+        string tip2 = tray.FormatTooltip(new TrayState(true, 1, FreeRamMb: 4000, StandbyRamMb: 2000, ActiveGames: [longName, "Hades"]));
+        Assert.Contains("(+1)", TrayIconService.FormatActiveGameSummary([longName, "Hades"]));
+        Assert.True(tip2.Length <= 127);
+
+        menu.Dispose();
+    }
+
+    // ── New Safe Maintenance Targets & Right-Click Folder Actions ────────
+
+    [Fact]
+    public async Task Thumbnail_cache_target_only_cleans_thumbcache_db_files()
+    {
+        string explorerDir = Path.Combine(_tempDir, "Explorer");
+        Directory.CreateDirectory(explorerDir);
+        string thumb1 = Path.Combine(explorerDir, "thumbcache_256.db");
+        string thumb2 = Path.Combine(explorerDir, "thumbcache_idx.db");
+        string icon   = Path.Combine(explorerDir, "iconcache_32.db");
+        string other  = Path.Combine(explorerDir, "notes.txt");
+        File.WriteAllBytes(thumb1, new byte[1024]);
+        File.WriteAllBytes(thumb2, new byte[512]);
+        File.WriteAllBytes(icon,   new byte[2048]);
+        File.WriteAllBytes(other,  new byte[256]);
+
+        var target = new FolderCleanupTarget(CleanupTargetIds.ThumbnailCache, [explorerDir], fileFilter: CleanupTargets.IsThumbnailCacheFile);
+        var scan = await target.ScanAsync(CancellationToken.None);
+
+        Assert.True(scan.Found);
+        Assert.Equal(2, scan.Files);
+        Assert.Equal(1536, scan.Bytes);
+
+        var result = await target.CleanAsync(CancellationToken.None);
+        Assert.Equal(2, result.Deleted);
+        Assert.False(File.Exists(thumb1));
+        Assert.False(File.Exists(thumb2));
+        Assert.True(File.Exists(icon));
+        Assert.True(File.Exists(other));
+    }
+
+    [Fact]
+    public void Launcher_cache_roots_discover_steam_epic_webcache_and_discord()
+    {
+        string local = Path.Combine(_tempDir, "Local");
+        string roaming = Path.Combine(_tempDir, "Roaming");
+        Directory.CreateDirectory(Path.Combine(local, "EpicGamesLauncher", "Saved", "webcache_4430", "Cache"));
+
+        var roots = CleanupTargets.LauncherCacheRoots(local, roaming);
+
+        Assert.Contains(Path.Combine(local, "Steam", "htmlcache", "Cache"), roots);
+        Assert.Contains(Path.Combine(local, "EpicGamesLauncher", "Saved", "webcache_4430", "Cache"), roots);
+        Assert.Contains(Path.Combine(roaming, "discord", "Cache", "Cache_Data"), roots);
+    }
+
+    [Fact]
+    public void Maintenance_location_actions_handle_folders_recycle_bin_and_groups()
+    {
+        string dirA = Path.Combine(_tempDir, "DirA");
+        string dirB = Path.Combine(_tempDir, "DirB");
+        string missing = Path.Combine(_tempDir, "DoesNotExist");
+        Directory.CreateDirectory(dirA);
+        Directory.CreateDirectory(dirB);
+
+        var singleTarget = new FolderCleanupTarget(CleanupTargetIds.UserTemp, [dirA, missing]);
+        var multiTarget  = new FolderCleanupTarget(CleanupTargetIds.LauncherCaches, [dirA, dirB]);
+        var binTarget    = new RecycleBinTarget(() => default, () => 0);
+
+        var vm = new MaintenanceViewModel(
+            [singleTarget, multiTarget, binTarget],
+            new InMemoryCleanupStatsStore(), NullProxy.Of<ISystemInfoService>(),
+            NullProxy.Of<ISystemToolLauncher>(), NullProxy.Of<IDownloadsService>(),
+            new FakeLocalization());
+
+        var singleActions = vm.GetLocationActions(vm.Rows[0]);
+        Assert.Single(singleActions);
+        Assert.Equal(dirA, singleActions[0].Target);
+        Assert.False(singleActions[0].IsShellUri);
+
+        var multiActions = vm.GetLocationActions(vm.Rows[1]);
+        Assert.Equal(2, multiActions.Count);
+
+        var binActions = vm.GetLocationActions(vm.Rows[2]);
+        Assert.Single(binActions);
+        Assert.True(binActions[0].IsShellUri);
+        Assert.Equal("shell:RecycleBinFolder", binActions[0].Target);
+
+        string? launchedTarget = null;
+        vm.LaunchLocation = (target, _) => { launchedTarget = target; return true; };
+        vm.OpenLocationCommand.Execute(singleActions[0]);
+        Assert.Equal(dirA, launchedTarget);
+    }
 }

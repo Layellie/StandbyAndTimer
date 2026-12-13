@@ -19,7 +19,8 @@ public class AutoMaintenanceTests
 
     private static readonly string[] SafeIds =
         [CleanupTargetIds.UserTemp, CleanupTargetIds.WindowsTemp, CleanupTargetIds.WindowsLogs,
-         CleanupTargetIds.CrashDumps, CleanupTargetIds.DeliveryOptimization, CleanupTargetIds.WindowsUpdate];
+         CleanupTargetIds.CrashDumps, CleanupTargetIds.DeliveryOptimization, CleanupTargetIds.WindowsUpdate,
+         CleanupTargetIds.ThumbnailCache, CleanupTargetIds.LauncherCaches];
     private static readonly string[] ReviewIds =
         [CleanupTargetIds.RecycleBin, CleanupTargetIds.WindowsOld, CleanupTargetIds.DriverLeftovers, CleanupTargetIds.SystemCrashDumps];
     private static readonly string[] OtherIds =
@@ -57,14 +58,14 @@ public class AutoMaintenanceTests
     {
         var (vm, _, _) = Make();
         await vm.OpenAutoCommand.ExecuteAsync(null);
-        Assert.Equal(6 * 100L * 1024 * 1024, vm.AutoSelectedBytes);
+        Assert.Equal(8 * 100L * 1024 * 1024, vm.AutoSelectedBytes);
 
         vm.AutoReviewItems[0].IsChecked = true;
         vm.AutoSafeItems[0].IsChecked = false;
 
-        Assert.Equal(6 * 100L * 1024 * 1024, vm.AutoSelectedBytes);   // one in, one out
+        Assert.Equal(8 * 100L * 1024 * 1024, vm.AutoSelectedBytes);   // one in, one out
         vm.AutoSafeItems[1].IsChecked = false;
-        Assert.Equal(5 * 100L * 1024 * 1024, vm.AutoSelectedBytes);
+        Assert.Equal(7 * 100L * 1024 * 1024, vm.AutoSelectedBytes);
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public class AutoMaintenanceTests
         Assert.Equal(0, t[CleanupTargetIds.WindowsLogs].Cleaned);         // the user unticked it
         Assert.Equal(0, t[CleanupTargetIds.RecycleBin].Cleaned);          // never ticked
         Assert.All(OtherIds, id => Assert.Equal(0, t[id].Cleaned));       // not part of it at all
-        Assert.Equal(6, store.Load().Recent.Count);                        // 5 safe + Windows.old
+        Assert.Equal(8, store.Load().Recent.Count);                        // 7 safe + Windows.old
     }
 
     [Fact]

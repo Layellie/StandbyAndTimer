@@ -437,6 +437,8 @@ public static class Program
             new FakeCleanupTarget("intel-shader", new CleanupScan(true, 180L << 20, 420), blocked: true),
             new FakeCleanupTarget("directx-shader", new CleanupScan(true, 320L << 20, 900), blocked: true),
             new FakeCleanupTarget("steam-shader", new CleanupScan(true, 2_400L << 20, 5200), blocked: true),
+            new FakeCleanupTarget("thumbnail-cache", new CleanupScan(true, 95L << 20, 42)),
+            new FakeCleanupTarget("launcher-caches", new CleanupScan(true, 620L << 20, 1800)),
             new FakeCleanupTarget("driver-leftovers", new CleanupScan(true, 1_100L << 20, 700)),
             new FakeCleanupTarget("user-temp", new CleanupScan(true, 845L << 20, 1200)),
             new FakeCleanupTarget("windows-temp", new CleanupScan(true, 120L << 20, 300)),
@@ -495,11 +497,13 @@ public static class Program
         SetField(vm, "_clearableMb", 2867L);
         SetField(vm, "_standbyLimitMb", 60);
         SetField(vm, "_freeLimitMb", 60);
+        SetField(vm, "_standbyLimitPercent", 15);
+        SetField(vm, "_freeLimitPercent", 8);
         SetField(vm, "_autoPurgeEnabled", false);
         SetField(vm, "_actualTimerMs", 0.5);
         SetField(vm, "_timerActive", true);
         SetField(vm, "_gameModeEnabled", true);
-        vm.Games.Add(new GameEntry { DisplayName = "cs2.exe",      ExecutablePath = @"C:\Windows\System32\notepad.exe" });
+        vm.Games.Add(new GameEntry { DisplayName = "cs2.exe",      ExecutablePath = @"C:\Windows\System32\notepad.exe", IsRunning = true });
         vm.Games.Add(new GameEntry { DisplayName = "VALORANT", ExecutablePath = @"C:\Windows\explorer.exe", AutoAdded = true, BoostPriority = false });
         vm.Games.Add(new GameEntry { DisplayName = "EldenRingNightreignWithAVeryLongName", ExecutablePath = @"C:\Windows\regedit.exe", AutoAdded = true });
         SetField(settingsVm, "_autoStartEnabled", true);
@@ -746,6 +750,17 @@ public static class Program
             SetField(vm, "_timerActive", theme is not ("Black" or "White"));
             SetField(vm, "_actualTimerMs", theme is "Black" or "White" ? 15.625 : 0.5);
             SetField(vm, "_timerLock", theme is "Light" or "Black" ? TimerLockMode.InGame : TimerLockMode.Unlocked);   // show two lock states
+            SetField(vm, "_autoPurgeUsePercent", theme is "Black" or "Light");
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.AutoPurgeUsePercent)]);
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.StandbyThresholdInput)]);
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.FreeThresholdInput)]);
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.StandbyLimitLabel)]);
+            vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
+                .Invoke(vm, [nameof(MainViewModel.FreeLimitLabel)]);
 
             var w = new MainWindow(vm)
             {
@@ -1295,7 +1310,7 @@ public static class Program
                 var trayType = typeof(MainWindow).Assembly.GetType("StandbyAndTimer.Services.Tray.TrayIconService")!;
                 var tray = Activator.CreateInstance(trayType, [loc])!;
                 var menu = (WinForms.ContextMenuStrip)trayType.GetMethod("BuildMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(tray, null)!;
-                ((ITrayIconService)tray).Refresh(new TrayState(true, 3, DeepPurge: true, GameMode: true, TimerLock: TimerLockMode.Locked, AutoPurge: true, FreeRamMb: 4250, StandbyRamMb: 2860));
+                ((ITrayIconService)tray).Refresh(new TrayState(true, 3, DeepPurge: true, GameMode: true, TimerLock: TimerLockMode.Locked, AutoPurge: true, FreeRamMb: 4250, StandbyRamMb: 2860, ActiveGames: ["Counter-Strike 2"]));
                 // Same call path as App: public interface, after the menu exists.
                 ((ITrayIconService)tray).ApplyTheme(themeEnum);
                 _ = menu.Handle;

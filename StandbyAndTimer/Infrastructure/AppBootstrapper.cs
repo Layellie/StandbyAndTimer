@@ -39,6 +39,8 @@ internal static class AppBootstrapper
         services.AddSingleton<ICleanupTarget>(_ => CleanupTargets.IntelShader());
         services.AddSingleton<ICleanupTarget>(_ => CleanupTargets.DirectXShader());
         services.AddSingleton<ICleanupTarget>(_ => CleanupTargets.SteamShader());
+        services.AddSingleton<ICleanupTarget>(_ => CleanupTargets.ThumbnailCache());
+        services.AddSingleton<ICleanupTarget>(_ => CleanupTargets.LauncherCaches());
         services.AddSingleton<ICleanupTarget>(_ => CleanupTargets.DriverLeftovers());
         services.AddSingleton<ICleanupTarget>(_ => CleanupTargets.UserTemp());
         services.AddSingleton<ICleanupTarget>(_ => CleanupTargets.WindowsTemp());

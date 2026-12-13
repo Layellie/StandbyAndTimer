@@ -4,6 +4,9 @@ public sealed class AppSettings
 {
     public int         StandbyLimitMb        { get; set; }
     public int         FreeLimitMb           { get; set; }
+    public bool        AutoPurgeUsePercent   { get; set; }
+    public int         StandbyLimitPercent   { get; set; }
+    public int         FreeLimitPercent      { get; set; }
     public bool        AutoPurgeEnabled      { get; set; }
     public bool        GameModeEnabled       { get; set; }
     public bool        AutoStartEnabled      { get; set; }

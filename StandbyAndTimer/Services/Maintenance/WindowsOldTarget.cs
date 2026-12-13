@@ -36,6 +36,7 @@ internal sealed class WindowsOldTarget : ICleanupTarget
 
     public string Id => CleanupTargetIds.WindowsOld;
     public bool BlockedWhileGameRuns => false;
+    public IReadOnlyList<string> Roots => [_folder];
 
     public Task<CleanupScan> ScanAsync(CancellationToken ct) =>
         Task.Run(() => SafeFolderCleaner.Scan([_folder], null, DateTime.UtcNow, ct), ct);

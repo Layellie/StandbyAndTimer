@@ -72,6 +72,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Listed games starting and exiting (every monitor tick) ──────────────
 
+    private IReadOnlyList<string> _runningGameNames = [];
+
+    /// <summary>Display names of listed games currently running (updated on the monitor tick).</summary>
+    public IReadOnlyList<string> RunningGameNames
+    {
+        get => _runningGameNames;
+        private set => SetProperty(ref _runningGameNames, value);
+    }
+
+    private void UpdateRunningIndicators()
+    {
+        var active = new List<string>();
+        foreach (var game in Games)
+        {
+            bool runningNow = _runningGames.Contains(game.ExecutablePath);
+            game.IsRunning = runningNow;
+            if (runningNow) active.Add(game.DisplayName);
+        }
+        if (!_runningGameNames.SequenceEqual(active, StringComparer.Ordinal))
+            RunningGameNames = active;
+    }
+
     /// <summary>
     /// Per tick: lets the in-game lock act, then announces each listed game
     /// that was not running at the last tick.
@@ -81,6 +103,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // The usual tick: no listed game runs and none did a second ago.
         if (running.Count == 0 && _runningGames.Count == 0)
         {
+            if (_runningGameNames.Count > 0 || Games.Any(g => g.IsRunning))
+                UpdateRunningIndicators();
             await ApplyGameStateAsync(false).ConfigureAwait(true);
             return;
         }
@@ -89,6 +113,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var exited  = _runningGames.Where(p => !running.Contains(p, StringComparer.OrdinalIgnoreCase)).ToList();
         _runningGames.Clear();
         _runningGames.UnionWith(running);
+        UpdateRunningIndicators();
 
         // The IN GAME lock follows only the games that want the timer
         // ("Timer on while it runs"); a game removed from the list meanwhile counts as one.
@@ -455,6 +480,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _ignoredGamePaths.Add(SelectedGame.ExecutablePath);
         Games.Remove(SelectedGame);
         SelectedGame  = null;
+        UpdateRunningIndicators();
         SyncMonitorGames();
         PersistSettings();
         StatusMessage = _localization.GetString("Str_Status_GameRemoved");

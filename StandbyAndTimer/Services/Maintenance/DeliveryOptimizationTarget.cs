@@ -33,6 +33,7 @@ internal sealed class DeliveryOptimizationTarget : ICleanupTarget
 
     public string Id => CleanupTargetIds.DeliveryOptimization;
     public bool BlockedWhileGameRuns => false;
+    public IReadOnlyList<string> Roots => [_folder];
 
     public Task<CleanupScan> ScanAsync(CancellationToken ct) =>
         Task.Run(() => SafeFolderCleaner.Scan([_folder], null, DateTime.UtcNow, ct), ct);

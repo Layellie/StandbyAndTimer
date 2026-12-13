@@ -55,7 +55,9 @@ public sealed class SettingsServiceTests : IDisposable
         string cs2 = Exe("cs2"), val = Exe("VALORANT");
         var saved = new AppSettings
         {
-            StandbyLimitMb = 4096, FreeLimitMb = 1024, AutoPurgeEnabled = true,
+            StandbyLimitMb = 4096, FreeLimitMb = 1024,
+            AutoPurgeUsePercent = true, StandbyLimitPercent = 20, FreeLimitPercent = 10,
+            AutoPurgeEnabled = true,
             GameModeEnabled = true, TimerLock = TimerLockMode.InGame,
             AutoPurgeOnlyInGames = true, LightPurge = true, IdleThresholdMinutes = 7,
             Language = Language.Turkish, Theme = Theme.Light,
@@ -78,6 +80,9 @@ public sealed class SettingsServiceTests : IDisposable
 
         Assert.Equal(4096, s.StandbyLimitMb);
         Assert.Equal(1024, s.FreeLimitMb);
+        Assert.True(s.AutoPurgeUsePercent);
+        Assert.Equal(20, s.StandbyLimitPercent);
+        Assert.Equal(10, s.FreeLimitPercent);
         Assert.True(s.AutoPurgeEnabled);
         Assert.Equal(TimerLockMode.InGame, s.TimerLock);
         Assert.True(s.AutoPurgeOnlyInGames);

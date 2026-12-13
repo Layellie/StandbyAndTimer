@@ -27,6 +27,7 @@ internal sealed class TrayIconService : ITrayIconService
     private WinForms.ToolStripMenuItem? _autoPurgeMenuItem;
     private WinForms.ToolStripMenuItem? _deepMenuItem;
     private WinForms.ToolStripMenuItem? _gameModeMenuItem;
+    private WinForms.ToolStripMenuItem? _activeGameMenuItem;
     private WinForms.ToolStripMenuItem? _lockMenuItem;
     private TrayState _state = new(false, 0);
     private WinForms.ToolStripMenuItem? _exitMenuItem;
@@ -112,9 +113,10 @@ internal sealed class TrayIconService : ITrayIconService
         _timerMenuItem     = new WinForms.ToolStripMenuItem();
         _purgeMenuItem     = new WinForms.ToolStripMenuItem();
         _autoPurgeMenuItem = new WinForms.ToolStripMenuItem();
-        _deepMenuItem      = new WinForms.ToolStripMenuItem();
-        _gameModeMenuItem  = new WinForms.ToolStripMenuItem();
-        _lockMenuItem      = new WinForms.ToolStripMenuItem();
+        _deepMenuItem       = new WinForms.ToolStripMenuItem();
+        _gameModeMenuItem   = new WinForms.ToolStripMenuItem();
+        _activeGameMenuItem = new WinForms.ToolStripMenuItem { Enabled = false, Visible = false };
+        _lockMenuItem       = new WinForms.ToolStripMenuItem();
         _exitMenuItem      = new WinForms.ToolStripMenuItem();
 
         _showMenuItem.Click      += (_, _) => ShowRequested?.Invoke(this, EventArgs.Empty);
@@ -137,6 +139,7 @@ internal sealed class TrayIconService : ITrayIconService
         menu.Items.Add(_autoPurgeMenuItem);
         menu.Items.Add(_deepMenuItem);
         menu.Items.Add(_gameModeMenuItem);
+        menu.Items.Add(_activeGameMenuItem);
         menu.Items.Add(_lockMenuItem);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(_exitMenuItem);
@@ -203,8 +206,29 @@ internal sealed class TrayIconService : ITrayIconService
             }
         }
 
-        if (tip.Length > TooltipMaxLength) tip = tip[..TooltipMaxLength];
+        if (state.ActiveGames is { Count: > 0 } active && FormatActiveGameText(active) is { Length: > 0 } line)
+            tip += "\n" + line;
+
+        if (tip.Length > TooltipMaxLength) tip = tip[..(TooltipMaxLength - 1)] + "…";
         return tip;
+    }
+
+    private string FormatActiveGameText(IReadOnlyList<string> activeGames)
+    {
+        string summary = FormatActiveGameSummary(activeGames);
+        if (summary.Length == 0) return string.Empty;
+        string fmt = _localization.GetString("Str_Tray_ActiveGame");
+        return !string.IsNullOrEmpty(fmt) && fmt != "Str_Tray_ActiveGame"
+            ? string.Format(CultureInfo.CurrentCulture, fmt, summary)
+            : summary;
+    }
+
+    internal static string FormatActiveGameSummary(IReadOnlyList<string> activeGames)
+    {
+        if (activeGames.Count == 0) return string.Empty;
+        string first = activeGames[0];
+        if (first.Length > 28) first = first[..27] + "…";
+        return activeGames.Count == 1 ? first : $"{first} (+{activeGames.Count - 1})";
     }
 
     // Language change: same state, new words (it used to reset the timer
@@ -236,6 +260,18 @@ internal sealed class TrayIconService : ITrayIconService
         if (_gameModeMenuItem is not null)
             _gameModeMenuItem.Text = string.Format(CultureInfo.CurrentCulture,
                 _localization.GetString("Str_Tray_GameMode"), OnOff(state.GameMode));
+        if (_activeGameMenuItem is not null)
+        {
+            if (state.ActiveGames is { Count: > 0 } active)
+            {
+                _activeGameMenuItem.Visible = true;
+                _activeGameMenuItem.Text = FormatActiveGameText(active);
+            }
+            else
+            {
+                _activeGameMenuItem.Visible = false;
+            }
+        }
         if (_lockMenuItem is not null)
             _lockMenuItem.Text = string.Format(CultureInfo.CurrentCulture,
                 _localization.GetString("Str_Tray_TimerLock"),

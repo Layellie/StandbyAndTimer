@@ -2,6 +2,59 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="{StaticResource AppFont}" FontSize="13">
+    <UserControl.Resources>
+        <Style x:Key="UnitPillButtonStyle" TargetType="Button">
+            <Setter Property="Cursor"           Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Focusable"        Value="False"/>
+            <Setter Property="Padding"          Value="6,0"/>
+            <Setter Property="Height"           Value="18"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="Transparent"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <TextBlock x:Name="lbl"
+                                       Text="{TemplateBinding Content}"
+                                       FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppFgDim}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentSubtle}"/>
+                                <Setter TargetName="lbl" Property="Foreground" Value="{DynamicResource AccentText}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="UnitPillPercentStyle" TargetType="Button" BasedOn="{StaticResource UnitPillButtonStyle}">
+            <Setter Property="Tag" Value="False"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AutoPurgeUsePercent}" Value="True">
+                    <Setter Property="Tag" Value="True"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="UnitPillMbStyle" TargetType="Button" BasedOn="{StaticResource UnitPillButtonStyle}">
+            <Setter Property="Tag" Value="False"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AutoPurgeUsePercent}" Value="False">
+                    <Setter Property="Tag" Value="True"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
 
     <!-- Purge controls: count, AUTO PURGE master toggle, two thresholds, and
          the manual purge button. Binds to PurgeCount / AutoPurgeEnabled /
@@ -89,12 +142,38 @@
                 <!-- AUTO PURGE master toggle — when off, both thresholds are
                      ignored and no automatic purge ever fires. -->
                 <Grid Margin="0,0,0,8">
-                    <TextBlock Text="{DynamicResource Str_Card_AutoPurgeLabel}"
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Text="{DynamicResource Str_Card_AutoPurgeLabel}"
                                FontSize="11"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource AppFgDim}"
                                VerticalAlignment="Center"/>
-                    <CheckBox Style="{StaticResource ToggleSwitchStyle}"
+                    <Border Grid.Column="1"
+                            BorderBrush="{DynamicResource BorderColor}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusSmall}"
+                            Padding="1"
+                            Margin="0,0,8,0"
+                            VerticalAlignment="Center"
+                            ToolTip="{DynamicResource Str_Purge_UnitTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="MB"
+                                    Command="{Binding SetAutoPurgeUnitCommand}"
+                                    CommandParameter="MB"
+                                    Style="{StaticResource UnitPillMbStyle}"/>
+                            <Button Content="%"
+                                    Command="{Binding SetAutoPurgeUnitCommand}"
+                                    CommandParameter="%"
+                                    Style="{StaticResource UnitPillPercentStyle}"/>
+                        </StackPanel>
+                    </Border>
+                    <CheckBox Grid.Column="2"
+                              Style="{StaticResource ToggleSwitchStyle}"
                               IsChecked="{Binding AutoPurgeEnabled}"
                               HorizontalAlignment="Right"
                               VerticalAlignment="Center">
@@ -115,38 +194,38 @@
                     </CheckBox>
                 </Grid>
 
-                <Grid Margin="0,0,0,6">
+                <Grid Margin="0,0,0,6" Background="Transparent" ToolTip="{Binding StandbyThresholdTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="64"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
-                               Text="{DynamicResource Str_Purge_StandbyLimitLabel}"
+                               Text="{Binding StandbyLimitLabel}"
                                FontSize="11"
                                TextWrapping="Wrap"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource AppFgDim}"
                                Margin="0,0,6,0"/>
                     <TextBox Grid.Column="1"
-                             Text="{Binding StandbyLimitMb, UpdateSourceTrigger=LostFocus}"
+                             Text="{Binding StandbyThresholdInput, UpdateSourceTrigger=LostFocus}"
                              Style="{StaticResource InputTextBoxStyle}"
                              Height="26" FontSize="12"/>
                 </Grid>
 
-                <Grid Margin="0,0,0,10">
+                <Grid Margin="0,0,0,10" Background="Transparent" ToolTip="{Binding FreeThresholdTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="64"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
-                               Text="{DynamicResource Str_Purge_FreeLimitLabel}"
+                               Text="{Binding FreeLimitLabel}"
                                FontSize="11"
                                TextWrapping="Wrap"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource AppFgDim}"
                                Margin="0,0,6,0"/>
                     <TextBox Grid.Column="1"
-                             Text="{Binding FreeLimitMb, UpdateSourceTrigger=LostFocus}"
+                             Text="{Binding FreeThresholdInput, UpdateSourceTrigger=LostFocus}"
                              Style="{StaticResource InputTextBoxStyle}"
                              Height="26" FontSize="12"/>
                 </Grid>

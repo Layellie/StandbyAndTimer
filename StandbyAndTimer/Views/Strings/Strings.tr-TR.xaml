@@ -54,6 +54,11 @@
     <!-- Temizleme bölümü -->
     <sys:String x:Key="Str_Purge_StandbyLimitLabel">Liste boyutu en az (MB):</sys:String>
     <sys:String x:Key="Str_Purge_FreeLimitLabel">Serbest bellek altında (MB):</sys:String>
+    <sys:String x:Key="Str_Purge_StandbyPercentLabel">Liste boyutu en az (%):</sys:String>
+    <sys:String x:Key="Str_Purge_FreePercentLabel">Serbest bellek altında (%):</sys:String>
+    <sys:String x:Key="Str_Purge_UnitTip">Eşikleri sabit MB ve toplam RAM yüzdesi (%) arasında değiştir</sys:String>
+    <sys:String x:Key="Str_Purge_PercentTip">Toplam kurulu RAM yüzdesi (1–100)</sys:String>
+    <sys:String x:Key="Str_Purge_PercentValueTip">{1} belleğin %{0}'i ≈ {2}</sys:String>
     <sys:String x:Key="Str_Purge_Button">Standby Temizle</sys:String>
     <sys:String x:Key="Str_Purge_Recommend">ÖNERİLEN</sys:String>
     <sys:String x:Key="Str_Purge_RecommendTip">Toplam RAM miktarına göre önerilen liste ve serbest bellek eşiklerini doldurur</sys:String>
@@ -80,6 +85,7 @@
     <sys:String x:Key="Str_Game_AutoTag">OTO</sys:String>
     <sys:String x:Key="Str_Game_AutoTagTip">Tam ekranda algılanıp otomatik eklendi. Silersen bir daha eklenmez.</sys:String>
     <sys:String x:Key="Str_Game_CustomTagTip">Bu oyunun kendi ayarları var: öncelik, oto temizlik, bir kez temizleme ya da timer varsayılandan farklı.</sys:String>
+    <sys:String x:Key="Str_Game_RunningTip">Şu an çalışıyor: bu oyun için Oyun Modu kuralları etkin.</sys:String>
     <sys:String x:Key="Str_Game_MissingTip">Şu an bulunamıyor: sürücü bağlı değil ya da dosya taşınmış / silinmiş. Oyun ve ayarları duruyor.</sys:String>
     <sys:String x:Key="Str_Game_BoostRefusedTip">Oyun önceliğinin değiştirilmesine izin vermedi (anti-cheat kullanan oyunlarda olağan). Timer ve temizlik kuralları yine geçerli.</sys:String>
     <sys:String x:Key="Str_Game_PriorityLabel">Öncelik</sys:String>
@@ -147,6 +153,7 @@
     <sys:String x:Key="Str_Tray_AutoPurge">Oto temizle: {0}</sys:String>
     <sys:String x:Key="Str_Tray_DeepPurge">Derin temizlik: {0}</sys:String>
     <sys:String x:Key="Str_Tray_GameMode">Oyun Modu: {0}</sys:String>
+    <sys:String x:Key="Str_Tray_ActiveGame">Oynanan: {0}</sys:String>
     <sys:String x:Key="Str_Tray_TimerLock">Timer kilidi: {0}</sys:String>
     <sys:String x:Key="Str_Tray_On">Açık</sys:String>
     <sys:String x:Key="Str_Tray_Off">Kapalı</sys:String>
@@ -163,6 +170,7 @@
     <!-- Temizlik sonucu, geçmişi, canlı tahmin, oyun açılışında temizlik -->
     <sys:String x:Key="Str_Status_PurgeFreed">Standby temizlendi: {0} boşaltıldı</sys:String>
     <sys:String x:Key="Str_Status_RecommendedApplied">Önerilen eşikler ayarlandı: liste {0} MB · serbest {1} MB</sys:String>
+    <sys:String x:Key="Str_Status_RecommendedPercentApplied">Önerilen eşikler ayarlandı: liste %{0} · serbest %{1}</sys:String>
     <sys:String x:Key="Str_Status_GamesScannedAdded">Kütüphane taramasından {0} oyun eklendi</sys:String>
     <sys:String x:Key="Str_Status_GameLaunching">{0} başlatılıyor…</sys:String>
     <sys:String x:Key="Str_Status_GameLaunchFailed">{0} başlatılamadı; ayrıntı log'da</sys:String>
@@ -239,6 +247,10 @@
     <sys:String x:Key="Str_About_ColRam">RAM</sys:String>
     <sys:String x:Key="Str_About_ColList">Liste en az</sys:String>
     <sys:String x:Key="Str_About_ColFree">Serbest altında</sys:String>
+    <sys:String x:Key="Str_About_ColListMb">Liste (MB)</sys:String>
+    <sys:String x:Key="Str_About_ColFreeMb">Serbest (MB)</sys:String>
+    <sys:String x:Key="Str_About_ColListPct">Liste (%)</sys:String>
+    <sys:String x:Key="Str_About_ColFreePct">Serbest (%)</sys:String>
     <sys:String x:Key="Str_About_Developer">Geliştirici: LAYE77IE</sys:String>
     <sys:String x:Key="Str_About_Close">Kapat</sys:String>
 
@@ -259,6 +271,7 @@
     <sys:String x:Key="Str_Help_Standby5">Hafif temizlik: sadece Windows'un en az tekrar kullanılacak dediği kısmı siler. Daha yumuşaktır ama çoğu sistemde az yer açar.</sys:String>
     <sys:String x:Key="Str_Help_Standby6">Derin temizlik: temizlikten önce diske yazılmayı bekleyen (değiştirilmiş) sayfaları yazar ve Windows'un sistem önbelleğini boşaltır; bunlar da standby'a iner ve birlikte temizlenir. Normal temizlikten daha çok yer açar, kısa bir disk yazımı olabilir. Hafif temizlikle birlikte seçilemez.</sys:String>
     <sys:String x:Key="Str_Help_Standby7">Standby bellek kartındaki büyük değer, seçili temizlik türünün şu an ne kadar açacağını gösterir (üzerine gelince üç türün karşılaştırması). Her temizlikten sonra ne kadar boşaltıldığı yazılır; kartın altındaki temizleme sayısına tıklayınca geçmiş açılır: bugün, son 7 gün ve tüm zamanlarda ne kadar boşaltıldığı, türlere göre dağılım ve son 20 temizlik. Geçmiş yeniden başlatınca da kalır.</sys:String>
+    <sys:String x:Key="Str_Help_Standby8">OTO TEMİZLE yanındaki MB / % seçiciyle eşikleri sabit MB ve toplam RAM yüzdesi (%) arasında değiştirebilirsin. İki değer ayrı saklanır; ÖNERİLEN butonu o anki birime uygun değerleri doldurur.</sys:String>
     <sys:String x:Key="Str_Help_GameTitle">OYUN MODU</sys:String>
     <sys:String x:Key="Str_Help_Game1">Oyun Modu açıkken listedeki bir oyun çalışınca ona o oyun için seçtiğin öncelik (varsayılan Yüksek) ve tüm CPU çekirdekleri verilir, Windows'un arka plan kısıtlaması (EcoQoS) kapatılır.</sys:String>
     <sys:String x:Key="Str_Help_Game2">Oyun eklemek için EKLE'ye bas ya da .exe dosyasını listeye sürükle. Tam ekran çalışan bir oyunu uygulama kendisi de bulup OTO etiketiyle ekler; OTO bir oyunu silersen bir daha eklenmez. Oyunlar .exe adına göre tanınır.</sys:String>
@@ -515,6 +528,20 @@
     <sys:String x:Key="Str_CleanShort_delivery-optimization">Teslimat</sys:String>
     <sys:String x:Key="Str_CleanShort_crash-dumps">Çökme</sys:String>
     <sys:String x:Key="Str_CleanShort_system-crash-dumps">Mavi ekran</sys:String>
+    <sys:String x:Key="Str_CleanShort_thumbnail-cache">Küçük resim</sys:String>
+    <sys:String x:Key="Str_CleanShort_launcher-caches">Başlatıcı</sys:String>
+    <sys:String x:Key="Str_Clean_app-caches">Uygulama önbellekleri</sys:String>
+    <sys:String x:Key="Str_CleanTip_app-caches">Windows ve oyun başlatıcılarının oturumlara ya da oyun shader'larına dokunmadan güvenle yeniden oluşturduğu önbellekler. Seç… hangilerinin temizleneceğini seçer.</sys:String>
+    <sys:String x:Key="Str_AppCaches_Subtitle">Her güvenli önbellek ayrı; oturumlar ve oyun shader'ları korunur</sys:String>
+    <sys:String x:Key="Str_Clean_thumbnail-cache">Windows küçük resim önbelleği</sys:String>
+    <sys:String x:Key="Str_CleanTip_thumbnail-cache">Önbelleğe alınmış klasör ve medya önizlemeleri (thumbcache_*.db). Windows gerektikçe yeniden oluşturur; simge önbelleklerine dokunulmaz.</sys:String>
+    <sys:String x:Key="Str_Clean_launcher-caches">Başlatıcı ve uygulama önbellekleri</sys:String>
+    <sys:String x:Key="Str_CleanTip_launcher-caches">Steam, Epic Games Launcher ve Discord'un web/GPU önbellekleri. Oturum çerezlerine ve giriş bilgilerine dokunulmaz.</sys:String>
+    <sys:String x:Key="Str_Clean_crash-dumps-group">Çökme dökümleri</sys:String>
+    <sys:String x:Key="Str_CleanTip_crash-dumps-group">Uygulama hata raporları ve sistem çökme dökümleri (MEMORY.DMP, Minidump, LiveKernelReports). Seç… hangilerinin temizleneceğini seçer.</sys:String>
+    <sys:String x:Key="Str_CrashDumps_Subtitle">Uygulama hata raporları ve Windows sistem dökümleri</sys:String>
+    <sys:String x:Key="Str_Maint_OpenFolder">Klasörü aç</sys:String>
+    <sys:String x:Key="Str_Maint_OpenRecycleBin">Geri Dönüşüm Kutusu'nu aç</sys:String>
     <sys:String x:Key="Str_CleanShort_windows-logs">Günlük</sys:String>
     <sys:String x:Key="Str_CleanShort_windows-old">Win.old</sys:String>
     <sys:String x:Key="Str_CleanShort_recycle-bin">Çöp</sys:String>
@@ -525,6 +552,7 @@
     <sys:String x:Key="Str_HelpM_Intro">Bakım sekmesi disk alanı kaplayan ya da takılmaya yol açan şeyleri temizler ve Windows'un kendi araçlarını açar. Hiçbir şey kendiliğinden çalışmaz: neyi ne zaman temizleyeceğini sen seçersin.</sys:String>
     <sys:String x:Key="Str_HelpM_CleanTitle">TEMİZLİK</sys:String>
     <sys:String x:Key="Str_HelpM_Shader">Shader önbellekleri (NVIDIA, AMD, Intel): sürücü güncellemesinden sonra ya da bozuk önbellek yüzünden bir oyun takılıyorsa bir kez temizle. Düzenli temizlemek yanlış: her oyun shader'larını yeniden derler ve ilk açılışta takılır. Listedeki bir oyun açıkken temizlenemez.</sys:String>
+    <sys:String x:Key="Str_HelpM_AppCaches">Uygulama önbellekleri (Windows küçük resim önbelleği ile Steam, Epic ve Discord web/GPU önbellekleri): temizlemek güvenli, Otomatik bakım'a dahildir; oturumlara ve oyun shader'larına dokunulmaz. Herhangi bir bakım satırına sağ tıklayarak klasörünü Explorer'da açabilirsin.</sys:String>
     <sys:String x:Key="Str_HelpM_Temp">Geçici dosyalar: ara sıra temizlemek güvenli. Son 24 saatte değişen ve kullanımdaki dosyalara dokunulmaz, böylece çalışan kurulumlar ve programlar bozulmaz.</sys:String>
     <sys:String x:Key="Str_HelpM_Update">Windows Update artıkları: zaten kurulmuş güncelleme dosyaları. Temizlemek güvenli; Windows gerekeni yeniden indirir.</sys:String>
     <sys:String x:Key="Str_HelpM_Bin">Geri Dönüşüm Kutusu: boşaltmak kalıcıdır. Gerekenleri önce geri al.</sys:String>

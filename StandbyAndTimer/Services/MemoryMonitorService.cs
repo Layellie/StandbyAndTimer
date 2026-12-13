@@ -32,6 +32,9 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
 
     public int  StandbyLimitMb           { get; set; }
     public int  FreeLimitMb              { get; set; }
+    public bool AutoPurgeUsePercent      { get; set; }
+    public int  StandbyLimitPercent      { get; set; }
+    public int  FreeLimitPercent         { get; set; }
     public bool AutoPurgeEnabled         { get; set; }
     public bool GameModeEnabled          { get; set; }
     public bool AutoPurgeIdleOnly        { get; set; }
@@ -208,7 +211,8 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
         bool cooldownPassed = IsCooldownComplete(_lastAutoPurgeUtc, nowUtc, AutoPurgeCooldownSeconds);
 
         bool purgeNeeded = cooldownPassed && ShouldAutoPurge(AutoPurgeEnabled, StandbyLimitMb, FreeLimitMb, snapshot,
-            idleGate, blocked, AutoPurgeOnlyInGames, running.Count > 0);
+            idleGate, blocked, AutoPurgeOnlyInGames, running.Count > 0,
+            AutoPurgeUsePercent, StandbyLimitPercent, FreeLimitPercent);
 
         if (purgeNeeded)
         {
@@ -236,15 +240,26 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
     /// </summary>
     internal static bool ShouldAutoPurge(bool enabled, int standbyLimitMb, int freeLimitMb,
         MemorySnapshot snapshot, bool idleGatePassed, bool blockingGameRunning,
-        bool onlyInGames, bool anyGameRunning) =>
-        enabled
-        && standbyLimitMb > 0
-        && freeLimitMb    > 0
-        && snapshot.StandbyMb >= standbyLimitMb
-        && snapshot.FreeMb    <= freeLimitMb
-        && idleGatePassed
-        && !blockingGameRunning
-        && (!onlyInGames || anyGameRunning);
+        bool onlyInGames, bool anyGameRunning,
+        bool usePercent = false, int standbyLimitPercent = 0, int freeLimitPercent = 0)
+    {
+        if (!enabled || !idleGatePassed || blockingGameRunning || (onlyInGames && !anyGameRunning))
+            return false;
+
+        if (usePercent)
+        {
+            if (snapshot.TotalMb <= 0 || standbyLimitPercent <= 0 || freeLimitPercent <= 0)
+                return false;
+            double standbyThreshold = snapshot.TotalMb * (standbyLimitPercent / 100.0);
+            double freeThreshold    = snapshot.TotalMb * (freeLimitPercent / 100.0);
+            return snapshot.StandbyMb >= standbyThreshold && snapshot.FreeMb <= freeThreshold;
+        }
+
+        return standbyLimitMb > 0
+            && freeLimitMb    > 0
+            && snapshot.StandbyMb >= standbyLimitMb
+            && snapshot.FreeMb    <= freeLimitMb;
+    }
 
     /// <summary>
     /// Smart Cooldown gate: true when cooldown is disabled (&lt;= 0), no automatic

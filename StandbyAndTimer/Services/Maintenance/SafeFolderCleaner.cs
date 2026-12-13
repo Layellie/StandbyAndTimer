@@ -42,14 +42,18 @@ internal static class SafeFolderCleaner
         Path.TrimEndingDirectorySeparator(Environment.GetFolderPath(Environment.SpecialFolder.Windows)),
     ];
 
-    public static CleanupScan Scan(IReadOnlyList<string> roots, TimeSpan? keepNewerThan, DateTime nowUtc, CancellationToken ct)
+    public static CleanupScan Scan(IReadOnlyList<string> roots, TimeSpan? keepNewerThan, DateTime nowUtc, CancellationToken ct) =>
+        Scan(roots, keepNewerThan, nowUtc, fileFilter: null, ct);
+
+    public static CleanupScan Scan(IReadOnlyList<string> roots, TimeSpan? keepNewerThan, DateTime nowUtc,
+                                   Func<FileInfo, bool>? fileFilter, CancellationToken ct)
     {
         bool found = false;
         long bytes = 0;
         int files = 0;
         foreach (string root in roots)
             found |= VisitRoot(root, TrustedBases, keepNewerThan, nowUtc, delete: false,
-                               onFile: f => { bytes += f.Length; files++; return true; }, onEnter: null, ct);
+                               onFile: f => { bytes += f.Length; files++; return true; }, onEnter: null, fileFilter, ct);
         return found ? new CleanupScan(true, bytes, files) : CleanupScan.NotFound;
     }
 
@@ -64,16 +68,24 @@ internal static class SafeFolderCleaner
     {
         long bytes = 0;
         VisitRoot(folder, trustedBases: [], keepNewerThan: null, DateTime.UtcNow, delete: false,
-                  onFile: f => { bytes += f.Length; return true; }, onEnter: null, ct);
+                  onFile: f => { bytes += f.Length; return true; }, onEnter: null, fileFilter: null, ct);
         return bytes;
     }
 
     public static CleanupResult Clean(IReadOnlyList<string> roots, TimeSpan? keepNewerThan, DateTime nowUtc, CancellationToken ct) =>
-        Clean(roots, keepNewerThan, nowUtc, onEnter: null, ct);
+        Clean(roots, keepNewerThan, nowUtc, onEnter: null, fileFilter: null, ct);
+
+    public static CleanupResult Clean(IReadOnlyList<string> roots, TimeSpan? keepNewerThan, DateTime nowUtc,
+                                      Func<FileInfo, bool>? fileFilter, CancellationToken ct) =>
+        Clean(roots, keepNewerThan, nowUtc, onEnter: null, fileFilter, ct);
+
+    internal static CleanupResult Clean(IReadOnlyList<string> roots, TimeSpan? keepNewerThan, DateTime nowUtc,
+                                        Action<string>? onEnter, CancellationToken ct) =>
+        Clean(roots, keepNewerThan, nowUtc, onEnter, fileFilter: null, ct);
 
     /// <param name="onEnter">Tests: called with each folder once it is held open, before its contents are listed.</param>
     internal static CleanupResult Clean(IReadOnlyList<string> roots, TimeSpan? keepNewerThan, DateTime nowUtc,
-                                        Action<string>? onEnter, CancellationToken ct)
+                                        Action<string>? onEnter, Func<FileInfo, bool>? fileFilter, CancellationToken ct)
     {
         long freed = 0;
         int deleted = 0, skipped = 0;
@@ -96,7 +108,7 @@ internal static class SafeFolderCleaner
                     skipped++;
                     return false;
                 }
-            }, onEnter, ct);
+            }, onEnter, fileFilter, ct);
         }
         return new CleanupResult(freed, deleted, skipped);
     }
@@ -104,7 +116,8 @@ internal static class SafeFolderCleaner
     // A folder root is walked; a file root goes through the same file rules.
     // Returns whether the root exists.
     private static bool VisitRoot(string root, IReadOnlyList<string> trustedBases, TimeSpan? keepNewerThan, DateTime nowUtc,
-                                  bool delete, Func<FileInfo, bool> onFile, Action<string>? onEnter, CancellationToken ct)
+                                  bool delete, Func<FileInfo, bool> onFile, Action<string>? onEnter,
+                                  Func<FileInfo, bool>? fileFilter, CancellationToken ct)
     {
         if (Directory.Exists(root))
         {
@@ -114,13 +127,14 @@ internal static class SafeFolderCleaner
             // from being renamed, so the look at those stays true.
             using var pin = Pin(dir.FullName);
             if (pin is null || HasLinkAbove(dir.FullName, trustedBases)) return true;
-            WalkInside(dir, keepNewerThan, nowUtc, delete, onFile, onEnter, ct);
+            WalkInside(dir, keepNewerThan, nowUtc, delete, onFile, onEnter, fileFilter, ct);
             return true;
         }
         var file = new FileInfo(root);
         if (!file.Exists) return false;
         ct.ThrowIfCancellationRequested();
         if (IsLinkOrUnreadable(file) || HasLinkAbove(file.FullName, trustedBases)) return true;   // never through a link
+        if (fileFilter is not null && !fileFilter(file)) return true;
         if (keepNewerThan is { } keep && nowUtc - SafeWriteTime(file) < keep) return true;
         onFile(file);
         return true;
@@ -128,12 +142,13 @@ internal static class SafeFolderCleaner
 
     // A sub-folder: held open while it is walked, then removed if it is empty.
     private static void Walk(DirectoryInfo dir, TimeSpan? keepNewerThan, DateTime nowUtc,
-                             bool delete, Func<FileInfo, bool> onFile, Action<string>? onEnter, CancellationToken ct)
+                             bool delete, Func<FileInfo, bool> onFile, Action<string>? onEnter,
+                             Func<FileInfo, bool>? fileFilter, CancellationToken ct)
     {
         using (var pin = Pin(dir.FullName))
         {
             if (pin is null) return;   // a link by now, gone, or being deleted by its owner
-            WalkInside(dir, keepNewerThan, nowUtc, delete, onFile, onEnter, ct);
+            WalkInside(dir, keepNewerThan, nowUtc, delete, onFile, onEnter, fileFilter, ct);
         }
 
         if (delete)
@@ -146,7 +161,8 @@ internal static class SafeFolderCleaner
     // Post-order walk of a folder the caller holds open. onFile returns
     // whether the file is gone (clean) / counted (scan).
     private static void WalkInside(DirectoryInfo dir, TimeSpan? keepNewerThan, DateTime nowUtc,
-                                   bool delete, Func<FileInfo, bool> onFile, Action<string>? onEnter, CancellationToken ct)
+                                   bool delete, Func<FileInfo, bool> onFile, Action<string>? onEnter,
+                                   Func<FileInfo, bool>? fileFilter, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         onEnter?.Invoke(dir.FullName);
@@ -180,12 +196,14 @@ internal static class SafeFolderCleaner
 
             if (entry is DirectoryInfo sub)
             {
-                Walk(sub, keepNewerThan, nowUtc, delete, onFile, onEnter, ct);
+                Walk(sub, keepNewerThan, nowUtc, delete, onFile, onEnter, fileFilter, ct);
                 continue;
             }
 
             if (entry is FileInfo file)
             {
+                if (fileFilter is not null && !fileFilter(file))
+                    continue;
                 if (keepNewerThan is { } keep && nowUtc - SafeWriteTime(file) < keep)
                     continue;
                 onFile(file);

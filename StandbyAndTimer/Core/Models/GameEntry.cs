@@ -93,6 +93,16 @@ public sealed class GameEntry : INotifyPropertyChanged
 
     private bool _isMissing;
     private bool _boostRefused;
+    private bool _isRunning;
+
+    /// <summary>
+    /// True while this game's executable is seen running in the current monitor tick (never saved).
+    /// </summary>
+    public bool IsRunning
+    {
+        get => _isRunning;
+        set { if (_isRunning != value) { _isRunning = value; Raise(); } }
+    }
 
     /// <summary>
     /// The exe is not there right now: the drive is not connected, or the

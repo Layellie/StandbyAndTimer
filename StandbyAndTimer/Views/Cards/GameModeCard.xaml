@@ -166,13 +166,32 @@
                                     </Style.Triggers>
                                 </Style>
                             </Grid.Style>
-                            <Image Source="{Binding ExecutablePath, Converter={StaticResource GameIconConv}}"
-                                   Width="16" Height="16"
-                                   Margin="0,0,8,0"/>
+                            <Grid Width="16" Height="16" Margin="0,0,8,0">
+                                <Image Source="{Binding ExecutablePath, Converter={StaticResource GameIconConv}}"
+                                       Width="16" Height="16"/>
+                                <Ellipse Width="6" Height="6"
+                                         HorizontalAlignment="Right"
+                                         VerticalAlignment="Bottom"
+                                         Fill="{DynamicResource SuccessColor}"
+                                         Stroke="{DynamicResource SurfaceBg}"
+                                         StrokeThickness="1"
+                                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
+                            </Grid>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding DisplayName}"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource AppFg}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
                                 <!-- The path, plus what the app found out in
                                      this session: not found, or the game
                                      refused the priority change. -->
@@ -180,6 +199,9 @@
                                     <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                         <StackPanel MaxWidth="440">
                                             <TextBlock Text="{Binding ExecutablePath}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{DynamicResource Str_Game_RunningTip}"
+                                                       TextWrapping="Wrap" Margin="0,4,0,0"
+                                                       Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
                                             <TextBlock Text="{DynamicResource Str_Game_MissingTip}"
                                                        TextWrapping="Wrap" Margin="0,4,0,0"
                                                        Visibility="{Binding IsMissing, Converter={StaticResource BoolToVis}}"/>

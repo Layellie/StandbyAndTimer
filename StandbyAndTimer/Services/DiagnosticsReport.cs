@@ -18,9 +18,12 @@ internal sealed record DiagnosticsInfo
     public bool          GlobalTimerRestart { get; init; }
     public bool          AutoPurge          { get; init; }
     public bool          AutoPurgeIdleOnly  { get; init; }
-    public bool          AutoPurgeInGames   { get; init; }
-    public int           StandbyLimitMb     { get; init; }
-    public int           FreeLimitMb        { get; init; }
+    public bool          AutoPurgeInGames    { get; init; }
+    public bool          AutoPurgeUsePercent { get; init; }
+    public int           StandbyLimitMb      { get; init; }
+    public int           FreeLimitMb         { get; init; }
+    public int           StandbyLimitPercent { get; init; }
+    public int           FreeLimitPercent    { get; init; }
     public bool          LightPurge         { get; init; }
     public bool          DeepPurge          { get; init; }
     public long          TotalRamMb         { get; init; }
@@ -63,7 +66,10 @@ internal static partial class DiagnosticsReport
 
         string mode = s.DeepPurge ? "deep" : s.LightPurge ? "light" : "normal";
         string when = s.AutoPurgeIdleOnly ? ", only when idle" : s.AutoPurgeInGames ? ", only while a game runs" : "";
-        sb.AppendLine(inv, $"Auto purge: {OnOff(s.AutoPurge)}, standby at least {s.StandbyLimitMb} MB, free below {s.FreeLimitMb} MB{when}, {mode} purge");
+        string limits = s.AutoPurgeUsePercent
+            ? $"standby at least {s.StandbyLimitPercent}%, free below {s.FreeLimitPercent}%"
+            : $"standby at least {s.StandbyLimitMb} MB, free below {s.FreeLimitMb} MB";
+        sb.AppendLine(inv, $"Auto purge: {OnOff(s.AutoPurge)}, {limits}{when}, {mode} purge");
         sb.AppendLine(inv, $"Memory: {s.TotalRamMb} MB total, {s.FreeRamMb} MB free, {s.StandbyRamMb} MB standby");
 
         sb.AppendLine(inv, $"Game mode: {OnOff(s.GameMode)}, {s.Games.Count} game(s) listed");

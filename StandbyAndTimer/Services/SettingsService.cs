@@ -41,6 +41,9 @@ internal sealed class SettingsService : ISettingsService
                 // AUTO PURGE toggle and sets non-zero thresholds.
                 StandbyLimitMb        = GetInt(key,      "StandbyLimitMb",      0),
                 FreeLimitMb           = GetInt(key,      "FreeLimitMb",         0),
+                AutoPurgeUsePercent   = GetBool(key,     "AutoPurgeUsePercent"),
+                StandbyLimitPercent   = GetInt(key,      "StandbyLimitPercent", 0),
+                FreeLimitPercent      = GetInt(key,      "FreeLimitPercent",    0),
                 AutoPurgeEnabled      = GetBool(key,     "AutoPurgeEnabled"),
                 GameModeEnabled       = GetBool(key,     "GameModeEnabled"),
                 AutoStartEnabled      = GetBool(key,     "AutoStartEnabled"),
@@ -148,6 +151,9 @@ internal sealed class SettingsService : ISettingsService
             // ── Standby purge ────────────────────────────────────────────
             Number(key, "StandbyLimitMb",        settings.StandbyLimitMb);
             Number(key, "FreeLimitMb",           settings.FreeLimitMb);
+            FlagWhenOn  (key, "AutoPurgeUsePercent", settings.AutoPurgeUsePercent);
+            NumberUnless(key, "StandbyLimitPercent", settings.StandbyLimitPercent, defaultValue: 0);
+            NumberUnless(key, "FreeLimitPercent",    settings.FreeLimitPercent,    defaultValue: 0);
             Flag  (key, "AutoPurgeEnabled",      settings.AutoPurgeEnabled);
             Flag  (key, "AutoPurgeIdleOnly",     settings.AutoPurgeIdleOnly);
             Flag  (key, "AutoPurgeOnlyInGames",  settings.AutoPurgeOnlyInGames);

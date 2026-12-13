@@ -519,7 +519,8 @@ public partial class App : Application
                            or nameof(MainViewModel.AutoPurgeEnabled)
                            or nameof(MainViewModel.DeepPurge)
                            or nameof(MainViewModel.GameModeEnabled)
-                           or nameof(MainViewModel.TimerLock))
+                           or nameof(MainViewModel.TimerLock)
+                           or nameof(MainViewModel.RunningGameNames))
             Dispatcher.InvokeAsync(RefreshTray);
     }
 
@@ -528,7 +529,8 @@ public partial class App : Application
         if (_tray is null || _viewModel is null) return;
         _tray.Refresh(new TrayState(_viewModel.TimerActive, _viewModel.PurgeCount,
             _viewModel.DeepPurge, _viewModel.GameModeEnabled, _viewModel.TimerLock,
-            _viewModel.AutoPurgeEnabled, _viewModel.FreeRamMb, _viewModel.StandbyRamMb));
+            _viewModel.AutoPurgeEnabled, _viewModel.FreeRamMb, _viewModel.StandbyRamMb,
+            _viewModel.RunningGameNames));
     }
 
     // `_localization!`: these handlers are only subscribed AFTER _localization

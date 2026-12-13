@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StandbyAndTimer.Core.Interfaces;
@@ -47,16 +49,24 @@ public sealed partial class CleanupRowViewModel : ObservableObject
 }
 
 /// <summary>
-/// The shader caches as one row (spec §10.1). The caches stay rows of their
-/// own (ids, ticks, cleaning); this only groups them. The tick ticks every
-/// cache that can be cleaned or none; some ticked shows as null.
-/// MaintenanceViewModel keeps Name, Tip and DisplayText current.
+/// One cleanup group row (e.g. shader caches, app caches, crash dumps). The
+/// underlying targets stay rows of their own (ids, ticks, cleaning); this
+/// groups them in the list and opens a shared chooser dialog.
 /// </summary>
 public sealed partial class ShaderGroupViewModel : ObservableObject
 {
-    public ShaderGroupViewModel(IReadOnlyList<CleanupRowViewModel> caches)
+    public ShaderGroupViewModel(
+        IReadOnlyList<CleanupRowViewModel> caches,
+        string id = "shader-caches",
+        string nameKey = "Str_Clean_shader-caches",
+        string subtitleKey = "Str_Shaders_Subtitle",
+        string tipKey = "Str_CleanTip_shader-caches")
     {
-        Caches = caches;
+        Caches      = caches;
+        Id          = id;
+        NameKey     = nameKey;
+        SubtitleKey = subtitleKey;
+        TipKey      = tipKey;
         foreach (var cache in caches)
             cache.PropertyChanged += (_, e) =>
             {
@@ -70,8 +80,13 @@ public sealed partial class ShaderGroupViewModel : ObservableObject
     }
 
     public IReadOnlyList<CleanupRowViewModel> Caches { get; }
+    public string Id          { get; }
+    public string NameKey     { get; }
+    public string SubtitleKey { get; }
+    public string TipKey      { get; }
 
     [ObservableProperty] private string _name        = "";
+    [ObservableProperty] private string _subtitle    = "";
     [ObservableProperty] private string _tip         = "";
     [ObservableProperty] private string _displayText = "";
 
@@ -92,6 +107,8 @@ public sealed partial class ShaderGroupViewModel : ObservableObject
         }
     }
 }
+
+public sealed record CleanupLocationAction(string Label, string Target, bool IsShellUri);
 
 /// <summary>
 /// One line of the auto maintenance dialog: its own tick (the main card's ticks
@@ -175,16 +192,44 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
             row.PropertyChanged += OnRowChanged;
             Rows.Add(row);
         }
-        // The shader caches show as one row where the first of them is.
-        var shaderRows = Rows.Where(r => ShaderIds.Contains(r.Id)).ToList();
-        if (shaderRows.Count > 0) Shaders = new ShaderGroupViewModel(shaderRows);
+        // Grouped rows appear once at the position of their first member.
+        Shaders   = BuildGroup(ShaderIds,   "shader-caches",     "Str_Clean_shader-caches",     "Str_Shaders_Subtitle",    "Str_CleanTip_shader-caches");
+        AppCaches = BuildGroup(AppCacheIds, "app-caches",        "Str_Clean_app-caches",        "Str_AppCaches_Subtitle",  "Str_CleanTip_app-caches");
+        Dumps     = BuildGroup(DumpIds,     "crash-dumps-group", "Str_Clean_crash-dumps-group", "Str_CrashDumps_Subtitle", "Str_CleanTip_crash-dumps-group");
+
+        var seenGroups = new HashSet<ShaderGroupViewModel>();
         foreach (var row in Rows)
         {
-            if (!ShaderIds.Contains(row.Id))   DisplayRows.Add(row);
-            else if (row == shaderRows[0])      DisplayRows.Add(Shaders!);
+            if (GroupOf(row.Id) is { } group)
+            {
+                if (seenGroups.Add(group)) DisplayRows.Add(group);
+            }
+            else
+            {
+                DisplayRows.Add(row);
+            }
         }
         Relabel();
         _loc.LanguageChanged += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Relabel);
+    }
+
+    private ShaderGroupViewModel? BuildGroup(HashSet<string> ids, string id, string nameKey, string subtitleKey, string tipKey)
+    {
+        var members = Rows.Where(r => ids.Contains(r.Id)).ToList();
+        return members.Count > 0 ? new ShaderGroupViewModel(members, id, nameKey, subtitleKey, tipKey) : null;
+    }
+
+    private ShaderGroupViewModel? GroupOf(string targetId) =>
+        ShaderIds.Contains(targetId)   ? Shaders
+      : AppCacheIds.Contains(targetId) ? AppCaches
+      : DumpIds.Contains(targetId)     ? Dumps
+      : null;
+
+    private IEnumerable<ShaderGroupViewModel> AllGroups()
+    {
+        if (Shaders   is not null) yield return Shaders;
+        if (AppCaches is not null) yield return AppCaches;
+        if (Dumps     is not null) yield return Dumps;
     }
 
     /// <summary>No targets, nothing on disk: tests and tools that don't need the tab.</summary>
@@ -196,16 +241,33 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
 
     private static readonly HashSet<string> ShaderIds =
         [CleanupTargetIds.NvidiaShader, CleanupTargetIds.AmdShader, CleanupTargetIds.IntelShader, CleanupTargetIds.DirectXShader, CleanupTargetIds.SteamShader];
+    private static readonly HashSet<string> AppCacheIds =
+        [CleanupTargetIds.ThumbnailCache, CleanupTargetIds.LauncherCaches];
+    private static readonly HashSet<string> DumpIds =
+        [CleanupTargetIds.CrashDumps, CleanupTargetIds.SystemCrashDumps];
 
-    /// <summary>What the cleanup card lists: the shader group in place of the shader rows.</summary>
+    /// <summary>What the cleanup card lists: grouped rows in place of their individual members.</summary>
     public ObservableCollection<object> DisplayRows { get; } = [];
 
     /// <summary>The shader caches row and its chooser (null without shader targets).</summary>
     public ShaderGroupViewModel? Shaders { get; }
 
+    /// <summary>App and thumbnail caches group row.</summary>
+    public ShaderGroupViewModel? AppCaches { get; }
+
+    /// <summary>Crash dumps group row.</summary>
+    public ShaderGroupViewModel? Dumps { get; }
+
+    [ObservableProperty] private ShaderGroupViewModel? _activeGroup;
     [ObservableProperty] private bool _isShadersVisible;
 
-    [RelayCommand] private void OpenShaders()  => IsShadersVisible = true;
+    [RelayCommand] private void OpenShaders()  => OpenGroup(Shaders);
+    [RelayCommand] private void OpenGroup(ShaderGroupViewModel? group)
+    {
+        if (group is null) return;
+        ActiveGroup = group;
+        IsShadersVisible = true;
+    }
     [RelayCommand] private void CloseShaders() => IsShadersVisible = false;
 
     public event EventHandler? SettingsChanged;
@@ -278,15 +340,15 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
             UpdateSelectedTotal();
         if (e.PropertyName == nameof(CleanupRowViewModel.IsChecked) && !_initializing)
             SettingsChanged?.Invoke(this, EventArgs.Empty);
-        if (sender is CleanupRowViewModel row && ShaderIds.Contains(row.Id))
-            UpdateShaderGroup();
+        if (sender is CleanupRowViewModel row && GroupOf(row.Id) is { } group)
+            UpdateGroup(group);
     }
 
     // The group row's text: cleaning → failure → the summed result → scanning →
-    // the ticked caches' size, or every found cache's size when none is ticked.
-    private void UpdateShaderGroup()
+    // the ticked items' size, or every found item's size when none is ticked.
+    private void UpdateGroup(ShaderGroupViewModel? group)
     {
-        if (Shaders is not { } group) return;
+        if (group is null) return;
         var caches = group.Caches;
         string cleaning = _loc.GetString("Str_Maint_Cleaning");
         string scanning = _loc.GetString("Str_Maint_Scanning");
@@ -313,7 +375,7 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
         }
 
         var lines = caches.Select(c => $"{c.Name}: {c.DisplayText}");
-        string head = group.IsBlocked ? _loc.GetString("Str_Maint_BlockedGame") : _loc.GetString("Str_CleanTip_shader-caches");
+        string head = group.IsBlocked ? _loc.GetString("Str_Maint_BlockedGame") : _loc.GetString(group.TipKey);
         group.Tip = head + Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, lines);
     }
 
@@ -787,11 +849,113 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
             r.Name = TargetName(r.Id);
             r.Tip  = _loc.GetString(r.IsBlocked ? "Str_Maint_BlockedGame" : "Str_CleanTip_" + r.Id);
         }
-        if (Shaders is not null) Shaders.Name = _loc.GetString("Str_Clean_shader-caches");
-        UpdateShaderGroup();
+        foreach (var group in AllGroups())
+        {
+            group.Name     = _loc.GetString(group.NameKey);
+            group.Subtitle = _loc.GetString(group.SubtitleKey);
+            UpdateGroup(group);
+        }
         UpdateSelectedTotal();
         OnPropertyChanged(nameof(RepairButtonText));
         if (_stats is not null) RefreshHistory();
+    }
+
+    // ── Context-menu folder shortcuts ────────────────────────────────────────
+
+    internal Func<string, bool, bool> LaunchLocation { get; set; } = OpenLocationInExplorer;
+
+    public IReadOnlyList<CleanupLocationAction> GetLocationActions(CleanupRowViewModel row)
+    {
+        if (row.Target.ShellFolderUri is { } uri)
+            return [new(_loc.GetString("Str_Maint_OpenRecycleBin"), uri, IsShellUri: true)];
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var existing = new List<string>();
+        foreach (string raw in row.Target.Roots)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            string full;
+            try { full = Path.GetFullPath(raw); }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { continue; }
+            if ((Directory.Exists(full) || File.Exists(full)) && seen.Add(full))
+                existing.Add(full);
+        }
+
+        if (existing.Count == 0) return [];
+        if (existing.Count == 1)
+            return [new(_loc.GetString("Str_Maint_OpenFolder"), existing[0], IsShellUri: false)];
+
+        return existing.Select(p => new CleanupLocationAction(ShortPathLabel(p), p, IsShellUri: false)).ToList();
+    }
+
+    public static IReadOnlyList<CleanupLocationAction> GetGroupLocationActions(ShaderGroupViewModel group)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<CleanupLocationAction>();
+        foreach (var row in group.Caches)
+        {
+            foreach (string raw in row.Target.Roots)
+            {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                string full;
+                try { full = Path.GetFullPath(raw); }
+                catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { continue; }
+                if ((Directory.Exists(full) || File.Exists(full)) && seen.Add(full))
+                    list.Add(new CleanupLocationAction($"{row.Name}: {ShortPathLabel(full)}", full, IsShellUri: false));
+            }
+        }
+        return list;
+    }
+
+    private static string ShortPathLabel(string fullPath)
+    {
+        string trimmed = Path.TrimEndingDirectorySeparator(fullPath);
+        string? parent = Path.GetDirectoryName(trimmed);
+        string leaf = Path.GetFileName(trimmed);
+        if (string.IsNullOrEmpty(parent)) return fullPath;
+        string parentLeaf = Path.GetFileName(parent);
+        return string.IsNullOrEmpty(parentLeaf) ? fullPath : Path.Combine(parentLeaf, leaf);
+    }
+
+    [RelayCommand]
+    private void OpenLocation(CleanupLocationAction? action)
+    {
+        if (action is null) return;
+        LaunchLocation(action.Target, action.IsShellUri);
+    }
+
+    public CleanupLocationAction? GetDownloadsLocationAction() =>
+        _downloads.FolderPath is { Length: > 0 } path
+            ? new CleanupLocationAction(_loc.GetString("Str_Maint_OpenFolder"), path, IsShellUri: false)
+            : null;
+
+    internal static bool OpenLocationInExplorer(string target, bool isShellUri)
+    {
+        try
+        {
+            string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            if (isShellUri)
+            {
+                if (!string.Equals(target, "shell:RecycleBinFolder", StringComparison.Ordinal))
+                    return false;
+                using var p = Process.Start(new ProcessStartInfo(explorer, target) { UseShellExecute = false });
+                return p is not null;
+            }
+
+            string full = Path.GetFullPath(target);
+            if (File.Exists(full))
+                return DownloadsViewModel.OpenExplorerSelect(full);
+            if (!Directory.Exists(full))
+                return false;
+
+            using var proc = Process.Start(new ProcessStartInfo(explorer, $"\"{full}\"") { UseShellExecute = false });
+            return proc is not null;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"OpenLocationInExplorer failed for '{target}': {ex.Message}");
+            return false;
+        }
     }
 
     /// <summary>"845 MB", "1.2 GB", "&lt; 1 MB", "0 MB".</summary>
