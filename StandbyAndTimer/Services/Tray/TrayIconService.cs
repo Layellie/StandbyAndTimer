@@ -83,7 +83,9 @@ internal sealed class TrayIconService : ITrayIconService
             ContextMenuStrip = menu,
         };
 
-        // Left-click and double-click both toggle visibility. The context-menu
+        // A left click toggles visibility. A double click is a click first and
+        // raises MouseClick once: answering DoubleClick as well toggled twice,
+        // and the window opened and hid again. The context-menu
         // "Show" item still raises ShowRequested — semantically "always show",
         // distinct from "toggle" (which can hide a visible window).
         _notifyIcon.MouseClick += (_, e) =>
@@ -91,7 +93,6 @@ internal sealed class TrayIconService : ITrayIconService
             if (e.Button == WinForms.MouseButtons.Left)
                 ToggleRequested?.Invoke(this, EventArgs.Empty);
         };
-        _notifyIcon.DoubleClick += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         // Fresh tooltip and labels when they are about to be looked at,
         // instead of a timer that rebuilt them every 3 seconds.
         _notifyIcon.MouseMove += (_, _) => OnHover(Environment.TickCount64);

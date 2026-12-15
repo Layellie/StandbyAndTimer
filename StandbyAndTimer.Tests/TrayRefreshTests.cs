@@ -1,3 +1,6 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
+using StandbyAndTimer.Services.Maintenance;
 using StandbyAndTimer.Services.Tray;
 
 namespace StandbyAndTimer.Tests;
@@ -34,4 +37,42 @@ public class TrayRefreshTests
 
         Assert.Equal(1, asked);
     }
+
+    // What Explorer sends for a double click: down, up, double, up. The icon
+    // answered both the click and the double click, so the window opened and
+    // hid again.
+    [Theory]
+    [InlineData(1, new[] { WmLButtonDown, WmLButtonUp })]
+    [InlineData(1, new[] { WmLButtonDown, WmLButtonUp, WmLButtonDblClk, WmLButtonUp })]
+    public Task A_click_or_a_double_click_toggles_the_window_once(int expected, int[] messages) => StaTask.Run(() =>
+    {
+        var tray = new TrayIconService(new FakeLocalization());
+        int toggles = 0;
+        tray.ToggleRequested += (_, _) => toggles++;
+        tray.Initialize(System.Drawing.SystemIcons.Application, activeIcon: null);
+        try
+        {
+            IntPtr hwnd = IconWindow(tray);
+            foreach (int m in messages) SendMessage(hwnd, WmTrayMouse, 1, m);
+        }
+        finally { tray.Dispose(); }
+
+        Assert.Equal(expected, toggles);
+        return true;
+    });
+
+    private const int WmLButtonDown = 0x201, WmLButtonUp = 0x202, WmLButtonDblClk = 0x203;
+    private const int WmTrayMouse   = 0x400 + 1024;   // WinForms' NotifyIcon callback message
+
+    // The hidden window NotifyIcon gets the taskbar's mouse messages on.
+    private static IntPtr IconWindow(TrayIconService tray)
+    {
+        const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+        object icon = typeof(TrayIconService).GetField("_notifyIcon", Private)!.GetValue(tray)!;
+        var window = icon.GetType().GetFields(Private).Select(f => f.GetValue(icon)).OfType<System.Windows.Forms.NativeWindow>().Single();
+        return window.Handle;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern nint SendMessage(nint hwnd, int msg, nint wParam, nint lParam);
 }
