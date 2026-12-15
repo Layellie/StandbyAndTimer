@@ -75,6 +75,13 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
     private DateTime? _lastAutoPurgeUtc;
 
+    // The limits have been crossed on every tick since the last automatic
+    // purge: it did not free enough, and the next one would not either.
+    private bool _limitsStillCrossed;
+
+    // The least time between two such purges when the cooldown is off.
+    private const int FutilePurgeWaitSeconds = 60;
+
     public event EventHandler<MemorySnapshot>? SnapshotUpdated;
 
     public MemoryMonitorService(
@@ -160,7 +167,7 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
         catch (OperationCanceledException) { }
     }
 
-    private async Task TickAsync()
+    internal async Task TickAsync()
     {
         // Which listed games run right now: one process snapshot per tick,
         // and only when there is a list to check. Game boost reuses it.
@@ -207,8 +214,12 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
         bool blocked = noPurge.Count > 0
             && running.Any(p => noPurge.Contains(p, StringComparer.OrdinalIgnoreCase));
 
+        if (_limitsStillCrossed && !LimitsCrossed(StandbyLimitMb, FreeLimitMb, snapshot,
+                                                  AutoPurgeUsePercent, StandbyLimitPercent, FreeLimitPercent))
+            _limitsStillCrossed = false;
+
         DateTime nowUtc = UtcNow();
-        bool cooldownPassed = IsCooldownComplete(_lastAutoPurgeUtc, nowUtc, AutoPurgeCooldownSeconds);
+        bool cooldownPassed = IsCooldownComplete(_lastAutoPurgeUtc, nowUtc, AutoPurgeCooldownSeconds, _limitsStillCrossed);
 
         bool purgeNeeded = cooldownPassed && ShouldAutoPurge(AutoPurgeEnabled, StandbyLimitMb, FreeLimitMb, snapshot,
             idleGate, blocked, AutoPurgeOnlyInGames, running.Count > 0,
@@ -217,7 +228,10 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
         if (purgeNeeded)
         {
             if (await _purgeService.PurgeAsync(PurgeTrigger.Auto).ConfigureAwait(false))
-                _lastAutoPurgeUtc = nowUtc;
+            {
+                _lastAutoPurgeUtc   = nowUtc;
+                _limitsStillCrossed = true;   // until a tick finds them uncrossed
+            }
         }
     }
 
@@ -246,6 +260,13 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
         if (!enabled || !idleGatePassed || blockingGameRunning || (onlyInGames && !anyGameRunning))
             return false;
 
+        return LimitsCrossed(standbyLimitMb, freeLimitMb, snapshot, usePercent, standbyLimitPercent, freeLimitPercent);
+    }
+
+    // Both limits set and crossed, whatever the gates say.
+    private static bool LimitsCrossed(int standbyLimitMb, int freeLimitMb, MemorySnapshot snapshot,
+        bool usePercent, int standbyLimitPercent, int freeLimitPercent)
+    {
         if (usePercent)
         {
             if (snapshot.TotalMb <= 0 || standbyLimitPercent <= 0 || freeLimitPercent <= 0)
@@ -264,11 +285,17 @@ internal sealed class MemoryMonitorService : IMemoryMonitorService
     /// <summary>
     /// Smart Cooldown gate: true when cooldown is disabled (&lt;= 0), no automatic
     /// purge has fired yet, or at least <paramref name="cooldownSeconds"/> have elapsed.
+    /// With the cooldown off, a purge that left the limits crossed
+    /// (<paramref name="limitsStillCrossed"/>; a light purge often does) is
+    /// repeated once a minute, not every second.
     /// </summary>
-    internal static bool IsCooldownComplete(DateTime? lastAutoPurgeUtc, DateTime nowUtc, int cooldownSeconds) =>
-        cooldownSeconds <= 0
-        || lastAutoPurgeUtc is not { } last
-        || (nowUtc - last).TotalSeconds >= cooldownSeconds;
+    internal static bool IsCooldownComplete(DateTime? lastAutoPurgeUtc, DateTime nowUtc, int cooldownSeconds, bool limitsStillCrossed = false)
+    {
+        int wait = cooldownSeconds > 0 ? cooldownSeconds : limitsStillCrossed ? FutilePurgeWaitSeconds : 0;
+        return wait == 0
+            || lastAutoPurgeUtc is not { } last
+            || (nowUtc - last).TotalSeconds >= wait;
+    }
 
     private MemorySnapshot ReadSnapshot()
     {
