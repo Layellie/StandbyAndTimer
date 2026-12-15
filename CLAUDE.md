@@ -66,6 +66,9 @@ Services/                   ← implementations; the only layer that touches Win
   OtherTools                ← programs doing the app's jobs (ISLC, timer tools); named once per
                               session on the status line when the window is shown, never polled
   SettingsService           ← HKCU\SOFTWARE\StandbyAndTimer R/W; never saves after a failed load
+  AutoStartService          ← the logon task, registered through the Task Scheduler's COM interface
+                              (normal priority, also on battery, no time limit); a task made with
+                              schtasks (3.0.13 and older, the installer) is upgraded at start-up
   GlobalTimerSetting        ← HKLM ...\kernel\GlobalTimerResolutionRequests (Windows 11, read at boot)
   UpdateService             ← GitHub releases/latest, SHA-256 verified download to {app}\updates
   Tray/                     ← WinForms NotifyIcon + themed ContextMenuStrip (TrayMenuPalette)

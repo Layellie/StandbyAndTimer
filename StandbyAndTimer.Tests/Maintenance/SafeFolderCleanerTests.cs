@@ -300,4 +300,62 @@ public sealed class SafeFolderCleanerTests : IDisposable
         Assert.Equal(new Core.Models.CleanupResult(10, 1, 0), result);
         Assert.Empty(Directory.EnumerateFileSystemEntries(root));
     }
+
+    private string Folder_(string relative, DateTime createdUtc)
+    {
+        string path = Path.Combine(_dir, relative);
+        Directory.CreateDirectory(path);
+        Directory.SetCreationTimeUtc(path, createdUtc);
+        Directory.SetLastWriteTimeUtc(path, createdUtc);
+        return path;
+    }
+
+    // A running installer makes its temp folder first and fills it later.
+    [Fact]
+    public void Folders_and_links_newer_than_the_keep_window_are_left_alone()
+    {
+        string root  = Path.Combine(_dir, "root");
+        string fresh = Folder_("root/fresh", Now.AddHours(-2));
+        string old   = Folder_("root/old",   Now.AddDays(-2));
+        File_("outside/keep.bin", 1);
+        string link  = Path.Combine(root, "link");
+        Junction(link, Path.Combine(_dir, "outside"));   // made right now, so later than Now
+
+        SafeFolderCleaner.Clean([root], TimeSpan.FromHours(24), Now, default);
+
+        Assert.True(Directory.Exists(fresh));
+        Assert.True(Directory.Exists(link));
+        Assert.False(Directory.Exists(old));
+    }
+
+    // Deleting the files inside changes the folder's own write time.
+    [Fact]
+    public void An_old_folder_goes_together_with_its_old_files()
+    {
+        string root = Path.Combine(_dir, "root");
+        File_("root/old/a.tmp", 10, Now.AddDays(-2));
+        string old = Folder_("root/old", Now.AddDays(-2));
+
+        SafeFolderCleaner.Clean([root], TimeSpan.FromHours(24), Now, default);
+
+        Assert.False(Directory.Exists(old));
+    }
+
+    // With a file filter (thumbnails) only the named files are the row's business.
+    [Fact]
+    public void A_file_filter_leaves_folders_and_links_alone()
+    {
+        string root  = Path.Combine(_dir, "root");
+        string thumb = File_("root/thumbcache_16.db", 10);
+        string empty = Folder_("root/empty", Now.AddDays(-9));
+        File_("outside/keep.bin", 1);
+        string link  = Path.Combine(root, "link");
+        Junction(link, Path.Combine(_dir, "outside"));
+
+        SafeFolderCleaner.Clean([root], null, Now, CleanupTargets.IsThumbnailCacheFile, default);
+
+        Assert.False(File.Exists(thumb));
+        Assert.True(Directory.Exists(empty));
+        Assert.True(Directory.Exists(link));
+    }
 }

@@ -15,6 +15,8 @@
 
     <!-- Sistem ayarları (Yönetici rozeti) ve açılıştaki tek seferlik soru -->
     <sys:String x:Key="Str_TitleBar_AdminTip">Sistem ayarları</sys:String>
+    <sys:String x:Key="Str_TitleBar_Minimize">Küçült</sys:String>
+    <sys:String x:Key="Str_TitleBar_Close">Kapat</sys:String>
     <sys:String x:Key="Str_System_Title">Sistem ayarları</sys:String>
     <sys:String x:Key="Str_System_Subtitle">Uygulamanın yönetici izniyle Windows'ta değiştirdiği ayarlar</sys:String>
     <sys:String x:Key="Str_System_GlobalTimer">Timer'ı tüm oyunlara uygula</sys:String>
@@ -102,6 +104,7 @@
     <sys:String x:Key="Str_Game_ListTip">.exe dosyalarını buraya sürükleyin. Bir oyunu başlatmak için üzerine çift tıklayın. Kendi sıranı belirlemek için bir satırı yukarı ya da aşağı sürükleyin.</sys:String>
     <sys:String x:Key="Str_Game_SearchPlaceholder">Oyun ara…</sys:String>
     <sys:String x:Key="Str_Game_SearchTip">Listeyi ada göre süzmek için yaz (listenin kendisi değişmez)</sys:String>
+    <sys:String x:Key="Str_Game_SearchClear">Aramayı temizle</sys:String>
     <sys:String x:Key="Str_Game_SortMostPlayed">En çok açılan</sys:String>
     <sys:String x:Key="Str_Game_SortMostPlayedTip">Açıkken liste, her oyunun kaç kez açıldığına göre kendiliğinden sıralanır (en çok açılan üstte). Bir oyunu elle başka yere sürüklersen kapanır ve senin sıran korunur.</sys:String>
     <sys:String x:Key="Str_Game_MenuAutoSort">En çok açılana göre sırala</sys:String>

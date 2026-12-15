@@ -88,19 +88,22 @@
                         Content="?"
                         FontSize="13"
                         Command="{Binding ShowAboutCommand}"
-                        ToolTip="About"/>
+                        ToolTip="{DynamicResource Str_About_Title}"
+                        AutomationProperties.Name="{DynamicResource Str_About_Title}"/>
 
                 <Button Style="{StaticResource TitleBarIconButtonStyle}"
                         Content="—"
                         FontSize="11"
                         Click="OnMinimizeClick"
-                        ToolTip="Minimize"/>
+                        ToolTip="{DynamicResource Str_TitleBar_Minimize}"
+                        AutomationProperties.Name="{DynamicResource Str_TitleBar_Minimize}"/>
 
                 <Button Style="{StaticResource TitleBarCloseButtonStyle}"
                         Content="✕"
                         FontSize="12"
                         Click="OnCloseClick"
-                        ToolTip="Close"/>
+                        ToolTip="{DynamicResource Str_TitleBar_Close}"
+                        AutomationProperties.Name="{DynamicResource Str_TitleBar_Close}"/>
             </StackPanel>
         </Grid>
     </Border>

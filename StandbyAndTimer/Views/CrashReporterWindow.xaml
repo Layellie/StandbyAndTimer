@@ -67,7 +67,7 @@
             <TextBlock Grid.Row="3"
                        x:Name="StatusText"
                        Text=""
-                       Foreground="{DynamicResource SuccessColor}"
+                       Foreground="{DynamicResource AccentText}"
                        FontSize="11"
                        HorizontalAlignment="Right"
                        Margin="0,0,0,8"/>

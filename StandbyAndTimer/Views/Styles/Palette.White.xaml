@@ -30,7 +30,9 @@
     <SolidColorBrush x:Key="SelectionBg"      Color="#D4ECC9"/>
     <SolidColorBrush x:Key="SelectionFg"      Color="#16181C"/>
     <SolidColorBrush x:Key="HoverBg"          Color="#E8EBEF"/>
-    <SolidColorBrush x:Key="SuccessColor"     Color="#7AB320"/>
+    <!-- Switches and the running dot: 3:1 or more on every background, 4.7:1
+         under AccentOnText (the accent itself is 2.1-2.3:1 as a shape) -->
+    <SolidColorBrush x:Key="SuccessColor"     Color="#65951B"/>
     <SolidColorBrush x:Key="WarningColor"     Color="#B45309"/>
     <SolidColorBrush x:Key="DangerColor"      Color="#C62828"/>
     <SolidColorBrush x:Key="MemoryUsedColor"  Color="#9AA3B0"/>

@@ -21,8 +21,8 @@ internal static class AppConstants
     // launches reach the right process.
     internal const string ShowWindowSignalName = @"Global\StandbyAndTimer_ShowWindow_v1";
 
-    // schtasks /tn name — used by AutoStartService for both create and
-    // delete. Must match exactly; a typo would orphan the scheduled task.
+    // Task Scheduler name — used by AutoStartService for create, upgrade and
+    // delete, and by the installer (Setup.iss). Must match exactly; a typo would orphan the scheduled task.
     internal const string AutoStartTaskName = "StandbyAndTimer_AutoStart";
 
     // HKCU subkey for user settings. SettingsService creates / opens this

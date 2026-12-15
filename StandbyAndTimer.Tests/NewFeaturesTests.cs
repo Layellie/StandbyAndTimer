@@ -261,6 +261,27 @@ public sealed class NewFeaturesTests : IDisposable
         Assert.Equal("Epic", game.Source);
     }
 
+    // One manifest of an unexpected shape used to end the whole scan: the
+    // dialog then said "no games found", Steam's included.
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("5")]
+    [InlineData("""{ "DisplayName": 5, "InstallLocation": "C:\\x" }""")]
+    [InlineData("""{ "DisplayName": "X", "InstallLocation": ["C:\\x"] }""")]
+    public void An_odd_epic_manifest_does_not_hide_the_other_games(string oddManifest)
+    {
+        string manifestsDir = Path.Combine(_tempDir, "EpicManifests");
+        string gameDir = Path.Combine(_tempDir, "EpicGames", "AlanWake2");
+        Directory.CreateDirectory(manifestsDir);
+        Directory.CreateDirectory(gameDir);
+        File.WriteAllBytes(Path.Combine(gameDir, "AlanWake2.exe"), new byte[1024]);
+        File.WriteAllText(Path.Combine(manifestsDir, "a-odd.item"), oddManifest);
+        File.WriteAllText(Path.Combine(manifestsDir, "b-good.item"), System.Text.Json.JsonSerializer.Serialize(
+            new { DisplayName = "Alan Wake 2", InstallLocation = gameDir, LaunchExecutable = "AlanWake2.exe" }));
+
+        Assert.Equal("Alan Wake 2", Assert.Single(InstalledGamesScanner.ScanDirectories([], [manifestsDir])).Name);
+    }
+
     [Fact]
     public async Task InstalledGames_dialog_hides_existing_and_auto_added_games_and_blocks_readding()
     {

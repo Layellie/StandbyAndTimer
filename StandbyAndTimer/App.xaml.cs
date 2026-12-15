@@ -117,6 +117,7 @@ public partial class App : Application
         if (saved.UpdateCheckEnabled)
             _ = SilentUpdateCheckAsync();
         DeleteOldInstallersInBackground();
+        _ = _services!.GetRequiredService<IAutoStartService>().UpgradeAsync();   // in the background, logs its own errors
     }
 
     /// <summary>

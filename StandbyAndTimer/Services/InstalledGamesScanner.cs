@@ -351,7 +351,10 @@ internal static class InstalledGamesScanner
 
             return null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+        // InvalidOperationException: valid JSON of another shape (a list, a
+        // number where text belongs). One such file must not end the scan.
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException
+                                      or InvalidOperationException)
         {
             return null;
         }

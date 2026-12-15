@@ -12,7 +12,10 @@ namespace StandbyAndTimer.Services.Maintenance;
 /// 2. files in use or denied are skipped and counted, never thrown;
 /// 3. optionally keeps files written within <c>keepNewerThan</c> (temp folders:
 ///    a running installer may still need them);
-/// 4. never deletes a root folder itself; empty sub-folders go, deepest first;
+/// 4. never deletes a root folder itself; empty sub-folders go, deepest first,
+///    under the same age rule as files (an installer makes its folder before
+///    it fills it); with a file filter only the files it names go, and
+///    sub-folders and links stay;
 /// 5. FreedBytes is the size of the files actually deleted;
 /// 6. a root that is a file (MEMORY.DMP) is handled like a file inside a
 ///    folder root; a root that is a link (file or folder) is neither
@@ -140,18 +143,22 @@ internal static class SafeFolderCleaner
         return true;
     }
 
-    // A sub-folder: held open while it is walked, then removed if it is empty.
+    // A sub-folder: held open while it is walked, then removed if it is empty
+    // (and not new, and not outside the file filter's business).
     private static void Walk(DirectoryInfo dir, TimeSpan? keepNewerThan, DateTime nowUtc,
                              bool delete, Func<FileInfo, bool> onFile, Action<string>? onEnter,
                              Func<FileInfo, bool>? fileFilter, CancellationToken ct)
     {
+        // Decided before the walk: deleting the files inside changes the folder's write time.
+        bool removable = delete && fileFilter is null && !IsNew(dir, keepNewerThan, nowUtc);
+
         using (var pin = Pin(dir.FullName))
         {
             if (pin is null) return;   // a link by now, gone, or being deleted by its owner
             WalkInside(dir, keepNewerThan, nowUtc, delete, onFile, onEnter, fileFilter, ct);
         }
 
-        if (delete)
+        if (removable)
         {
             try { dir.Delete(recursive: false); }   // only succeeds when empty
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -182,7 +189,7 @@ internal static class SafeFolderCleaner
                 // Never follow it. Clean removes only the link itself:
                 // Directory.Delete(non-recursive) / File.Delete on a link
                 // deletes the link, not what it points to.
-                if (delete)
+                if (delete && fileFilter is null && !IsNew(entry, keepNewerThan, nowUtc))
                 {
                     try
                     {
@@ -270,6 +277,15 @@ internal static class SafeFolderCleaner
     private static bool IsLinkOrUnreadable(FileSystemInfo root)
     {
         try { return root.Attributes.HasFlag(FileAttributes.ReparsePoint); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+    }
+
+    // Folders and links: made or changed inside the keep window. The creation
+    // time counts too, because unpacking an archive sets old write times.
+    private static bool IsNew(FileSystemInfo entry, TimeSpan? keepNewerThan, DateTime nowUtc)
+    {
+        if (keepNewerThan is not { } keep) return false;
+        try { return nowUtc - entry.CreationTimeUtc < keep || nowUtc - entry.LastWriteTimeUtc < keep; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
