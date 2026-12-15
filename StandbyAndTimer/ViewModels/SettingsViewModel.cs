@@ -355,7 +355,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         IsResetDefaultsArmed = false;
         if (SnapshotProvider is null) return;
 
-        bool hadAutoStart = AutoStartEnabled;
         try
         {
             ApplyImportedSettings(BuildDefaultsKeepingLibrary(SnapshotProvider()));
@@ -367,9 +366,6 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        // Initialize runs without change events, so the scheduled task has to
-        // be removed here or the toggle would say off while it still starts.
-        if (hadAutoStart) _ = HandleAutoStartAsync(false);
         UpdateStatus = _localization.GetString("Str_Settings_ResetDone");
         Logger.Info("Settings reset to defaults");
     }
@@ -701,6 +697,27 @@ public sealed partial class SettingsViewModel : ObservableObject
         ApplyCustomAccentLive(persist: true);
     }
 
+    /// <summary>
+    /// Sets the switch to what Windows does at logon. The task can change
+    /// without the app: the installer's own tick, the Task Scheduler window.
+    /// Only reads the task; a switch clicked meanwhile keeps its new value.
+    /// </summary>
+    internal async Task SyncAutoStartAsync()
+    {
+        bool shown = AutoStartEnabled;
+        bool? real = await _autoStartService.IsEnabledAsync().ConfigureAwait(true);
+        if (real is { } on && AutoStartEnabled == shown) ShowAutoStart(on);
+    }
+
+    // Moves the switch without touching the task, and saves it.
+    private void ShowAutoStart(bool on)
+    {
+        if (AutoStartEnabled == on) return;
+        using (new InitScope(v => _isInitializing = v)) AutoStartEnabled = on;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+        Logger.Info($"Auto-start switch set to {(on ? "on" : "off")}, as in the Task Scheduler");
+    }
+
     private async Task HandleAutoStartAsync(bool enable)
     {
         string exePath = Environment.ProcessPath
@@ -712,6 +729,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         if (!ok)
         {
+            // The switch goes back to what Windows has. Off without a task to
+            // remove is what was asked for, not a failure.
+            bool? real = await _autoStartService.IsEnabledAsync().ConfigureAwait(true);
+            if (real is { } on) ShowAutoStart(on);
+            if (real == enable) return;
+
             // Surface the failure so the user sees the toggle didn't actually
             // take effect. Without this, schtasks errors (UAC denial, sandboxed
             // env, malformed path) were swallowed and the checkbox happily
@@ -779,8 +802,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     // without the file dialog.
     internal void ApplyImportedSettings(AppSettings imported)
     {
-        Language prevLang  = SelectedLanguage;
-        Theme    prevTheme = SelectedTheme;
+        Language prevLang      = SelectedLanguage;
+        Theme    prevTheme     = SelectedTheme;
+        bool     prevAutoStart = AutoStartEnabled;
 
         if (SettingsImported is not null)
         {
@@ -814,6 +838,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             : _localization.GetString("Str_Settings_HotkeyTaken");
 
         UpdateStatus = _localization.GetString("Str_Settings_ImportOk");
+
+        // Initialize runs without change events, so the scheduled task has to
+        // be made or removed here, or the switch would say one thing and
+        // Windows do the other.
+        if (AutoStartEnabled != prevAutoStart) _ = HandleAutoStartAsync(AutoStartEnabled);
     }
 
     // ── Update check ──────────────────────────────────────────────────────────

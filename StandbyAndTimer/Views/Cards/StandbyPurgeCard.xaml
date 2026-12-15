@@ -80,6 +80,7 @@
                                VerticalAlignment="Center"/>
                     <Button Grid.Column="1"
                             Command="{Binding ApplyRecommendedThresholdsCommand}"
+                            AutomationProperties.Name="{DynamicResource Str_Purge_Recommend}"
                             ToolTip="{DynamicResource Str_Purge_RecommendTip}"
                             Cursor="Hand"
                             Focusable="False"
@@ -124,6 +125,7 @@
                               VerticalAlignment="Center"/>
                     <TextBox Grid.Column="1"
                              Text="{Binding IdleThresholdMinutes, UpdateSourceTrigger=LostFocus}"
+                             AutomationProperties.Name="{DynamicResource Str_Purge_IdleOnlyLabel}"
                              Style="{StaticResource InputTextBoxStyle}"
                              Height="26" FontSize="12"
                              IsEnabled="{Binding AutoPurgeIdleOnly}"/>
@@ -175,6 +177,7 @@
                     <CheckBox Grid.Column="2"
                               Style="{StaticResource ToggleSwitchStyle}"
                               IsChecked="{Binding AutoPurgeEnabled}"
+                              AutomationProperties.Name="{DynamicResource Str_Card_AutoPurgeLabel}"
                               HorizontalAlignment="Right"
                               VerticalAlignment="Center">
                         <CheckBox.Content>
@@ -208,6 +211,7 @@
                                Margin="0,0,6,0"/>
                     <TextBox Grid.Column="1"
                              Text="{Binding StandbyThresholdInput, UpdateSourceTrigger=LostFocus}"
+                             AutomationProperties.Name="{Binding StandbyLimitLabel}"
                              Style="{StaticResource InputTextBoxStyle}"
                              Height="26" FontSize="12"/>
                 </Grid>
@@ -226,6 +230,7 @@
                                Margin="0,0,6,0"/>
                     <TextBox Grid.Column="1"
                              Text="{Binding FreeThresholdInput, UpdateSourceTrigger=LostFocus}"
+                             AutomationProperties.Name="{Binding FreeLimitLabel}"
                              Style="{StaticResource InputTextBoxStyle}"
                              Height="26" FontSize="12"/>
                 </Grid>

@@ -46,15 +46,29 @@ internal sealed class AutoStartService : IAutoStartService
         }
     });
 
+    public Task<bool?> IsEnabledAsync() => Task.Run<bool?>(() =>
+    {
+        try
+        {
+            return IsEnabled(AppConstants.AutoStartTaskName);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Auto-start task state: {ex.GetBaseException().Message}");
+            return null;
+        }
+    });
+
+    /// <summary>False as well when there is no such task. Throws when the Task Scheduler cannot be asked.</summary>
+    internal static bool IsEnabled(string taskName) =>
+        FindTask(RootFolder(), taskName) is { } task && (bool)Get(task, "Enabled")!;
+
     public Task UpgradeAsync() => Task.Run(() =>
     {
         try
         {
             object folder = RootFolder();
-            object task;
-            try { task = Call(folder, "GetTask", AppConstants.AutoStartTaskName)!; }
-            catch (Exception ex) when (ex.GetBaseException() is FileNotFoundException) { return; }   // auto-start is off
-
+            if (FindTask(folder, AppConstants.AutoStartTaskName) is not { } task) return;   // auto-start is off
             if (Upgraded((string)Get(task, "Xml")!) is not { } xml) return;
             Register(folder, xml, TaskUpdate);
             Logger.Info("Auto-start task: now runs at normal priority, on battery and without a time limit");
@@ -104,6 +118,12 @@ internal sealed class AutoStartService : IAutoStartService
         object service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", throwOnError: true)!)!;
         Call(service, "Connect");
         return Call(service, "GetFolder", "\\")!;
+    }
+
+    private static object? FindTask(object folder, string taskName)
+    {
+        try { return Call(folder, "GetTask", taskName); }
+        catch (Exception ex) when (ex.GetBaseException() is FileNotFoundException) { return null; }
     }
 
     private static void Register(object folder, string xml, int flags) =>

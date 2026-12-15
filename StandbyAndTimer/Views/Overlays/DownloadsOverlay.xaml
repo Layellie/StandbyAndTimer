@@ -76,7 +76,7 @@
                                             <ColumnDefinition Width="90"/>
                                             <ColumnDefinition Width="80"/>
                                         </Grid.ColumnDefinitions>
-                                        <CheckBox IsChecked="{Binding IsChecked}" Style="{StaticResource DarkCheckBoxStyle}" VerticalAlignment="Center"/>
+                                        <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}" Style="{StaticResource DarkCheckBoxStyle}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Icon}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
                                         <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding Entry.Path}" VerticalAlignment="Center"/>

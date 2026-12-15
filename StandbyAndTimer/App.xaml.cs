@@ -113,11 +113,27 @@ public partial class App : Application
         RegisterHotkeys(saved);
 
         // 6. The rest runs while the window is already up.
-        _ = InitializeViewModelAsync(startHidden);
+        Task viewModelReady = InitializeViewModelAsync(startHidden);
         if (saved.UpdateCheckEnabled)
             _ = SilentUpdateCheckAsync();
         DeleteOldInstallersInBackground();
-        _ = _services!.GetRequiredService<IAutoStartService>().UpgradeAsync();   // in the background, logs its own errors
+        _ = CheckAutoStartAsync(viewModelReady);
+    }
+
+    // The logon task, in the background: brought up to date, then the switch
+    // in Settings set to what it says (once the saved settings are loaded).
+    private async Task CheckAutoStartAsync(Task viewModelReady)
+    {
+        try
+        {
+            await _services!.GetRequiredService<IAutoStartService>().UpgradeAsync().ConfigureAwait(true);
+            await viewModelReady.ConfigureAwait(true);
+            await _viewModel!.Settings.SyncAutoStartAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("CheckAutoStartAsync", ex);
+        }
     }
 
     /// <summary>

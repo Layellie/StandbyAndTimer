@@ -52,6 +52,27 @@ public sealed class FakeTimer : ITimerResolutionService
     public void Dispose() { }
 }
 
+// The logon task as Windows has it. Null: it could not be read.
+public sealed class FakeAutoStart(bool? task) : IAutoStartService
+{
+    public bool? TaskOn { get; set; } = task;
+    /// <summary>False: Windows refuses to make or remove the task.</summary>
+    public bool Works { get; set; } = true;
+    /// <summary>Runs while the state is being read.</summary>
+    public Action? Reading { get; set; }
+    public List<string> Calls { get; } = [];
+    public Task<bool> EnableAsync(string executablePath) => Set("on", true);
+    public Task<bool> DisableAsync() => Set("off", false);
+    public Task UpgradeAsync() => Task.CompletedTask;
+    public Task<bool?> IsEnabledAsync() { var now = TaskOn; Reading?.Invoke(); return Task.FromResult(now); }
+    private Task<bool> Set(string call, bool on)
+    {
+        Calls.Add(call);
+        if (Works) TaskOn = on;
+        return Task.FromResult(Works);
+    }
+}
+
 // Returns a fixed snapshot from Load and records every Save in memory.
 public sealed class FakeSettingsStore(AppSettings? toLoad = null) : ISettingsService
 {
@@ -71,10 +92,10 @@ public sealed class Harness
 
     public Harness(AppSettings? toLoad = null, IStandbyPurgeService? purge = null,
                    IMemoryMonitorService? memory = null, IGameDetectionService? detection = null,
-                   IPurgeStatsStore? purgeStats = null)
+                   IPurgeStatsStore? purgeStats = null, IAutoStartService? autoStart = null)
     {
         Store    = new FakeSettingsStore(toLoad);
-        Settings = new SettingsViewModel(NullProxy.Of<IAutoStartService>(), Loc, Store,
+        Settings = new SettingsViewModel(autoStart ?? NullProxy.Of<IAutoStartService>(), Loc, Store,
                                          NullProxy.Of<IUpdateService>(), NullProxy.Of<IThemeService>(),
                                          NullProxy.Of<ILogTailReader>());
         Main     = new MainViewModel(Timer, purge ?? NullProxy.Of<IStandbyPurgeService>(),

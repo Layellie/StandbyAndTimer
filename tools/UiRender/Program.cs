@@ -282,7 +282,28 @@ public static class Program
             }
         }
         issues += CheckInsideCards(root, tag);
+        issues += CheckNames(root, tag);
         if (issues == 0) Log($"  [{tag}] layout OK: no clipped text or panels, nothing outside its card");
+        return issues;
+    }
+
+    // What a screen reader says for a control. The label beside a switch or a
+    // box is a separate text, so the control itself needs the name; a text
+    // box would otherwise be announced by its value. A button counts as named
+    // by its own text, except a hotkey button, whose text is only the keys.
+    static int CheckNames(FrameworkElement root, string tag)
+    {
+        int issues = 0;
+        foreach (var c in Walk(root).OfType<Control>())
+        {
+            if (!c.IsVisible || c.TemplatedParent is ComboBox or Slider) continue;
+            bool ownText = c is ContentControl { Content: string text } && text.Any(ch => char.IsLetterOrDigit(ch) || ch == '%')
+                        && c is not Button { Command: not null, CommandParameter: "purge" or "timer" or "autopurge" };
+            bool named = ownText || System.Windows.Automation.AutomationProperties.GetName(c).Length > 0;
+            if (named || c is not (CheckBox or TextBox or ComboBox or Slider or Button)) continue;
+            issues++;
+            Log($"  FAIL [{tag}] NO SCREEN READER NAME — {Describe(c)}, tooltip \"{c.ToolTip}\"");
+        }
         return issues;
     }
 
