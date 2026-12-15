@@ -136,6 +136,7 @@
                     <Button Grid.Column="2"
                             HorizontalAlignment="Right"
                             Command="{Binding ShowPurgeHistoryCommand}"
+                            AutomationProperties.Name="{DynamicResource Str_History_Title}"
                             ToolTip="{DynamicResource Str_Card_PurgesTip}"
                             Cursor="Hand"
                             Focusable="False">

@@ -124,6 +124,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <CheckBox IsChecked="{Binding IsChecked}"
+                                          AutomationProperties.Name="{Binding Name}"
                                           IsEnabled="{Binding CanClean}"
                                           Style="{StaticResource DarkCheckBoxStyle}"
                                           VerticalAlignment="Center"/>
@@ -164,6 +165,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <CheckBox IsChecked="{Binding IsChecked}"
+                                          AutomationProperties.Name="{Binding Name}"
                                           IsEnabled="{Binding CanClean}"
                                           Style="{StaticResource DarkCheckBoxStyle}"
                                           VerticalAlignment="Center"/>

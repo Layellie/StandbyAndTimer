@@ -53,6 +53,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Auto">
                     <TextBox x:Name="DetailsBox"
+                             AutomationProperties.Name="{DynamicResource Str_Crash_Title}"
                              IsReadOnly="True"
                              Background="Transparent"
                              Foreground="{DynamicResource AppFgDim}"

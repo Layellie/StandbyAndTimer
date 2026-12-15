@@ -49,6 +49,11 @@ public class AutoStartTaskTests
         Assert.Single(root.Descendants(Ns + "LogonTrigger"));
     }
 
+    // Asks the real Task Scheduler (read only).
+    [Fact]
+    public void A_task_that_does_not_exist_is_off() =>
+        Assert.False(AutoStartService.IsEnabled("StandbyAndTimer_Tests_NoSuchTask"));
+
     [Fact]
     public void An_older_task_gets_the_new_settings_and_keeps_the_rest()
     {

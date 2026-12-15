@@ -95,6 +95,8 @@
                                 <Trigger.Value>
                                     <sys:Boolean>True</sys:Boolean>
                                 </Trigger.Value>
+                                <!-- No hover fill while armed: the red text stays at 4.5:1 or more. -->
+                                <Setter TargetName="bd"  Property="Background"  Value="Transparent"/>
                                 <Setter TargetName="bd"  Property="BorderBrush" Value="{DynamicResource DangerColor}"/>
                                 <Setter TargetName="lbl" Property="Foreground"  Value="{DynamicResource DangerColor}"/>
                             </Trigger>
@@ -224,6 +226,7 @@
                                VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <CheckBox Grid.Column="1"
                               IsChecked="{Binding AutoStartEnabled}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_LaunchOnStartup}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
 
@@ -246,6 +249,7 @@
                             Style="{StaticResource BetaPillButtonStyle}"/>
                     <CheckBox Grid.Column="2"
                               IsChecked="{Binding UpdateCheckEnabled}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_CheckUpdateOnStartup}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
 
@@ -262,6 +266,7 @@
                                VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <CheckBox Grid.Column="1"
                               IsChecked="{Binding TimerOffOnBattery}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_TimerOffOnBattery}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
 
@@ -280,6 +285,7 @@
                                VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="1"
                              Text="{Binding TimerIdleOffMinutes, UpdateSourceTrigger=LostFocus}"
+                             AutomationProperties.Name="{DynamicResource Str_Settings_TimerIdleOff}"
                              ToolTip="{DynamicResource Str_IdleOff_CustomTip}"
                              Style="{StaticResource InputTextBoxStyle}"
                              Width="46" Height="26" FontSize="12" Margin="0,0,6,0"
@@ -290,6 +296,7 @@
                               VerticalAlignment="Center"
                               ItemsSource="{Binding IdleOffOptions}"
                               SelectedItem="{Binding SelectedIdleOffOption}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_TimerIdleOff}"
                               Style="{StaticResource SettingsComboBoxStyle}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
@@ -319,6 +326,7 @@
                                VerticalAlignment="Center"/>
                     <CheckBox Grid.Column="1"
                               IsChecked="{Binding NotifyOnPurge}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_NotifyOnPurge}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
                 <Grid Margin="0,1">
@@ -331,6 +339,7 @@
                                VerticalAlignment="Center"/>
                     <CheckBox Grid.Column="1"
                               IsChecked="{Binding NotifyOnTimerToggle}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_NotifyOnTimer}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
                 <!-- Covers both game balloons: a game auto-added to the list,
@@ -347,6 +356,7 @@
                                VerticalAlignment="Center"/>
                     <CheckBox Grid.Column="1"
                               IsChecked="{Binding NotifyOnGameDetected}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_NotifyOnGame}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
                 <!-- The balloon after Auto maintenance cleaned by itself. -->
@@ -362,6 +372,7 @@
                                VerticalAlignment="Center"/>
                     <CheckBox Grid.Column="1"
                               IsChecked="{Binding NotifyOnAutoClean}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_NotifyOnAutoClean}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
             </StackPanel>
@@ -396,6 +407,7 @@
                     <ComboBox Grid.Column="1"
                               ItemsSource="{Binding LanguageOptions}"
                               SelectedItem="{Binding SelectedLanguage}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_Language}"
                               Style="{StaticResource SettingsComboBoxStyle}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
@@ -418,6 +430,7 @@
                     <ComboBox Grid.Column="1"
                               ItemsSource="{Binding ThemeOptions}"
                               SelectedItem="{Binding SelectedTheme}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_Theme}"
                               Style="{StaticResource SettingsComboBoxStyle}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
@@ -574,6 +587,8 @@
                     <Button Grid.Column="1"
                             Style="{StaticResource HotkeyButtonStyle}"
                             Content="{Binding PurgeHotkeyText}"
+                            AutomationProperties.Name="{DynamicResource Str_Settings_HotkeyPurge}"
+                            AutomationProperties.HelpText="{Binding PurgeHotkeyText}"
                             Tag="{Binding IsRecordingPurge}"
                             Command="{Binding StartHotkeyRecordingCommand}"
                             CommandParameter="purge"/>
@@ -590,6 +605,8 @@
                     <Button Grid.Column="1"
                             Style="{StaticResource HotkeyButtonStyle}"
                             Content="{Binding TimerHotkeyText}"
+                            AutomationProperties.Name="{DynamicResource Str_Settings_HotkeyTimer}"
+                            AutomationProperties.HelpText="{Binding TimerHotkeyText}"
                             Tag="{Binding IsRecordingTimer}"
                             Command="{Binding StartHotkeyRecordingCommand}"
                             CommandParameter="timer"/>
@@ -606,6 +623,8 @@
                     <Button Grid.Column="1"
                             Style="{StaticResource HotkeyButtonStyle}"
                             Content="{Binding AutoPurgeHotkeyText}"
+                            AutomationProperties.Name="{DynamicResource Str_Settings_HotkeyAutoPurge}"
+                            AutomationProperties.HelpText="{Binding AutoPurgeHotkeyText}"
                             Tag="{Binding IsRecordingAutoPurge}"
                             Command="{Binding StartHotkeyRecordingCommand}"
                             CommandParameter="autopurge"/>

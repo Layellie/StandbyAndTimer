@@ -52,6 +52,7 @@
                      the ? and the ✕ (they ended one row lower; UiRender checks
                      both). -->
                 <Button Command="{Binding SystemSettings.OpenCommand}"
+                        AutomationProperties.Name="{DynamicResource Str_TitleBar_AdminTip}"
                         ToolTip="{DynamicResource Str_TitleBar_AdminTip}"
                         Cursor="Hand"
                         Focusable="False"

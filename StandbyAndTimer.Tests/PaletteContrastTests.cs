@@ -21,6 +21,16 @@ public sealed class PaletteContrastTests
         Assert.True(word >= 4.5, $"AccentOnText on SuccessColor: {word:F2}");
     }
 
+    // Error texts and the armed "reset" button: 4.5:1 is WCAG's minimum for text.
+    private static void AssertErrorsAreReadable(Func<string, Color> colour)
+    {
+        foreach (string bg in new[] { "AppBg", "SurfaceBg" })
+        {
+            double text = CustomThemePalette.ContrastRatio(colour("DangerColor"), colour(bg));
+            Assert.True(text >= 4.5, $"DangerColor on {bg}: {text:F2}");
+        }
+    }
+
     [Theory]
     [InlineData("Dark")]
     [InlineData("Black")]
@@ -38,11 +48,12 @@ public sealed class PaletteContrastTests
     [InlineData("OledScarlet")]
     [InlineData("OledOrange")]
     [InlineData("OledCyan")]
-    public Task Switches_stand_out_in_every_theme(string palette) => StaTask.Run(() =>
+    public Task Switches_and_errors_stand_out_in_every_theme(string palette) => StaTask.Run(() =>
     {
         var d = (ResourceDictionary)Application.LoadComponent(
             new Uri($"/StandbyAndTimer;component/Views/Styles/Palette.{palette}.xaml", UriKind.Relative));
         AssertSwitchesAreVisible(key => ((SolidColorBrush)d[key]).Color);
+        AssertErrorsAreReadable(key => ((SolidColorBrush)d[key]).Color);
         return true;
     });
 
@@ -56,19 +67,22 @@ public sealed class PaletteContrastTests
     [InlineData("#FF0000")]
     [InlineData("#FFFF00")]
     [InlineData("#FFFFFF")]
-    public void Switches_stand_out_with_any_custom_accent(string hex)
+    public void Switches_and_errors_stand_out_with_any_custom_accent(string hex)
     {
         foreach (bool pureBlack in new[] { true, false })
         {
             var p = CustomThemePalette.Compute(hex, pureBlack);
-            AssertSwitchesAreVisible(key => key switch
+            Color Colour(string key) => key switch
             {
                 "SuccessColor" => p.SuccessColor,
+                "DangerColor"  => p.DangerColor,
                 "AccentOnText" => p.AccentOnText,
                 "AppBg"        => p.AppBg,
                 "SurfaceBg"    => p.SurfaceBg,
                 _              => p.Surface2Bg,
-            });
+            };
+            AssertSwitchesAreVisible(Colour);
+            AssertErrorsAreReadable(Colour);
         }
     }
 

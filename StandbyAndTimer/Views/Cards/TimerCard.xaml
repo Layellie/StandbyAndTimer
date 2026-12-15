@@ -13,6 +13,7 @@
             <Setter Property="Cursor"           Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="ToolTip"          Value="{DynamicResource Str_Card_TimerLockTipOff}"/>
+            <Setter Property="AutomationProperties.Name" Value="{DynamicResource Str_Card_TimerUnlocked}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -51,6 +52,7 @@
                                 <Setter TargetName="label" Property="Text"        Value="{DynamicResource Str_Card_TimerLocked}"/>
                                 <Setter TargetName="label" Property="Foreground"  Value="{DynamicResource AccentText}"/>
                                 <Setter Property="ToolTip"                        Value="{DynamicResource Str_Card_TimerLockTipOn}"/>
+                                <Setter Property="AutomationProperties.Name"      Value="{DynamicResource Str_Card_TimerLocked}"/>
                             </Trigger>
                             <Trigger Property="Tag" Value="{x:Static models:TimerLockMode.InGame}">
                                 <Setter TargetName="bd"    Property="BorderBrush" Value="{DynamicResource AccentText}"/>
@@ -59,6 +61,7 @@
                                 <Setter TargetName="label" Property="Text"        Value="{DynamicResource Str_Card_TimerInGame}"/>
                                 <Setter TargetName="label" Property="Foreground"  Value="{DynamicResource AccentText}"/>
                                 <Setter Property="ToolTip"                        Value="{DynamicResource Str_Card_TimerLockTipInGame}"/>
+                                <Setter Property="AutomationProperties.Name"      Value="{DynamicResource Str_Card_TimerInGame}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

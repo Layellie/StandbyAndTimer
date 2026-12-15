@@ -184,6 +184,7 @@
                            VerticalAlignment="Center"/>
                 <CheckBox Style="{StaticResource ToggleSwitchStyle}"
                           IsChecked="{Binding GameModeEnabled}"
+                          AutomationProperties.Name="{DynamicResource Str_Card_GameModeTitle}"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center">
                     <CheckBox.Content>
@@ -212,6 +213,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid Grid.Column="0">
                     <TextBox x:Name="GameSearchBox"
+                             AutomationProperties.Name="{DynamicResource Str_Game_SearchPlaceholder}"
                              Text="{Binding GameSearchText, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource GameSearchTextBoxStyle}"
                              ToolTip="{DynamicResource Str_Game_SearchTip}"/>
@@ -488,6 +490,7 @@
                                Style="{StaticResource GameRuleLabelStyle}"/>
                     <ComboBox ItemsSource="{Binding GamePriorities}"
                               SelectedItem="{Binding SelectedGamePriority}"
+                              AutomationProperties.Name="{DynamicResource Str_Game_PriorityLabel}"
                               ItemTemplate="{StaticResource GamePriorityItem}"
                               Style="{StaticResource GameRuleComboStyle}"/>
                 </Grid>
@@ -509,6 +512,7 @@
                                Style="{StaticResource GameRuleLabelStyle}"/>
                     <ComboBox ItemsSource="{Binding PurgeOnceOptions}"
                               SelectedItem="{Binding SelectedGamePurgeOnce}"
+                              AutomationProperties.Name="{DynamicResource Str_Game_PurgeOnceLabel}"
                               ItemTemplate="{StaticResource PurgeOnceItem}"
                               Style="{StaticResource GameRuleComboStyle}"/>
                 </Grid>

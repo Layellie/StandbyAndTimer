@@ -63,6 +63,7 @@
                                        VerticalAlignment="Center"/>
                             <CheckBox Grid.Column="1"
                                       IsChecked="{Binding SystemSettings.GlobalTimerEnabled}"
+                                      AutomationProperties.Name="{DynamicResource Str_System_GlobalTimer}"
                                       IsEnabled="{Binding SystemSettings.GlobalTimerSupported}"
                                       Style="{StaticResource ToggleSwitchStyle}"/>
                         </Grid>
@@ -99,6 +100,7 @@
                                        VerticalAlignment="Center"/>
                             <TextBox Grid.Column="1"
                                      Text="{Binding SystemSettings.AutoPurgeCooldownSeconds, UpdateSourceTrigger=LostFocus}"
+                                     AutomationProperties.Name="{DynamicResource Str_System_SmartCooldown}"
                                      IsEnabled="{Binding SystemSettings.AutoPurgeCooldownEnabled}"
                                      ToolTip="{DynamicResource Str_System_SmartCooldownSecTip}"
                                      Style="{StaticResource InputTextBoxStyle}"
@@ -106,6 +108,7 @@
                                      Margin="8,0,10,0"/>
                             <CheckBox Grid.Column="2"
                                       IsChecked="{Binding SystemSettings.AutoPurgeCooldownEnabled}"
+                                      AutomationProperties.Name="{DynamicResource Str_System_SmartCooldown}"
                                       Style="{StaticResource ToggleSwitchStyle}"/>
                         </Grid>
                         <TextBlock Text="{DynamicResource Str_System_SmartCooldownDesc}"
@@ -126,6 +129,7 @@
                                        VerticalAlignment="Center"/>
                             <CheckBox Grid.Column="1"
                                       IsChecked="{Binding SystemSettings.CloseToTrayDirectly}"
+                                      AutomationProperties.Name="{DynamicResource Str_System_CloseToTray}"
                                       Style="{StaticResource ToggleSwitchStyle}"/>
                         </Grid>
                         <TextBlock Text="{DynamicResource Str_System_CloseToTrayDesc}"
