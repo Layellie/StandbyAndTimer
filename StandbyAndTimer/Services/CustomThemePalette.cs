@@ -142,6 +142,10 @@ internal static class CustomThemePalette
         var selectionBg  = Blend(surfaceBg, accent, 0.27);
         var accentText   = EnsureReadableOn(accent, surfaceBg, minContrast: 5.5);
 
+        // The "on" switches and the running dot: 3:1 is WCAG's minimum for a
+        // shape. surface2Bg is the lightest of the three backgrounds.
+        var success      = EnsureReadableOn(accent, surface2Bg, minContrast: 3.0);
+
         return new PaletteColors(
             AppBg:             appBg,
             SurfaceBg:         surfaceBg,
@@ -164,7 +168,7 @@ internal static class CustomThemePalette
             SelectionBg:       selectionBg,
             SelectionFg:       appFg,
             HoverBg:           hoverBg,
-            SuccessColor:      accent,
+            SuccessColor:      success,
             WarningColor:      MediaColor.FromRgb(0xF5, 0xB9, 0x42),
             DangerColor:       MediaColor.FromRgb(0xEF, 0x44, 0x44),
             MemoryUsedColor:   memUsed,
