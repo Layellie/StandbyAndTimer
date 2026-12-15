@@ -1177,6 +1177,23 @@ public static class Program
                 Log($"  {(ok ? "OK  " : "FAIL")} [{tag}] title bar on one line (bar centre {barMid:F1}): " +
                     string.Join(", ", centres.Select(c => $"{c.what}={c.y:F1}")));
 
+                // The glyph buttons say what they do, in the app's language:
+                // as a tooltip and as the name a screen reader speaks.
+                string[] names = [loc.GetString("Str_About_Title"), loc.GetString("Str_TitleBar_Minimize"), loc.GetString("Str_TitleBar_Close")];
+                var glyphs = Walk(bar).OfType<Button>().Where(b => b.Width == 36).ToList();
+                bool named = glyphs.Select(b => b.ToolTip as string).SequenceEqual(names)
+                          && glyphs.Select(System.Windows.Automation.AutomationProperties.GetName).SequenceEqual(names);
+                if (!named) failures++;
+                Log($"  {(named ? "OK  " : "FAIL")} [{tag}] title bar buttons named: " +
+                    string.Join(", ", glyphs.Select(b => $"{b.Content}=\"{b.ToolTip}\"/\"{System.Windows.Automation.AutomationProperties.GetName(b)}\"")));
+
+                // The same for the ✕ that clears the game search.
+                var clear = Walk(root).OfType<Button>().Single(b => b.Content is "✕" && b.Width == 20);
+                string clearName = System.Windows.Automation.AutomationProperties.GetName(clear);
+                bool clearNamed = clearName == loc.GetString("Str_Game_SearchClear");
+                if (!clearNamed) failures++;
+                Log($"  {(clearNamed ? "OK  " : "FAIL")} [{tag}] search clear button named: \"{clearName}\"");
+
                 // The word in the middle of its box (it sat half a pixel low,
                 // its letters one row below the ? and the ✕).
                 var badgeBox = Walk(bar).OfType<Border>().Single(b => b.Name == "badge");

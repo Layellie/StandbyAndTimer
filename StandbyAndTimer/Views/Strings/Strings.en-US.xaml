@@ -15,6 +15,8 @@
 
     <!-- System settings (Administrator badge) and the one-time start-up question -->
     <sys:String x:Key="Str_TitleBar_AdminTip">System settings</sys:String>
+    <sys:String x:Key="Str_TitleBar_Minimize">Minimize</sys:String>
+    <sys:String x:Key="Str_TitleBar_Close">Close</sys:String>
     <sys:String x:Key="Str_System_Title">System settings</sys:String>
     <sys:String x:Key="Str_System_Subtitle">Windows settings the app changes with administrator rights</sys:String>
     <sys:String x:Key="Str_System_GlobalTimer">Apply the timer to all games</sys:String>
@@ -102,6 +104,7 @@
     <sys:String x:Key="Str_Game_ListTip">Drag and drop .exe files here. Double-click a game to start it. Drag a row up or down to set your own order.</sys:String>
     <sys:String x:Key="Str_Game_SearchPlaceholder">Filter games…</sys:String>
     <sys:String x:Key="Str_Game_SearchTip">Type to filter the list by name (the list itself is not changed)</sys:String>
+    <sys:String x:Key="Str_Game_SearchClear">Clear the search</sys:String>
     <sys:String x:Key="Str_Game_SortMostPlayed">Most played</sys:String>
     <sys:String x:Key="Str_Game_SortMostPlayedTip">On: the list sorts itself by how often each game was started (most first). Dragging a game to a new place turns it off and keeps your order.</sys:String>
     <sys:String x:Key="Str_Game_MenuAutoSort">Sort by most played</sys:String>

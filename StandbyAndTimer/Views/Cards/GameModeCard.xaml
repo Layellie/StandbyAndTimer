@@ -234,6 +234,7 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <Button Content="✕"
+                            AutomationProperties.Name="{DynamicResource Str_Game_SearchClear}"
                             Command="{Binding ClearGameSearchCommand}"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
