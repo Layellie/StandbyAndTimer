@@ -127,7 +127,7 @@ public class PurgeInsightsTests
         Assert.Empty(purge.Triggers);
 
         await h.Main.HandleRunningGamesAsync([@"C:\Games\witcher3.exe"]);   // witcher3 starts
-        await h.Main.HandleRunningGamesAsync([]);                             // exits
+        await h.GamesClosedAsync();                             // exits
         await h.Main.HandleRunningGamesAsync([@"C:\Games\witcher3.exe"]);   // starts again
         Assert.Equal(2, purge.Triggers.Count);
     }

@@ -118,6 +118,30 @@ public partial class App : Application
             _ = SilentUpdateCheckAsync();
         DeleteOldInstallersInBackground();
         _ = CheckAutoStartAsync(viewModelReady);
+        if (startHidden)
+            _ = WarmUpWindowAsync(viewModelReady);
+    }
+
+    // After Windows' own start-up rush, and never while a listed game runs.
+    private static readonly TimeSpan WarmUpDelay = TimeSpan.FromSeconds(30);
+
+    private async Task WarmUpWindowAsync(Task viewModelReady)
+    {
+        try
+        {
+            await viewModelReady.ConfigureAwait(true);
+            do
+            {
+                await Task.Delay(WarmUpDelay).ConfigureAwait(true);
+                if (_mainWindow is null || _mainWindow.HasBeenShown) return;
+            }
+            while (_viewModel!.GameSessionActive);
+            await Dispatcher.InvokeAsync(_mainWindow.WarmUp, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.Error("WarmUpWindowAsync", ex);
+        }
     }
 
     // The logon task, in the background: brought up to date, then the switch

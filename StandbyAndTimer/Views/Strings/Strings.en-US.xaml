@@ -42,7 +42,7 @@
     <sys:String x:Key="Str_Card_TimerLocked">LOCKED</sys:String>
     <sys:String x:Key="Str_Card_TimerUnlocked">UNLOCKED</sys:String>
     <sys:String x:Key="Str_Card_TimerInGame">IN GAME</sys:String>
-    <sys:String x:Key="Str_Card_TimerLockTipInGame">In game: the timer turns on when a listed game starts and off when the last one exits. Click to unlock.</sys:String>
+    <sys:String x:Key="Str_Card_TimerLockTipInGame">In game: the timer turns on when a listed game starts and off about 30 s after the last one exits. Click to unlock.</sys:String>
     <sys:String x:Key="Str_Card_TimerLockTipOn">Locked: the timer turns on every time the app starts. Click for IN GAME.</sys:String>
     <sys:String x:Key="Str_Card_TimerLockTipOff">Unlocked: the timer only turns on with the TIMER button. Click to lock it on at every start.</sys:String>
     <sys:String x:Key="Str_Card_StandbyTitle">STANDBY MEMORY</sys:String>
@@ -273,7 +273,7 @@
     <sys:String x:Key="Str_TimerVerify_Rerun">Re-run</sys:String>
     <sys:String x:Key="Str_Card_PurgesTip">Click to see the purge history</sys:String>
     <sys:String x:Key="Str_Game_PurgeOnceLabel">Purge once</sys:String>
-    <sys:String x:Key="Str_Game_PurgeOnceTip">At start: when this game starts, the standby list is purged once, before the game fills RAM. At exit: when it closes, the cache it left behind is purged once. Uses the selected mode (normal, light or deep) and works with AUTO PURGE off too.</sys:String>
+    <sys:String x:Key="Str_Game_PurgeOnceTip">At start: when this game starts, the standby list is purged once, before the game fills RAM. At exit: about 30 s after it closes, the cache it left behind is purged once. Uses the selected mode (normal, light or deep) and works with AUTO PURGE off too.</sys:String>
     <sys:String x:Key="Str_PurgeOnce_Off">Off</sys:String>
     <sys:String x:Key="Str_PurgeOnce_AtStart">At start</sys:String>
     <sys:String x:Key="Str_PurgeOnce_AtExit">At exit</sys:String>
@@ -391,7 +391,7 @@
 
     <!-- First-run wizard -->
     <sys:String x:Key="Str_Wizard_Title">Welcome to StandbyAndTimer</sys:String>
-    <sys:String x:Key="Str_Wizard_Body" xml:space="preserve">Quick 30-second tour:&#x0a;&#x0a;1. Press TIMER to set the system clock to 0.5 ms — lower input lag, smoother audio. To have it turn on at every start, click UNLOCKED on the Timer card to lock it.&#x0a;&#x0a;2. AUTO PURGE is OFF by default. Turn it on and set thresholds only if your standby cache regularly bloats during games. Most people don't need it.&#x0a;&#x0a;3. Drag a game .exe into the Game Mode list to give it High priority + full CPU affinity when it launches. Games you play fullscreen are added on their own, tagged AUTO.&#x0a;&#x0a;Everything runs from the tray — closing the window keeps it alive.</sys:String>
+    <sys:String x:Key="Str_Wizard_Body" xml:space="preserve">Quick 30-second tour:&#x0a;&#x0a;1. Press TIMER to set the system clock to 0.5 ms: lower input lag, smoother audio. To have it turn on at every start, click UNLOCKED on the Timer card to lock it.&#x0a;&#x0a;2. AUTO PURGE is off by default and most people don't need it. If your games stutter when RAM fills up, press RECOMMENDED to fill in the limits and turn it on.&#x0a;&#x0a;3. GAME MODE gives the games in its list High priority and all CPU cores while they run. SCAN finds your Steam and Epic games, ADD picks an .exe yourself. Games you play fullscreen are added on their own, tagged AUTO.&#x0a;&#x0a;Everything runs from the tray: when you close the window, pick Run in Background and the app keeps working.</sys:String>
     <sys:String x:Key="Str_Wizard_Finish">Got it</sys:String>
 
     <!-- Crash reporter -->

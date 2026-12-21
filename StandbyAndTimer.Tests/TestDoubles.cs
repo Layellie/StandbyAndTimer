@@ -102,6 +102,17 @@ public sealed class Harness
                                      memory ?? NullProxy.Of<IMemoryMonitorService>(), Store, Loc,
                                      detection ?? NullProxy.Of<IGameDetectionService>(), Settings,
                                      purgeStats: purgeStats);
+        Main.NowMs = () => NowMs;
+    }
+
+    /// <summary>The clock the running games are timed with.</summary>
+    public long NowMs { get; set; } = 1_000_000;
+
+    /// <summary>A game was closed and stayed closed: the tick after the grace time, with the games still running.</summary>
+    public Task GamesClosedAsync(params string[] stillRunning)
+    {
+        NowMs += MainViewModel.GameExitGraceMs;
+        return Main.HandleRunningGamesAsync(stillRunning);
     }
 
     public AppSettings LastSaved => Store.Saved[^1];

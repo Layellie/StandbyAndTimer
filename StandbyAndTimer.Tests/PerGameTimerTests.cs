@@ -41,7 +41,7 @@ public class PerGameTimerTests
         await h.Main.HandleRunningGamesAsync([Skips, Wants]);   // a game that wants it starts too
         Assert.True(h.Main.TimerActive);
 
-        await h.Main.HandleRunningGamesAsync([Skips]);          // it exits, the other keeps running
+        await h.GamesClosedAsync(Skips);                         // it exits, the other keeps running
         Assert.False(h.Main.TimerActive);
     }
 

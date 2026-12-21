@@ -94,8 +94,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _timerPausedForBattery;
     private bool _timerOnByUserOnBattery;
     private bool _onBattery;
-    // Listed games running at the last tick, to spot the ones that just started.
-    private readonly HashSet<string> _runningGames = new(StringComparer.OrdinalIgnoreCase);
+    // Listed games that run, with when each was last seen (NowMs), to spot the
+    // ones that just started. A closed one stays for GameExitGraceMs.
+    private readonly Dictionary<string, long> _runningGames = new(StringComparer.OrdinalIgnoreCase);
+    private long _lastGameTickMs;
     [ObservableProperty] private double  _actualTimerMs;
     [ObservableProperty] private string  _statusMessage  = string.Empty;
     [ObservableProperty] private GameEntry? _selectedGame;
@@ -558,13 +560,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // Games first: a game starting while the timer is paused for idle is
     // the in-game lock's to switch on.
-    private async Task HandleTickAsync(MemorySnapshot snapshot)
+    internal async Task HandleTickAsync(MemorySnapshot snapshot)
     {
         try
         {
             await HandleRunningGamesAsync(snapshot.RunningGamePaths ?? []).ConfigureAwait(true);
-            await ApplyIdleStateAsync(snapshot.IdleFor, snapshot.AnyGameRunning).ConfigureAwait(true);
-            await ApplyBatteryStateAsync(_onBattery, snapshot.AnyGameRunning).ConfigureAwait(true);
+            await ApplyIdleStateAsync(snapshot.IdleFor, GameSessionActive).ConfigureAwait(true);
+            await ApplyBatteryStateAsync(_onBattery, GameSessionActive).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

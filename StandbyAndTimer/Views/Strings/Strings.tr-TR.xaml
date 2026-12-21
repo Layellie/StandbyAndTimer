@@ -42,7 +42,7 @@
     <sys:String x:Key="Str_Card_TimerLocked">KİLİTLİ</sys:String>
     <sys:String x:Key="Str_Card_TimerUnlocked">KİLİTSİZ</sys:String>
     <sys:String x:Key="Str_Card_TimerInGame">OYUNDA</sys:String>
-    <sys:String x:Key="Str_Card_TimerLockTipInGame">Oyunda: listedeki bir oyun açılınca timer açılır, son oyun kapanınca kapanır. Tıklayınca kilit açılır.</sys:String>
+    <sys:String x:Key="Str_Card_TimerLockTipInGame">Oyunda: listedeki bir oyun açılınca timer açılır, son oyun kapandıktan yaklaşık 30 sn sonra kapanır. Tıklayınca kilit açılır.</sys:String>
     <sys:String x:Key="Str_Card_TimerLockTipOn">Kilitli: timer uygulama her açıldığında açılır. Tıklayınca OYUNDA moduna geçer.</sys:String>
     <sys:String x:Key="Str_Card_TimerLockTipOff">Kilitsiz: timer sadece TIMER'a basınca açılır. Tıklayınca her açılışta açılacak şekilde kilitlenir.</sys:String>
     <sys:String x:Key="Str_Card_StandbyTitle">STANDBY BELLEK</sys:String>
@@ -273,7 +273,7 @@
     <sys:String x:Key="Str_TimerVerify_Rerun">Tekrar ölç</sys:String>
     <sys:String x:Key="Str_Card_PurgesTip">Temizlik geçmişini görmek için tıkla</sys:String>
     <sys:String x:Key="Str_Game_PurgeOnceLabel">Bir kez temizle</sys:String>
-    <sys:String x:Key="Str_Game_PurgeOnceTip">Açılınca: oyun başladığında, RAM'e yüklenmeden önce standby bir kez temizlenir. Kapanınca: oyun kapandığında geride bıraktığı önbellek bir kez temizlenir. Seçili türde temizler (normal, hafif ya da derin); OTO TEMİZLE kapalıyken de çalışır.</sys:String>
+    <sys:String x:Key="Str_Game_PurgeOnceTip">Açılınca: oyun başladığında, RAM'e yüklenmeden önce standby bir kez temizlenir. Kapanınca: oyun kapandıktan yaklaşık 30 sn sonra geride bıraktığı önbellek bir kez temizlenir. Seçili türde temizler (normal, hafif ya da derin); OTO TEMİZLE kapalıyken de çalışır.</sys:String>
     <sys:String x:Key="Str_PurgeOnce_Off">Kapalı</sys:String>
     <sys:String x:Key="Str_PurgeOnce_AtStart">Açılınca</sys:String>
     <sys:String x:Key="Str_PurgeOnce_AtExit">Kapanınca</sys:String>
@@ -391,7 +391,7 @@
 
     <!-- İlk açılış sihirbazı -->
     <sys:String x:Key="Str_Wizard_Title">StandbyAndTimer'a hoş geldin</sys:String>
-    <sys:String x:Key="Str_Wizard_Body" xml:space="preserve">30 saniyelik mini tur:&#x0a;&#x0a;1. TIMER butonuna basıp sistem saatini 0.5 ms'ye ayarla — daha düşük input lag, daha pürüzsüz ses. Her açılışta kendiliğinden açılsın istersen Timer kartındaki KİLİTSİZ'e tıklayıp kilitle.&#x0a;&#x0a;2. AUTO PURGE varsayılan olarak KAPALI. Sadece oyunlarda standby cache şişiyorsa aç ve eşikleri ayarla. Çoğu kullanıcının buna ihtiyacı yok.&#x0a;&#x0a;3. Game Mode listesine bir oyun .exe'sini sürükle — çalıştığında ona High öncelik + tüm CPU affinity verilir. Tam ekran açtığın oyunlar da OTO etiketiyle kendiliğinden eklenir.&#x0a;&#x0a;Her şey tepsiden çalışır — pencereyi kapatmak uygulamayı kapatmaz.</sys:String>
+    <sys:String x:Key="Str_Wizard_Body" xml:space="preserve">30 saniyelik mini tur:&#x0a;&#x0a;1. TIMER butonuna basıp sistem saatini 0.5 ms'ye ayarla: daha düşük input lag, daha pürüzsüz ses. Her açılışta kendiliğinden açılsın istersen Timer kartındaki KİLİTSİZ'e tıklayıp kilitle.&#x0a;&#x0a;2. OTO TEMİZLE kapalı gelir, çoğu kullanıcının buna ihtiyacı yok. Oyunların RAM dolunca takılıyorsa ÖNERİLEN'e basıp sınırları doldur ve aç.&#x0a;&#x0a;3. OYUN MODU, listesindeki oyunlara çalışırken Yüksek öncelik ve tüm işlemci çekirdeklerini verir. TARA, Steam ve Epic oyunlarını bulur; EKLE ile .exe'yi kendin seçersin. Tam ekran açtığın oyunlar OTO etiketiyle kendiliğinden eklenir.&#x0a;&#x0a;Her şey tepsiden çalışır: pencereyi kapatırken Arka Planda Çalıştır'ı seçersen uygulama çalışmaya devam eder.</sys:String>
     <sys:String x:Key="Str_Wizard_Finish">Anladım</sys:String>
 
     <!-- Çökme raporu -->
@@ -413,8 +413,8 @@
     <sys:String x:Key="Str_Settings_ReportFailed">Rapor kopyalanamadı; tekrar dene.</sys:String>
 
     <!-- Oyun otomatik tespit -->
-    <sys:String x:Key="Str_Detect_NotifyTitle">Game Mode'a oyun eklendi</sys:String>
-    <sys:String x:Key="Str_Detect_NotifyBody">"{0}" tam ekranda algılandı ve Game Mode listesine eklendi. Oyun değilse listeden silebilirsin.</sys:String>
+    <sys:String x:Key="Str_Detect_NotifyTitle">Oyun Modu'na oyun eklendi</sys:String>
+    <sys:String x:Key="Str_Detect_NotifyBody">"{0}" tam ekranda algılandı ve Oyun Modu listesine eklendi. Oyun değilse listeden silebilirsin.</sys:String>
     <sys:String x:Key="Str_GameNotify_Title">{0} başladı</sys:String>
     <sys:String x:Key="Str_GameNotify_Boost">Yüksek öncelik</sys:String>
     <sys:String x:Key="Str_GameNotify_AboveNormal">Normalin üstü öncelik</sys:String>
@@ -430,7 +430,7 @@
     <sys:String x:Key="Str_Memory_PurgesShort">Temizleme</sys:String>
     <sys:String x:Key="Str_Purge_IdleOnlyLabel">Sadece boştayken</sys:String>
     <sys:String x:Key="Str_Purge_OnlyInGamesLabel">Sadece oyun açıkken</sys:String>
-    <sys:String x:Key="Str_Purge_OnlyInGamesTip">Oto temizlik yalnızca Game Mode listesindeki bir oyun çalışırken yapılır. "Sadece boştayken" ile birlikte seçilemez.</sys:String>
+    <sys:String x:Key="Str_Purge_OnlyInGamesTip">Oto temizlik yalnızca Oyun Modu listesindeki bir oyun çalışırken yapılır. "Sadece boştayken" ile birlikte seçilemez.</sys:String>
     <sys:String x:Key="Str_Purge_IdleMinutesLabel">Boşta süre (dk)</sys:String>
     <sys:String x:Key="Str_Settings_NotificationsSection">BİLDİRİMLER</sys:String>
     <sys:String x:Key="Str_Settings_NotifyOnPurge">Temizleme bildirimleri</sys:String>
@@ -460,7 +460,7 @@
     <sys:String x:Key="Str_Settings_CheckUpdateOnStartupDesc">Yeni sürüm varsa tepside bildirim gösterir</sys:String>
     <sys:String x:Key="Str_Settings_TimerIdleOff">Boştayken timer'ı kapat</sys:String>
     <sys:String x:Key="Str_Settings_TimerIdleOffDesc">PC uyuyabilsin; dönünce tekrar açılır</sys:String>
-    <sys:String x:Key="Str_Settings_TimerIdleOffTip">Timer açıkken Windows kendiliğinden uykuya geçmez. Bu açıkken seçtiğin süre boyunca fare ya da klavye kullanılmazsa timer kapanır (PC yine uyuyabilir), ilk dokunuşta tekrar açılır. Game Mode listesindeki bir oyun açıkken hiç kapanmaz: gamepad girdisi sayılmıyor.</sys:String>
+    <sys:String x:Key="Str_Settings_TimerIdleOffTip">Timer açıkken Windows kendiliğinden uykuya geçmez. Bu açıkken seçtiğin süre boyunca fare ya da klavye kullanılmazsa timer kapanır (PC yine uyuyabilir), ilk dokunuşta tekrar açılır. Oyun Modu listesindeki bir oyun açıkken hiç kapanmaz: gamepad girdisi sayılmıyor.</sys:String>
     <sys:String x:Key="Str_Settings_TimerOffOnBattery">Pildeyken timer'ı kapat</sys:String>
     <sys:String x:Key="Str_Settings_TimerOffOnBatteryTip">Açık bir timer işlemcinin güç tasarrufu durumlarına inmesini engeller; bu da dizüstünde pili daha hızlı bitirir. Bu açıkken fişi çekince timer kapanır, takınca tekrar açılır. Listedeki bir oyun çalışırken kapanmaz; pilde TIMER'a basarsan güç kaynağı değişene kadar açık kalır. Pili olmayan bir PC'de etkisi yoktur.</sys:String>
     <sys:String x:Key="Str_IdleOff_Off">Kapalı</sys:String>

@@ -86,7 +86,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // True while the battery rule would keep the timer off (for the user's own switch-ons).
     private bool BatteryRuleApplies() =>
-        Settings.TimerOffOnBattery && _onBattery && !(_lastSnapshot?.AnyGameRunning ?? false);
+        Settings.TimerOffOnBattery && _onBattery && !GameSessionActive;
 
     // Raised on the SystemEvents thread: apply on the UI thread.
     private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
@@ -94,7 +94,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (e.Mode != Microsoft.Win32.PowerModes.StatusChange) return;
         Application.Current?.Dispatcher.InvokeAsync(async () =>
         {
-            try { await ApplyBatteryStateAsync(ReadOnBattery(), _lastSnapshot?.AnyGameRunning ?? false); }
+            try { await ApplyBatteryStateAsync(ReadOnBattery(), GameSessionActive); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.Warn($"Power change handling: {ex.GetType().Name}: {ex.Message}");

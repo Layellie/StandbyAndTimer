@@ -430,7 +430,7 @@ public sealed class NewFeaturesTests : IDisposable
         Assert.True(h.Main.Games[1].IsRunning);
         Assert.Equal(["cs2", "hades"], h.Main.RunningGameNames);
 
-        await h.Main.HandleRunningGamesAsync([]);
+        await h.GamesClosedAsync();
         Assert.False(h.Main.Games[0].IsRunning);
         Assert.False(h.Main.Games[1].IsRunning);
         Assert.Empty(h.Main.RunningGameNames);

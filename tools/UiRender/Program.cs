@@ -170,6 +170,9 @@ public static class Program
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool PrintWindow(IntPtr hwnd, IntPtr hdcBlt, uint nFlags);
 
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+
     static void Pump()
     {
         for (int i = 0; i < 3; i++)
@@ -1431,6 +1434,27 @@ public static class Program
             SetField(w, "_forceClose", true);
             w.Close();
             SetField(vm, "_autoPurgeEnabled", false);
+        }
+
+        // A hidden start prepares the window in the tray (MainWindow.WarmUp): it must stay
+        // hidden, take no focus and keep no cloak, and the first open must then show it.
+        {
+            var w = new MainWindow(vm);
+            object? Call(string name) => typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(w, null);
+            bool activated = false, shown = false;
+            w.Activated += (_, _) => activated = true;
+            w.IsVisibleChanged += (_, _) => shown |= w.IsVisible;
+            Call("HideOffscreen");
+            Call("WarmUp");
+            Pump();
+            IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+            _ = DwmGetWindowAttribute(hwnd, 14 /* DWMWA_CLOAKED */, out int cloaked, sizeof(int));
+            bool ready = shown && !w.IsVisible && !activated && cloaked == 0 && w.ShowActivated && !w.ShowInTaskbar
+                      && ((FrameworkElement)w.Content).ActualWidth > 700;
+            if (!ready) failures++;
+            Log($"== window prepared in the tray: {(ready ? "OK" : $"FAIL laid out={shown} visible={w.IsVisible} activated={activated} cloaked={cloaked} taskbar={w.ShowInTaskbar}")}");
+            SetField(w, "_forceClose", true);
+            w.Close();
         }
 
         // Tray context menu in every theme, with the "Settings" row in hover state.

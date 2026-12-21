@@ -24,7 +24,7 @@ public class GameStartedNotificationTests
         var n = Assert.Single(_shown);
         Assert.Equal("notepad", n.GameName);
 
-        await _h.Main.HandleRunningGamesAsync([]);      // exits
+        await _h.GamesClosedAsync();      // exits
         await _h.Main.HandleRunningGamesAsync([Exe]);   // starts again
         Assert.Equal(2, _shown.Count);
     }
