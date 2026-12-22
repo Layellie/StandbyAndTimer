@@ -122,20 +122,23 @@ public partial class App : Application
             _ = WarmUpWindowAsync(viewModelReady);
     }
 
-    // After Windows' own start-up rush, and never while a listed game runs.
+    // After Windows' own start-up rush, and never over a fullscreen game. Not
+    // "while a listed game runs": a listed program that always runs (an
+    // overlay, a launcher) put it off for good.
     private static readonly TimeSpan WarmUpDelay = TimeSpan.FromSeconds(30);
 
     private async Task WarmUpWindowAsync(Task viewModelReady)
     {
         try
         {
+            var detection = _services!.GetRequiredService<IGameDetectionService>();
             await viewModelReady.ConfigureAwait(true);
             do
             {
                 await Task.Delay(WarmUpDelay).ConfigureAwait(true);
                 if (_mainWindow is null || _mainWindow.HasBeenShown) return;
             }
-            while (_viewModel!.GameSessionActive);
+            while (detection.GameInFront);
             await Dispatcher.InvokeAsync(_mainWindow.WarmUp, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
