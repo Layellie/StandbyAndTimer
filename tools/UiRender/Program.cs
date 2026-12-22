@@ -170,6 +170,9 @@ public static class Program
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool PrintWindow(IntPtr hwnd, IntPtr hdcBlt, uint nFlags);
 
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+
     static void Pump()
     {
         for (int i = 0; i < 3; i++)
@@ -282,7 +285,28 @@ public static class Program
             }
         }
         issues += CheckInsideCards(root, tag);
+        issues += CheckNames(root, tag);
         if (issues == 0) Log($"  [{tag}] layout OK: no clipped text or panels, nothing outside its card");
+        return issues;
+    }
+
+    // What a screen reader says for a control. The label beside a switch or a
+    // box is a separate text, so the control itself needs the name; a text
+    // box would otherwise be announced by its value. A button counts as named
+    // by its own text, except a hotkey button, whose text is only the keys.
+    static int CheckNames(FrameworkElement root, string tag)
+    {
+        int issues = 0;
+        foreach (var c in Walk(root).OfType<Control>())
+        {
+            if (!c.IsVisible || c.TemplatedParent is ComboBox or Slider) continue;
+            bool ownText = c is ContentControl { Content: string text } && text.Any(ch => char.IsLetterOrDigit(ch) || ch == '%')
+                        && c is not Button { Command: not null, CommandParameter: "purge" or "timer" or "autopurge" };
+            bool named = ownText || System.Windows.Automation.AutomationProperties.GetName(c).Length > 0;
+            if (named || c is not (CheckBox or TextBox or ComboBox or Slider or Button)) continue;
+            issues++;
+            Log($"  FAIL [{tag}] NO SCREEN READER NAME — {Describe(c)}, tooltip \"{c.ToolTip}\"");
+        }
         return issues;
     }
 
@@ -1410,6 +1434,27 @@ public static class Program
             SetField(w, "_forceClose", true);
             w.Close();
             SetField(vm, "_autoPurgeEnabled", false);
+        }
+
+        // A hidden start prepares the window in the tray (MainWindow.WarmUp): it must stay
+        // hidden, take no focus and keep no cloak, and the first open must then show it.
+        {
+            var w = new MainWindow(vm);
+            object? Call(string name) => typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(w, null);
+            bool activated = false, shown = false;
+            w.Activated += (_, _) => activated = true;
+            w.IsVisibleChanged += (_, _) => shown |= w.IsVisible;
+            Call("HideOffscreen");
+            Call("WarmUp");
+            Pump();
+            IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+            _ = DwmGetWindowAttribute(hwnd, 14 /* DWMWA_CLOAKED */, out int cloaked, sizeof(int));
+            bool ready = shown && !w.IsVisible && !activated && cloaked == 0 && w.ShowActivated && !w.ShowInTaskbar
+                      && ((FrameworkElement)w.Content).ActualWidth > 700;
+            if (!ready) failures++;
+            Log($"== window prepared in the tray: {(ready ? "OK" : $"FAIL laid out={shown} visible={w.IsVisible} activated={activated} cloaked={cloaked} taskbar={w.ShowInTaskbar}")}");
+            SetField(w, "_forceClose", true);
+            w.Close();
         }
 
         // Tray context menu in every theme, with the "Settings" row in hover state.

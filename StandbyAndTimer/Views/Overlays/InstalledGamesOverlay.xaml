@@ -67,6 +67,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <CheckBox IsChecked="{Binding IsChecked}"
+                                                  AutomationProperties.Name="{Binding Name}"
                                                   IsEnabled="{Binding CanSelect}"
                                                   Style="{StaticResource DarkCheckBoxStyle}"
                                                   VerticalAlignment="Center"/>

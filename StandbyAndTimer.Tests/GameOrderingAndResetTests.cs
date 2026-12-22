@@ -41,7 +41,7 @@ public sealed class GameOrderingAndResetTests
         await h.Main.HandleRunningGamesAsync([A]);   // still running: no second count
         Assert.Equal(1, h.Main.Games[0].LaunchCount);
 
-        await h.Main.HandleRunningGamesAsync([]);
+        await h.GamesClosedAsync();
         await h.Main.HandleRunningGamesAsync([A]);   // started again
         Assert.Equal(2, h.Main.Games[0].LaunchCount);
         Assert.Equal(2, h.LastSaved.Games[0].LaunchCount);
@@ -59,7 +59,7 @@ public sealed class GameOrderingAndResetTests
         Assert.Equal([B, C, A], Order(h));           // sorted when loaded
 
         await h.Main.HandleRunningGamesAsync([C]);   // gamma 2 -> 3: ties keep the list order
-        await h.Main.HandleRunningGamesAsync([]);
+        await h.GamesClosedAsync();
         await h.Main.HandleRunningGamesAsync([C]);   // gamma 4: now first
         Assert.Equal([C, B, A], Order(h));
         Assert.True(h.LastSaved.AutoSortGamesByMostPlayed);

@@ -145,6 +145,43 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(TrimWorkingSet));
     }
 
+    /// <summary>True once the window has been opened.</summary>
+    internal bool HasBeenShown => Volatile.Read(ref _showGeneration) > 0;
+
+    /// <summary>
+    /// After a hidden start: shows the window once, cloaked (nothing on
+    /// screen, no taskbar button, no focus), and hides it again, so the first
+    /// open from the tray is not the one that loads and lays everything out.
+    /// Show and Hide run in one go on the UI thread: the user's own open
+    /// cannot land between them. In a real log that first open took
+    /// 834-1084 ms and later ones 13-18 ms. Measured with the files already in
+    /// Windows' cache, three runs each: first open 114 -> 32 ms, private memory in the
+    /// tray 51 -> 57 MB, which is what it was anyway after the first open.
+    /// </summary>
+    internal void WarmUp()
+    {
+        if (!_offscreen || HasBeenShown) return;
+        var hwnd = new WindowInteropHelper(this).EnsureHandle();
+        int on = 1, off = 0;
+        if (NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_CLOAK, ref on, sizeof(int)) != 0)
+            return;   // it would be seen
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        ShowActivated = false;
+        try
+        {
+            Show();
+            Hide();
+        }
+        finally
+        {
+            ShowActivated = true;
+            _ = NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_CLOAK, ref off, sizeof(int));
+        }
+        Services.Logger.Info($"Window prepared in the tray in {clock.ElapsedMilliseconds} ms");
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(TrimWorkingSet));
+    }
+
     internal void ShowFromOffscreen()
     {
         _offscreen = false;

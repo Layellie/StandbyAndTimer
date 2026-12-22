@@ -74,6 +74,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Listed games starting and exiting (every monitor tick) ──────────────
 
+    /// <summary>
+    /// How long a game has to be gone before it counts as closed. Some games
+    /// close and start their own exe again while they launch: in a real log
+    /// Rainbow Six did it twice at almost every launch, gone for 7-26 s, and
+    /// one launch counted as three, with three notifications and the timer
+    /// going on and off each time.
+    /// </summary>
+    internal const int GameExitGraceMs = 30_000;
+
+    // Tests set the clock.
+    internal Func<long> NowMs { get; set; } = () => Environment.TickCount64;
+
+    /// <summary>A listed game runs, or closed less than <see cref="GameExitGraceMs"/> ago.</summary>
+    internal bool GameSessionActive => _runningGames.Count > 0;
+
     private IReadOnlyList<string> _runningGameNames = [];
 
     /// <summary>Display names of listed games currently running (updated on the monitor tick).</summary>
@@ -88,7 +103,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var active = new List<string>();
         foreach (var game in Games)
         {
-            bool runningNow = _runningGames.Contains(game.ExecutablePath);
+            bool runningNow = _runningGames.TryGetValue(game.ExecutablePath, out long seen) && seen == _lastGameTickMs;
             game.IsRunning = runningNow;
             if (runningNow) active.Add(game.DisplayName);
         }
@@ -98,7 +113,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Per tick: lets the in-game lock act, then announces each listed game
-    /// that was not running at the last tick.
+    /// that was not running before. A game that is gone keeps counting as
+    /// running for the grace time, unless it was removed from the list; its
+    /// row and the tray show it as closed at once.
     /// </summary>
     internal async Task HandleRunningGamesAsync(IReadOnlyList<string> running)
     {
@@ -111,15 +128,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var started = running.Where(p => !_runningGames.Contains(p)).ToList();
-        var exited  = _runningGames.Where(p => !running.Contains(p, StringComparer.OrdinalIgnoreCase)).ToList();
-        _runningGames.Clear();
-        _runningGames.UnionWith(running);
+        long now = _lastGameTickMs = NowMs();
+        var started = running.Where(p => !_runningGames.ContainsKey(p)).ToList();
+        foreach (string path in running) _runningGames[path] = now;
+        var exited = _runningGames
+            .Where(g => g.Value != now
+                     && (now - g.Value >= GameExitGraceMs || !Games.Any(e => e.ExecutablePath.Equals(g.Key, StringComparison.OrdinalIgnoreCase))))
+            .Select(g => g.Key).ToList();
+        foreach (string path in exited) _runningGames.Remove(path);
         UpdateRunningIndicators();
 
         // The IN GAME lock follows only the games that want the timer
         // ("Timer on while it runs"); a game removed from the list meanwhile counts as one.
-        bool timerGameRunning = running.Any(p =>
+        bool timerGameRunning = _runningGames.Keys.Any(p =>
             Games.FirstOrDefault(g => g.ExecutablePath.Equals(p, StringComparison.OrdinalIgnoreCase))?.TimerInGame != false);
         await ApplyGameStateAsync(timerGameRunning).ConfigureAwait(true);
 

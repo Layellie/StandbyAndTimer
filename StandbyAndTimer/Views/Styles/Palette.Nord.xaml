@@ -29,7 +29,7 @@
     <SolidColorBrush x:Key="HoverBg"          Color="#374051"/>
     <SolidColorBrush x:Key="SuccessColor"     Color="#88C0D0"/>
     <SolidColorBrush x:Key="WarningColor"     Color="#EBCB8B"/>
-    <SolidColorBrush x:Key="DangerColor"      Color="#E06C75"/>
+    <SolidColorBrush x:Key="DangerColor"      Color="#E57F87"/>
     <SolidColorBrush x:Key="MemoryUsedColor"  Color="#5B677E"/>
     <SolidColorBrush x:Key="MemoryTrackBg"    Color="#232832"/>
 

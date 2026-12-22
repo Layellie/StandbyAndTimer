@@ -113,11 +113,51 @@ public partial class App : Application
         RegisterHotkeys(saved);
 
         // 6. The rest runs while the window is already up.
-        _ = InitializeViewModelAsync(startHidden);
+        Task viewModelReady = InitializeViewModelAsync(startHidden);
         if (saved.UpdateCheckEnabled)
             _ = SilentUpdateCheckAsync();
         DeleteOldInstallersInBackground();
-        _ = _services!.GetRequiredService<IAutoStartService>().UpgradeAsync();   // in the background, logs its own errors
+        _ = CheckAutoStartAsync(viewModelReady);
+        if (startHidden)
+            _ = WarmUpWindowAsync(viewModelReady);
+    }
+
+    // After Windows' own start-up rush, and never while a listed game runs.
+    private static readonly TimeSpan WarmUpDelay = TimeSpan.FromSeconds(30);
+
+    private async Task WarmUpWindowAsync(Task viewModelReady)
+    {
+        try
+        {
+            await viewModelReady.ConfigureAwait(true);
+            do
+            {
+                await Task.Delay(WarmUpDelay).ConfigureAwait(true);
+                if (_mainWindow is null || _mainWindow.HasBeenShown) return;
+            }
+            while (_viewModel!.GameSessionActive);
+            await Dispatcher.InvokeAsync(_mainWindow.WarmUp, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.Error("WarmUpWindowAsync", ex);
+        }
+    }
+
+    // The logon task, in the background: brought up to date, then the switch
+    // in Settings set to what it says (once the saved settings are loaded).
+    private async Task CheckAutoStartAsync(Task viewModelReady)
+    {
+        try
+        {
+            await _services!.GetRequiredService<IAutoStartService>().UpgradeAsync().ConfigureAwait(true);
+            await viewModelReady.ConfigureAwait(true);
+            await _viewModel!.Settings.SyncAutoStartAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("CheckAutoStartAsync", ex);
+        }
     }
 
     /// <summary>

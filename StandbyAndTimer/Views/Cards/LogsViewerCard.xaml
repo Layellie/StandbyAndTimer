@@ -28,6 +28,7 @@
                       RenderOptions.EdgeMode="Aliased"
                       Padding="8,6">
             <TextBox Text="{Binding RecentLogs, Mode=OneWay}"
+                     AutomationProperties.Name="{DynamicResource Str_Settings_LogsSection}"
                      IsReadOnly="True"
                      Background="Transparent"
                      Foreground="{DynamicResource AppFg}"

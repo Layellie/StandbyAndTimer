@@ -8,13 +8,20 @@
     Version string written to the assembly and the installer filename.
     Default: 2.0.0
 
+.PARAMETER RuntimeVersion
+    The .NET runtime packed with the app, e.g. 10.0.16. Default: the newest
+    release of the app's .NET version, as Microsoft's release list has it.
+    Without this the SDK packs the runtime it was released with, and an
+    older SDK ships an app with known security holes.
+
 .EXAMPLE
     .\build-installer.ps1
     .\build-installer.ps1 -Version 2.0.1
 
 .NOTES
     Requirements:
-      * .NET 10 SDK on PATH
+      * .NET 10 SDK or newer on PATH
+      * Internet access (the release list; NuGet for a runtime not used before)
       * Inno Setup 6 (https://jrsoftware.org/isdl.php)
 
     Output:
@@ -23,23 +30,38 @@
 
 [CmdletBinding()]
 param(
-    [string]$Version = "2.0.11"
+    [string]$Version = "2.0.11",
+    [string]$RuntimeVersion = ""
 )
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
+$csproj = Join-Path $root "StandbyAndTimer\StandbyAndTimer.csproj"
+
+# --- Step 0: which .NET runtime to pack --------------------------------------
+if ((Get-Content $csproj -Raw) -notmatch '<TargetFramework>net(\d+\.\d+)-windows') {
+    throw "No <TargetFramework>netX.Y-windows in $csproj"
+}
+$channel = $Matches[1]
+if (-not $RuntimeVersion) {
+    $index = Invoke-RestMethod "https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json" -TimeoutSec 30
+    $RuntimeVersion = ($index.'releases-index' | Where-Object { $_.'channel-version' -eq $channel }).'latest-runtime'
+}
+# Also keeps anything but a version number out of the command line below.
+if ($RuntimeVersion -notmatch "^$([regex]::Escape($channel))\.\d+$") {
+    throw "Expected a .NET $channel runtime version, got '$RuntimeVersion'. Pass one with -RuntimeVersion."
+}
 
 # --- Step 1: dotnet publish (self-contained folder) -------------------------
 Write-Host ""
-Write-Host "[1/2] Publishing self-contained build (Version=$Version)..." -ForegroundColor Cyan
+Write-Host "[1/2] Publishing self-contained build (Version=$Version, .NET $RuntimeVersion)..." -ForegroundColor Cyan
 
 $publishDir = Join-Path $root "StandbyAndTimer\bin\publish\win-x64"
 if (Test-Path $publishDir) {
     Remove-Item $publishDir -Recurse -Force
 }
 
-$csproj = Join-Path $root "StandbyAndTimer\StandbyAndTimer.csproj"
-& dotnet publish $csproj -p:PublishProfile=win-x64 -p:Version=$Version --nologo
+& dotnet publish $csproj -p:PublishProfile=win-x64 -p:Version=$Version -p:RuntimeFrameworkVersion=$RuntimeVersion --nologo
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed with exit code $LASTEXITCODE"
 }
@@ -47,6 +69,12 @@ if ($LASTEXITCODE -ne 0) {
 $publishedExe = Join-Path $publishDir "StandbyAndTimer.exe"
 if (-not (Test-Path $publishedExe)) {
     throw "Expected published binary not found: $publishedExe"
+}
+# What was packed, not what was asked for.
+$config = Get-Content (Join-Path $publishDir "StandbyAndTimer.runtimeconfig.json") -Raw | ConvertFrom-Json
+$packed = @($config.runtimeOptions.includedFrameworks)
+if ($packed.Count -eq 0 -or ($packed | Where-Object { $_.version -ne $RuntimeVersion })) {
+    throw "The published app carries $(($packed | ForEach-Object { "$($_.name) $($_.version)" }) -join ', '), expected .NET $RuntimeVersion"
 }
 $publishedFiles = Get-ChildItem $publishDir -Recurse -File
 $sizeMb = [math]::Round(($publishedFiles | Measure-Object Length -Sum).Sum / 1MB, 1)

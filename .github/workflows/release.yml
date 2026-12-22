@@ -1,0 +1,146 @@
+name: release
+
+# A version is released by changing <Version> in StandbyAndTimer.csproj:
+#   - on a pull request the installer is built and attached to the run, to try
+#     it before the merge; nothing is published;
+#   - once that change is on main, the installer is built again from main and
+#     published as release vX.Y.Z (X.Y.Z-betaN becomes a pre-release).
+# Pushes that keep the version stop after the first job. The text of the
+# release is docs/release-notes/vX.Y.Z.md; the app shows it as "what's new".
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/release.yml
+      - build-installer.ps1
+      - installer/**
+      - docs/release-notes/**
+      - StandbyAndTimer/StandbyAndTimer.csproj
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Is this version released already?
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' StandbyAndTimer/StandbyAndTimer.csproj)
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta[0-9]+)?$ ]]; then
+            echo "::error::Expected <Version> X.Y.Z or X.Y.Z-betaN in the csproj, got '$version'"; exit 1
+          fi
+
+          # "Not there" is a 404; any other failure must not look like a new version.
+          exists() {
+            local out
+            if out=$(gh api "repos/$GITHUB_REPOSITORY/$1" --silent 2>&1); then return 0; fi
+            if [[ $out == *"HTTP 404"* ]]; then return 1; fi
+            echo "::error::GitHub API: $out"; exit 1
+          }
+
+          publish=false
+          if exists "releases/tags/v$version"; then
+            echo "v$version is released already, nothing to publish."
+          else
+            if exists "git/ref/tags/v$version"; then
+              echo "::error::Tag v$version exists without a release"; exit 1
+            fi
+            notes="docs/release-notes/v$version.md"
+            for heading in "## What's New in v$version" "## Yenilikler (v$version)"; do
+              if ! tr -d '\r' < "$notes" | grep -qxF "$heading"; then
+                echo "::error::$notes needs the line: $heading"; exit 1
+              fi
+            done
+            if [[ $GITHUB_EVENT_NAME != pull_request && $GITHUB_REF == refs/heads/main ]]; then publish=true; fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  installer:
+    name: Installer
+    needs: version
+    if: needs.version.outputs.publish == 'true' || github.event_name != 'push'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test
+        run: dotnet test StandbyAndTimer.Tests/StandbyAndTimer.Tests.csproj -c Release --nologo
+
+      - name: Build the installer
+        # Inno Setup 6 is part of the runner image.
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: ./build-installer.ps1 -Version $env:VERSION
+
+      - name: Keep the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: installer/dist/StandbyAndTimer_Setup_*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish
+    needs: [version, installer]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    # The only job that may write, and it runs no project code.
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Get the installer
+        uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: dist
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          setup="StandbyAndTimer_Setup_$VERSION.exe"
+          (cd dist && sha256sum --check "$setup.sha256")
+          sha=$(sha256sum "dist/$setup" | cut -d' ' -f1)
+          {
+            tr -d '\r' < "docs/release-notes/v$VERSION.md"
+            printf '\n### Verification\n- **Installer:** `%s`\n- SHA-256: `%s`\n' "$setup" "$sha"
+          } > notes.md
+          flags=()
+          if [[ $VERSION == *-* ]]; then flags+=(--prerelease); fi
+          # gh uploads the files to a draft first: the app never sees a release without its installer.
+          gh release create "v$VERSION" "dist/$setup" "dist/$setup.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md "${flags[@]}"

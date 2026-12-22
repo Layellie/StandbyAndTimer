@@ -24,6 +24,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <CheckBox IsChecked="{Binding IsChecked}"
+                          AutomationProperties.Name="{Binding Name}"
                           IsEnabled="{Binding CanClean}"
                           Style="{StaticResource DarkCheckBoxStyle}"
                           VerticalAlignment="Center"/>
@@ -143,7 +144,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <CheckBox IsChecked="{Binding AutoCleanEnabled}" Style="{StaticResource ToggleSwitchStyle}"
+                    <CheckBox IsChecked="{Binding AutoCleanEnabled}" AutomationProperties.Name="{DynamicResource Str_Auto_Enable}" Style="{StaticResource ToggleSwitchStyle}"
                               VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="1" Text="{DynamicResource Str_Auto_Enable}"
                                Style="{StaticResource SettingTitleStyle}" VerticalAlignment="Center" Margin="10,0,10,0"/>
@@ -153,6 +154,7 @@
                     <ComboBox Grid.Column="3" Width="120" Height="26" VerticalAlignment="Center"
                               ItemsSource="{Binding AutoCleanIntervals}"
                               SelectedItem="{Binding AutoCleanIntervalDays}"
+                              AutomationProperties.Name="{DynamicResource Str_Auto_Enable}"
                               ItemTemplate="{StaticResource EveryTemplate}"
                               Style="{StaticResource SettingsComboBoxStyle}"
                               IsEnabled="{Binding AutoCleanEnabled}"/>

@@ -99,8 +99,8 @@ public class PurgeOnExitTests
         await h.Main.HandleRunningGamesAsync([@"C:\Games\witcher3.exe"]);
         Assert.Empty(purge.Triggers);                                   // not at start
 
-        await h.Main.HandleRunningGamesAsync([]);
-        await h.Main.HandleRunningGamesAsync([]);                       // still closed: no second purge
+        await h.GamesClosedAsync();
+        await h.GamesClosedAsync();                       // still closed: no second purge
 
         Assert.Equal([PurgeTrigger.GameExit], purge.Triggers);
     }
@@ -111,7 +111,7 @@ public class PurgeOnExitTests
         var (h, purge) = WithGame(onStart: true, onExit: true);
 
         await h.Main.HandleRunningGamesAsync([@"C:\Games\witcher3.exe"]);
-        await h.Main.HandleRunningGamesAsync([]);
+        await h.GamesClosedAsync();
 
         Assert.Equal([PurgeTrigger.GameStart, PurgeTrigger.GameExit], purge.Triggers);
     }
@@ -122,7 +122,7 @@ public class PurgeOnExitTests
         var (h, purge) = WithGame(onStart: false, onExit: false);
 
         await h.Main.HandleRunningGamesAsync([@"C:\Games\witcher3.exe"]);
-        await h.Main.HandleRunningGamesAsync([]);
+        await h.GamesClosedAsync();
 
         Assert.Empty(purge.Triggers);
     }

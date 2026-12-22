@@ -29,6 +29,7 @@
                            TextWrapping="Wrap" Margin="17,0,0,12"/>
 
                 <TextBox x:Name="NameBox"
+                         AutomationProperties.Name="{DynamicResource Str_Rename_Title}"
                          Text="{Binding RenameGameInput, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource InputTextBoxStyle}"
                          TextAlignment="Left"

@@ -169,6 +169,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Command="{Binding DataContext.PickCustomPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    AutomationProperties.Name="{Binding}"
                                     CommandParameter="{Binding}"
                                     ToolTip="{Binding}"
                                     Width="24" Height="24"
@@ -205,7 +206,7 @@
                         <ColumnDefinition Width="34"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="R" FontSize="11" FontWeight="SemiBold" Foreground="#FF6B6B" VerticalAlignment="Center"/>
-                    <Slider Grid.Column="1" Value="{Binding CustomAccentR, Mode=TwoWay}" Tag="#FF4D4D" Style="{StaticResource ColorSliderStyle}"/>
+                    <Slider Grid.Column="1" Value="{Binding CustomAccentR, Mode=TwoWay}" AutomationProperties.Name="R" Tag="#FF4D4D" Style="{StaticResource ColorSliderStyle}"/>
                     <TextBlock Grid.Column="2" Text="{Binding CustomAccentR}" FontSize="11" Foreground="{DynamicResource AppFgDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
                 <Grid Margin="0,0,0,6">
@@ -215,7 +216,7 @@
                         <ColumnDefinition Width="34"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="G" FontSize="11" FontWeight="SemiBold" Foreground="#4ADE80" VerticalAlignment="Center"/>
-                    <Slider Grid.Column="1" Value="{Binding CustomAccentG, Mode=TwoWay}" Tag="#22C55E" Style="{StaticResource ColorSliderStyle}"/>
+                    <Slider Grid.Column="1" Value="{Binding CustomAccentG, Mode=TwoWay}" AutomationProperties.Name="G" Tag="#22C55E" Style="{StaticResource ColorSliderStyle}"/>
                     <TextBlock Grid.Column="2" Text="{Binding CustomAccentG}" FontSize="11" Foreground="{DynamicResource AppFgDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
                 <Grid Margin="0,0,0,12">
@@ -225,7 +226,7 @@
                         <ColumnDefinition Width="34"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="B" FontSize="11" FontWeight="SemiBold" Foreground="#60A5FA" VerticalAlignment="Center"/>
-                    <Slider Grid.Column="1" Value="{Binding CustomAccentB, Mode=TwoWay}" Tag="#3B82F6" Style="{StaticResource ColorSliderStyle}"/>
+                    <Slider Grid.Column="1" Value="{Binding CustomAccentB, Mode=TwoWay}" AutomationProperties.Name="B" Tag="#3B82F6" Style="{StaticResource ColorSliderStyle}"/>
                     <TextBlock Grid.Column="2" Text="{Binding CustomAccentB}" FontSize="11" Foreground="{DynamicResource AppFgDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
 
@@ -254,6 +255,7 @@
                                VerticalAlignment="Center"/>
                     <TextBox Grid.Column="2"
                              Text="{Binding CustomAccentHexInput, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="{DynamicResource Str_CustomTheme_HexLabel}"
                              Style="{StaticResource InputTextBoxStyle}"
                              Width="104" Height="28"
                              MaxLength="7"
