@@ -12,8 +12,8 @@ namespace StandbyAndTimer.Tests;
 /// </summary>
 public sealed class SettingsServiceTests : IDisposable
 {
-    private const string ParentPath = @"SOFTWARE\StandbyAndTimer.Tests";
-    private readonly string _keyPath = $@"{ParentPath}\{Guid.NewGuid():N}";
+    // A root key of its own: under a shared parent, one class deleted the parent while another used it.
+    private readonly string _keyPath = $@"SOFTWARE\StandbyAndTimer.Tests.{Guid.NewGuid():N}";
     private readonly string _dir     = Directory.CreateTempSubdirectory("sat-tests-").FullName;
     private readonly SettingsService _service;
 
@@ -22,9 +22,6 @@ public sealed class SettingsServiceTests : IDisposable
     public void Dispose()
     {
         Registry.CurrentUser.DeleteSubKeyTree(_keyPath, throwOnMissingSubKey: false);
-        using (var parent = Registry.CurrentUser.OpenSubKey(ParentPath))
-            if (parent is { SubKeyCount: 0, ValueCount: 0 })
-                Registry.CurrentUser.DeleteSubKey(ParentPath, throwOnMissingSubKey: false);
         Directory.Delete(_dir, recursive: true);
     }
 
