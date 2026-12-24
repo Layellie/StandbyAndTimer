@@ -9,7 +9,7 @@ namespace StandbyAndTimer.Tests;
 
 /// <summary>
 /// Settings → Appearance → window size: Compact (what every version up to
-/// 3.0.16 had), Medium (10 % bigger) or Large (20 % bigger): the same shape,
+/// 3.0.15 had), Medium (10 % bigger) or Large (20 % bigger): the same shape,
 /// with more air between the rows.
 /// </summary>
 public class WindowSizeTests

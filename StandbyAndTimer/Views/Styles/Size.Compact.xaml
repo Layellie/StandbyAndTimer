@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
-    <!-- Spacing of the compact window, 760x520: the spacing the app had up to 3.0.16.
+    <!-- Spacing of the compact window, 760x520: the spacing the app had up to 3.0.15.
          Merged-dictionary slot 3, swapped by MainWindow.ApplyWindowSize; every size file holds the same keys. -->
 
     <!-- SettingsGroupStyle and the rows of the Settings page -->
