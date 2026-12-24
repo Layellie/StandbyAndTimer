@@ -50,6 +50,9 @@ internal sealed class GameDetectionService : IGameDetectionService
         "excel", "winword", "mspub", "onenote", "blender", "photoshop", "premiere",
         "afterfx", "resolve", "clipchamp", "steamwebhelper", "epicgameslauncher", "battle.net",
         "riotclientux", "eadesktop", "upc",
+        // In-game overlays: they cover the monitor and always run ("nvidia share"
+        // is the GeForce Experience one, before the NVIDIA app)
+        "nvidia overlay", "nvidia share",
     };
 
     /// <summary>

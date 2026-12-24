@@ -599,13 +599,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private static readonly TimeSpan AutoMaintenanceWait = TimeSpan.FromSeconds(30);
 
     // One look at start-up, not a timer: when the chosen number of days has
-    // passed, the safe cleanups run once, a little after the window is up.
+    // passed, the safe cleanups run once, a little after the window is up. A
+    // fullscreen game in front puts them off until it is gone; not "a listed
+    // game runs", which a listed overlay or launcher keeps true for good.
     private async Task RunAutoMaintenanceAsync()
     {
         try
         {
-            if (!Maintenance.IsAutoDueNow) return;
-            await AutoMaintenanceDelay(AutoMaintenanceWait, _appCts.Token).ConfigureAwait(false);
+            bool waitLogged = false;
+            while (true)
+            {
+                if (!Maintenance.IsAutoDueNow) return;
+                await AutoMaintenanceDelay(AutoMaintenanceWait, _appCts.Token).ConfigureAwait(false);
+                if (!_gameDetection.GameInFront) break;
+                if (!waitLogged) Logger.Info("Auto maintenance: a fullscreen game is in front, waiting until it is gone");
+                waitLogged = true;
+            }
             await OnUiAsync(() => Maintenance.RunAutoIfDueAsync()).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }

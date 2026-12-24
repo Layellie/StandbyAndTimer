@@ -577,7 +577,7 @@
     <sys:String x:Key="Str_Auto_ReviewTitle">REVIEW FIRST</sys:String>
     <sys:String x:Key="Str_Auto_ReviewHint">Your call: these can matter to you.</sys:String>
     <sys:String x:Key="Str_Auto_Enable">Run the safe cleanup by itself</sys:String>
-    <sys:String x:Key="Str_Auto_EnableTip">At the first start of the app after the chosen number of days, the SAFE items are cleaned. Nothing runs in the background, a running game moves it to the next start, and shader caches are never part of it.</sys:String>
+    <sys:String x:Key="Str_Auto_EnableTip">At the first start of the app after the chosen number of days, the SAFE items are cleaned. Nothing runs in the background, it waits while a fullscreen game is in front, and shader caches are never part of it.</sys:String>
     <sys:String x:Key="Str_Auto_Every_1">Every day</sys:String>
     <sys:String x:Key="Str_Auto_Every_7">Every week</sys:String>
     <sys:String x:Key="Str_Auto_Every_14">Every 2 weeks</sys:String>
@@ -586,7 +586,7 @@
     <sys:String x:Key="Str_Status_AutoCleanDone">Auto maintenance cleaned {0}</sys:String>
     <sys:String x:Key="Str_Tray_NotifyAutoCleanTitle">Auto maintenance</sys:String>
     <sys:String x:Key="Str_Tray_NotifyAutoCleanBody">Cleaned {0} of safe leftovers</sys:String>
-    <sys:String x:Key="Str_HelpM_Auto">Auto maintenance (next to Rescan): the SAFE section (temporary files, logs, crash reports, Delivery Optimization, Windows Update leftovers) is ticked, the REVIEW FIRST section (Recycle Bin, previous Windows, driver installers, system dumps) is yours to tick. Shader caches are left out on purpose: a game would rebuild them the next time it starts. Optionally the SAFE section runs by itself the first time the app starts after the days you choose (never while a game runs, never in the background).</sys:String>
+    <sys:String x:Key="Str_HelpM_Auto">Auto maintenance (next to Rescan): the SAFE section (temporary files, logs, crash reports, Delivery Optimization, Windows Update leftovers) is ticked, the REVIEW FIRST section (Recycle Bin, previous Windows, driver installers, system dumps) is yours to tick. Shader caches are left out on purpose: a game would rebuild them the next time it starts. Optionally the SAFE section runs by itself the first time the app starts after the days you choose (it waits while a fullscreen game is in front; nothing keeps running in the background).</sys:String>
     <sys:String x:Key="Str_Maint_PowerPlan">Power plan</sys:String>
     <sys:String x:Key="Str_Maint_PowerUnknown">unknown</sys:String>
     <sys:String x:Key="Str_Maint_Change">Change</sys:String>

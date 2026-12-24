@@ -687,17 +687,14 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
     public event EventHandler<long>? AutoCleaned;
 
     /// <summary>
-    /// Runs the safe cleanups when they are due, once. Skipped while a game
-    /// runs or a clean is already going (it is due again at the next start).
+    /// Runs the safe cleanups when they are due, once. Skipped while a clean
+    /// is already going (it is due again at the next start). The caller waits
+    /// for a fullscreen game; shader caches, which a running game uses, are
+    /// not part of this.
     /// </summary>
     internal async Task<bool> RunAutoIfDueAsync()
     {
         if (IsCleaning || !IsAutoDueNow) return false;
-        if (AnyGameRunning())
-        {
-            Logger.Info("Auto maintenance: a game runs, waiting for the next start");
-            return false;
-        }
 
         var rows = CleanupTargetIds.AutoSafe.Select(id => Rows.FirstOrDefault(r => r.Id == id)).OfType<CleanupRowViewModel>().ToList();
         Logger.Info($"Auto maintenance: cleaning {rows.Count} safe item(s)");
