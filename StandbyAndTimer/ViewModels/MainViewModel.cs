@@ -307,6 +307,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _timerService.TargetUnits = (uint)TimerTargetUnits;
             _firstRunCompleted   = s.FirstRunCompleted;
 
+            EndUndoOffer();
             Games.Clear();
             // A game the user added is never dropped (the next save would erase
             // it): only exact duplicates, and AUTO-added helpers or duplicates.
@@ -317,7 +318,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 if (g.AutoAdded
                     && (InstalledGamesScanner.IsIgnoredExecutable(Path.GetFileNameWithoutExtension(g.ExecutablePath))
                         || GameDetectionService.IsIgnoredProcess(Path.GetFileNameWithoutExtension(g.ExecutablePath))
-                        || IsGameAlreadyListed(g.ExecutablePath)))
+                        || Games.Any(x => IsSameExecutable(x.ExecutablePath, g.ExecutablePath))))
                     continue;
                 Games.Add(g);
             }
@@ -335,7 +336,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 s.PurgeHotkey, s.TimerHotkey, s.AutoPurgeHotkey,
                 s.TimerIdleOffEnabled, s.TimerIdleOffMinutes, s.TimerOffOnBattery,
                 s.NotifyOnAutoClean, s.IncludeBetaUpdates,
-                s.CustomAccentHex, s.CustomThemePureBlack);
+                s.CustomAccentHex, s.CustomThemePureBlack, s.WindowSize);
             SystemSettings.Initialize(s.GlobalTimerPromptAnswered, s.GlobalTimerSetByApp,
                               s.GlobalTimerChangedUtc, s.GlobalTimerBootValue,
                               s.AutoPurgeCooldownEnabled, s.AutoPurgeCooldownSeconds,
@@ -410,12 +411,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             token = _persistDebounceCts.Token;
         }
 
-        _ = Task.Delay(PersistDebounceMs, token).ContinueWith(t =>
+        _ = PersistLaterAsync(token);
+    }
+
+    // Saves on the thread the setting was changed on (the UI thread): the save
+    // reads the game list, and on a pool thread it could meet a change of the
+    // list or run at the same time as another save.
+    private async Task PersistLaterAsync(CancellationToken token)
+    {
+        try
         {
-            if (t.IsCanceled) return;
-            try { PersistSettings(); }
-            catch (Exception ex) { Logger.Error("SchedulePersist", ex); }
-        }, TaskScheduler.Default);
+            await Task.Delay(PersistDebounceMs, token).ConfigureAwait(true);
+            PersistSettings();
+        }
+        catch (OperationCanceledException) { }   // a newer change saves instead
+        catch (Exception ex) { Logger.Error("SchedulePersist", ex); }
     }
 
     private void FlushPendingPersist()
@@ -455,6 +465,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Games              = Games.ToList(),
         Language           = Settings.SelectedLanguage.ToString(),
         Theme              = Settings.SelectedTheme.ToString(),
+        WindowSize         = Settings.SelectedWindowSize.ToString(),
         IncludeBetaUpdates = Settings.IncludeBetaUpdates,
         GamingHealth       = Maintenance.ReadGamingInfoForDiagnostics(),
     };
@@ -481,6 +492,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TimerLocked           = TimerLock == TimerLockMode.Locked,   // for 2.2.x
         Language              = Settings.SelectedLanguage,
         Theme                 = Settings.SelectedTheme,
+        WindowSize            = Settings.SelectedWindowSize,
         CustomAccentHex       = Settings.CustomAccentHex,
         CustomThemePureBlack  = Settings.CustomThemePureBlack,
         UpdateCheckEnabled    = Settings.UpdateCheckEnabled,
@@ -551,7 +563,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                        || prev.TotalMb   != snapshot.TotalMb
                        || prev.FreeMb    != snapshot.FreeMb
                        || prev.StandbyMb != snapshot.StandbyMb;
+        bool gameChanged = snapshot.AnyGameRunning != (_lastSnapshot?.AnyGameRunning == true);
         _lastSnapshot = snapshot;
+        if (gameChanged) Maintenance.UpdateGameBlock();
         ClearableMb   = snapshot.ClearableMb(SelectedPurgeKind);
         if (tipChanged) OnPropertyChanged(nameof(ClearableTip));
         if (barChanged) NotifyMemoryBarChanged();
@@ -847,6 +861,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Microsoft.Win32.SystemEvents.PowerModeChanged       -= OnPowerModeChanged;
 
         InstalledGamesDialog?.Dispose();
+        EndUndoOffer();
         _timerVerifyCts?.Cancel();
         _timerVerifyCts?.Dispose();
         _timerService.Dispose();

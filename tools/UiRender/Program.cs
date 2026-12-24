@@ -173,15 +173,25 @@ public static class Program
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
     static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
 
+    // Keeps a window off the screen although Windows counts it as visible:
+    // these renders also run while somebody plays or works.
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+    static void Cloak(IntPtr hwnd)
+    {
+        int on = 1;
+        System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(DwmSetWindowAttribute(hwnd, 13 /* DWMWA_CLOAK */, ref on, sizeof(int)));
+    }
+
     static void Pump()
     {
         for (int i = 0; i < 3; i++)
             Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ContextIdle, () => { });
     }
 
-    // Opens every visible text tooltip on this page (as the tooltip service
-    // does for a string) and checks the text against the tooltip's
-    // background: the app-wide TextBlock style once drew near-white text on
+    // Lays out every visible text tooltip on this page and checks the text
+    // against the tooltip's background. Never opened: an open one appears at
+    // the mouse, on top of whatever the user is doing (a game). The app-wide TextBlock style once drew near-white text on
     // the light system tooltip (an empty white box in the dark themes).
     static int CheckToolTips(FrameworkElement root, string where)
     {
@@ -196,13 +206,15 @@ public static class Program
         double worst = double.MaxValue;
         foreach (var owner in owners)
         {
-            var tip = new ToolTip { Content = owner.ToolTip, PlacementTarget = owner };
-            tip.IsOpen = true;
-            Pump();
+            var tip = new ToolTip();
+            tip.BeginInit();
+            tip.Content = owner.ToolTip;
+            tip.EndInit();   // takes the app's ToolTip style, as opening does
+            tip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            tip.Arrange(new Rect(tip.DesiredSize));
             var text = Walk(tip).OfType<TextBlock>().FirstOrDefault();
             var fg = (text?.Foreground as SolidColorBrush)?.Color;
             var bg = (tip.Background as SolidColorBrush)?.Color;
-            tip.IsOpen = false;
             if (fg is null || bg is null) { bad++; Log($"  FAIL [{where}] tooltip \"{owner.ToolTip}\": no text or background"); continue; }
             double l1 = Lum(fg.Value), l2 = Lum(bg.Value);
             double ratio = (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
@@ -449,10 +461,19 @@ public static class Program
         md.Add(new ResourceDictionary { Source = Pack("Views/Styles/Theme.xaml") });
         md.Add(new ResourceDictionary { Source = Pack("Views/Styles/Palette.Dark.xaml") });
         md.Add(new ResourceDictionary { Source = Pack("Views/Strings/Strings.en-US.xaml") });
+        md.Add(new ResourceDictionary { Source = Pack("Views/Styles/Size.Compact.xaml") });
+        // --size Medium / Large: every page and dialog in that window size (Settings → Appearance).
+        var size = args.SkipWhile(a => a != "--size").Skip(1).Select(Enum.Parse<WindowSize>).FirstOrDefault();
+        Size windowSize = SizeOf(size);
+        static Size SizeOf(WindowSize s) => s switch { WindowSize.Large => new(912, 624), WindowSize.Medium => new(836, 572), _ => new(760, 520) };
+        // --only Dark,Black: just these themes, "rest" for the accent themes. Parts can run at the same time, each with its own folder.
+        string[]? only = args.SkipWhile(a => a != "--only").Skip(1).FirstOrDefault()?.Split(',');
+        bool Wanted(string part) => only is null || only.Contains(part);
 
         var loc = new FakeLoc();
         var settingsVm = new SettingsViewModel(Null<IAutoStartService>(), loc, Null<ISettingsService>(),
                                                Null<IUpdateService>(), Null<IThemeService>(), Null<ILogTailReader>());
+        SetField(settingsVm, "_selectedWindowSize", size);
         var systemVm = new SystemViewModel(new FakeGlobalTimer());
         systemVm.Initialize(promptAnswered: true, setByApp: true, changedUtc: DateTime.UtcNow, bootValue: false,
                             cooldownEnabled: true, cooldownSeconds: 60);
@@ -488,6 +509,13 @@ public static class Program
                 new("Counter-Strike 2", @"C:\Windows\System32\notepad.exe", "Steam"),
                 new("Cyberpunk 2077", @"C:\Games\Cyberpunk 2077\bin\x64\Cyberpunk2077.exe", "Steam"),
                 new("Alan Wake 2", @"C:\Games\AlanWake2\AlanWake2.exe", "Epic"),
+            ])));
+        typeof(MainViewModel).GetProperty("ListOpenPrograms", Any)!.SetValue(vm,
+            (Func<CancellationToken, Task<IReadOnlyList<InstalledGameCandidate>>>)(_ => Task.FromResult<IReadOnlyList<InstalledGameCandidate>>(
+            [
+                new("Hades II", @"C:\Windows\System32\notepad.exe", "Hades2.exe"),
+                new("A window title that is long enough to be cut off in the list of open programs here", @"C:\Games\Long\Long.exe", "AVeryLongExecutableName-Win64-Shipping.exe"),
+                new("notes.txt", @"C:\Tools\Editor.exe", "Editor.exe"),
             ])));
         maintenance.Initialize(null);
         typeof(MaintenanceViewModel).GetProperty("AnyGameRunning", Any)!.SetValue(maintenance, (Func<bool>)(() => true));   // NVIDIA row: blocked
@@ -639,7 +667,7 @@ public static class Program
                       $"import re-registers both [{string.Join(", ", log2)}]");
                 log2.Clear();
                 apply.Invoke(sv2, [new AppSettings { PurgeHotkey = "Ctrl+Alt+P", TimerHotkey = "Ctrl+Alt+K" }]);   // K is "taken"
-                Check(sv2.HotkeyError == loc.GetString("Str_Settings_HotkeyTaken") && log2.Contains("reg timer=Ctrl+Alt+K"),
+                Check(sv2.HotkeyError == string.Format(loc.GetString("Str_Settings_HotkeysTaken"), "Ctrl+Alt+K") && log2.Contains("reg timer=Ctrl+Alt+K"),
                       $"import with a taken combo reports it [{string.Join(", ", log2)}]");
             }
 
@@ -754,6 +782,7 @@ public static class Program
         foreach (var (theme, themeEnum) in new[] { ("Dark", Theme.Dark), ("Black", Theme.Black), ("Light", Theme.Light), ("White", Theme.White) })
         foreach (var (lang, langEnum) in new[] { ("en-US", Language.English), ("tr-TR", Language.Turkish) })
         {
+            if (!Wanted(theme)) continue;
             string tag = $"{theme}-{lang}";
             Log($"== {tag}");
             vm.SelectedGame = theme is "Dark" or "White" ? vm.Games[1] : null;   // both strip states
@@ -788,13 +817,15 @@ public static class Program
             vm.GetType().GetMethod("OnPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string)])!
                 .Invoke(vm, [nameof(MainViewModel.FreeLimitLabel)]);
 
-            var w = new MainWindow(vm)
+            var w = new MainWindow(vm, size)
             {
                 WindowStartupLocation = WindowStartupLocation.Manual,
                 Left = -30000, Top = -30000, ShowInTaskbar = false, ShowActivated = false,
             };
             w.Show();
             Pump();
+            if (w.ActualWidth != windowSize.Width || w.ActualHeight != windowSize.Height)
+            { failures++; Log($"  FAIL [{tag}] the window is {w.ActualWidth}x{w.ActualHeight}, not {windowSize}"); }
             var root = (FrameworkElement)w.Content;
             // The main tabs. Dialogs are built only while open, so at this point
             // the usage guide (AboutOverlay, which has its own TabControl) is not.
@@ -1085,6 +1116,39 @@ public static class Program
                 vm.CloseInstalledGamesCommand.Execute(null);
                 Pump();
             }
+            // ADD: the same dialog with the open programs, filled and empty.
+            {
+                vm.OpenAddGameCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+                vm.InstalledGamesDialog!.Items[0].IsChecked = true;
+                Pump();
+                Save(root, Path.Combine(outDir, $"{tag}-4-open-programs.png"));
+                failures += CheckLayout(root, $"{tag} open programs");
+                failures += CheckToolTips(root, $"{tag} open programs");
+                vm.InstalledGamesDialog.Items.Clear();
+                vm.InstalledGamesDialog.Message = loc.GetString("Str_Open_Empty");
+                Pump();
+                failures += CheckLayout(root, $"{tag} open programs, none");
+                vm.CloseInstalledGamesCommand.Execute(null);
+                Pump();
+            }
+            // Undo of a removed game, next to the update badge.
+            {
+                bool update = vm.Settings.UpdateAvailable;
+                var selected = vm.SelectedGame;
+                string status = vm.StatusMessage;
+                vm.Settings.UpdateAvailable = true;
+                vm.SelectedGame = vm.Games[0];
+                vm.RemoveGameCommand.Execute(null);
+                Pump();
+                Save(root, Path.Combine(outDir, $"{tag}-1-undo.png"));
+                failures += CheckLayout(root, $"{tag} undo");
+                failures += CheckToolTips(root, $"{tag} undo");
+                vm.UndoRemoveGameCommand.Execute(null);
+                vm.Settings.UpdateAvailable = update;
+                vm.SelectedGame = selected;
+                vm.StatusMessage = status;
+                Pump();
+            }
             // Rename game, Ignored games, and Timer verify overlays.
             {
                 vm.OpenRenameGameCommand.Execute(vm.Games[0]);
@@ -1299,6 +1363,26 @@ public static class Program
                 settingsVm.StartHotkeyRecordingCommand.Execute("purge"); // re-enter for the cleanup below
             }
             settingsVm.CancelHotkeyRecording();
+
+            // Another program holds a saved hotkey: Settings names it.
+            taken.Add(settingsVm.AutoPurgeHotkeyText);
+            var registerSaved = typeof(SettingsViewModel).GetMethod("RegisterSavedHotkeys", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var savedKeys = new AppSettings { PurgeHotkey = settingsVm.PurgeHotkeyText, TimerHotkey = settingsVm.TimerHotkeyText, AutoPurgeHotkey = settingsVm.AutoPurgeHotkeyText };
+            registerSaved.Invoke(settingsVm, [savedKeys]);
+            Pump();
+            {
+                string want = string.Format(loc.GetString("Str_Settings_HotkeysTaken"), settingsVm.AutoPurgeHotkeyText);
+                var warning = Walk(root).OfType<TextBlock>().Single(t => t.Text == want);
+                var full = new TextBlock { Text = want, FontSize = warning.FontSize, FontFamily = warning.FontFamily, FontWeight = warning.FontWeight };
+                full.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                bool ok = warning.ActualWidth >= full.DesiredSize.Width - 0.5;
+                if (!ok) failures++;
+                Log($"  {(ok ? "OK  " : "FAIL")} taken hotkey named in full (\"{want}\", {warning.ActualWidth:F0} of {full.DesiredSize.Width:F0} px)");
+            }
+            Save(root, Path.Combine(outDir, $"{tag}-3-hotkey-taken.png"));
+            failures += CheckLayout(root, tag + " hotkey-taken");
+            taken.Remove(settingsVm.AutoPurgeHotkeyText);
+            registerSaved.Invoke(settingsVm, [savedKeys]);
             SetField(settingsVm, "_updateStatus", string.Empty);
             SetField(settingsVm, "_updateAvailable", false);
             foreach (var prop in new[] { nameof(SettingsViewModel.UpdateStatus), nameof(SettingsViewModel.UpdateAvailable) })
@@ -1394,6 +1478,7 @@ public static class Program
             ("OledCyan",    Theme.OledCyan),
         })
         {
+            if (!Wanted("rest")) continue;
             string tag = $"{theme}-en-US";
             Log($"== {tag}");
             vm.SelectedGame = vm.Games[1];
@@ -1410,7 +1495,7 @@ public static class Program
             SetField(vm, "_timerLock", TimerLockMode.InGame);
             SetField(vm, "_autoPurgeEnabled", true);
 
-            var w = new MainWindow(vm)
+            var w = new MainWindow(vm, size)
             {
                 WindowStartupLocation = WindowStartupLocation.Manual,
                 Left = -30000, Top = -30000, ShowInTaskbar = false, ShowActivated = false,
@@ -1439,7 +1524,7 @@ public static class Program
         // A hidden start prepares the window in the tray (MainWindow.WarmUp): it must stay
         // hidden, take no focus and keep no cloak, and the first open must then show it.
         {
-            var w = new MainWindow(vm);
+            var w = new MainWindow(vm, size);
             object? Call(string name) => typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(w, null);
             bool activated = false, shown = false;
             w.Activated += (_, _) => activated = true;
@@ -1453,6 +1538,53 @@ public static class Program
                       && ((FrameworkElement)w.Content).ActualWidth > 700;
             if (!ready) failures++;
             Log($"== window prepared in the tray: {(ready ? "OK" : $"FAIL laid out={shown} visible={w.IsVisible} activated={activated} cloaked={cloaked} taskbar={w.ShowInTaskbar}")}");
+
+            // The other window size, chosen while the app runs: around the same middle, and back.
+            var before = new Rect(w.Left, w.Top, w.Width, w.Height);
+            var otherSize = size == WindowSize.Large ? WindowSize.Compact : WindowSize.Large;
+            settingsVm.SelectedWindowSize = otherSize;
+            Pump();
+            var other = new Rect(w.Left, w.Top, w.Width, w.Height);
+            settingsVm.SelectedWindowSize = size;
+            Pump();
+            var after = new Rect(w.Left, w.Top, w.Width, w.Height);
+            var area = SystemParameters.WorkArea;
+            bool resized = other.Size == SizeOf(otherSize) && area.Contains(other)
+                        && after.Size == before.Size && area.Contains(after);
+            if (!resized) failures++;
+            Log($"== window size changed and back: {(resized ? "OK" : "FAIL")} {before} -> {other} -> {after}");
+            SetField(w, "_forceClose", true);
+            w.Close();
+        }
+
+        // Where the window comes back. Off screen and without focus; PlaceFromTray is
+        // what ShowFromOffscreen (tray Show / Settings, a second launch, a balloon) calls.
+        {
+            var w = new MainWindow(vm, size)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -30000, Top = -30000, ShowInTaskbar = false, ShowActivated = false,
+            };
+            void Place() => typeof(MainWindow).GetMethod("PlaceFromTray", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(w, null);
+            bool At(double left, double top) => Math.Abs(w.Left - left) < 2 && Math.Abs(w.Top - top) < 2;
+            w.Show();
+            Cloak(new System.Windows.Interop.WindowInteropHelper(w).Handle);   // minimised, Windows puts it on the screen
+            Pump();
+            (w.Left, w.Top) = (-29000, -28000);
+            w.WindowState = WindowState.Minimized;   // goes to the tray
+            Pump();
+            (w.Left, w.Top) = (-25000, -25000);
+            Place();
+            bool minimised = !w.IsVisible && At(-29000, -28000);
+
+            SetField(w, "_offscreen", false);
+            w.Show();
+            (w.Left, w.Top) = (-27000, -27000);      // moved by the user while it is open
+            Place();
+            bool open = At(-27000, -27000);
+            if (!minimised) failures++;
+            if (!open) failures++;
+            Log($"== window position: {(minimised ? "OK" : "FAIL")} minimised to the tray and back, {(open ? "OK" : "FAIL")} asked for while it is open");
             SetField(w, "_forceClose", true);
             w.Close();
         }
@@ -1480,7 +1612,7 @@ public static class Program
                 ((ITrayIconService)tray).Refresh(new TrayState(true, 3, DeepPurge: true, GameMode: true, TimerLock: TimerLockMode.Locked, AutoPurge: true, FreeRamMb: 4250, StandbyRamMb: 2860, ActiveGames: ["Counter-Strike 2"]));
                 // Same call path as App: public interface, after the menu exists.
                 ((ITrayIconService)tray).ApplyTheme(themeEnum);
-                _ = menu.Handle;
+                Cloak(menu.Handle);   // drawing the menu makes it visible
                 menu.Size = menu.GetPreferredSize(System.Drawing.Size.Empty);
                 menu.PerformLayout();
                 menu.Items[1].Select();   // hover on the "Settings" item
@@ -1506,6 +1638,24 @@ public static class Program
                 Log($"== tray {theme} {lang}: saved {Path.GetFileName(p)} ({menu.Width}x{menu.Height}) bg=#{gotBg} hover=#{gotHover} {(ok ? "OK" : $"FAIL expected bg=#{expectBg} hover=#{expectHover}")}");
                 menu.Dispose();
             }
+        }
+
+        // Last, since it ends the application: Exit (tray, update, sign-out) with "close
+        // straight to the tray" on closes the window too, and that is no close to the tray.
+        {
+            typeof(SystemViewModel).GetField("_closeToTrayDirectly", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(vm.SystemSettings, true);
+            var w = new MainWindow(vm, size);
+            typeof(MainWindow).GetMethod("HideOffscreen", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(w, null);
+            int balloons = 0;
+            w.MinimizedToTrayOnClose += (_, _) => balloons++;
+            w.Close();        // the X button: this one is
+            Pump();
+            int onClose = balloons;
+            Application.Current.Shutdown();
+            Pump();
+            bool ok = onClose == 1 && balloons == 1;
+            if (!ok) failures++;
+            Log($"== \"still running\" balloon: {(ok ? "OK" : "FAIL")} {onClose} on close, {balloons - onClose} on exit");
         }
 
         File.WriteAllLines(Path.Combine(outDir, "report.txt"), Report);

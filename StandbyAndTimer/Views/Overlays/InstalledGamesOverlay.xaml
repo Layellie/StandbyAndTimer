@@ -8,8 +8,8 @@
         <conv:GameIconConverter x:Key="GameIconConv"/>
     </UserControl.Resources>
 
-    <!-- Installed games picker (DataContext = MainViewModel). Scans Steam and
-         Epic Games libraries and adds ticked executables to Game Mode. -->
+    <!-- Game picker (DataContext = MainViewModel): SCAN lists the installed Steam
+         and Epic games, ADD the programs open right now. Adds the ticked ones. -->
     <Border Background="{DynamicResource ModalOverlayBrush}"
             Visibility="{Binding IsInstalledGamesVisible, Converter={StaticResource BoolToVis}}">
         <Border.InputBindings>
@@ -32,13 +32,17 @@
                 <StackPanel Grid.Row="0" Margin="0,0,0,10">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="9" Height="9" Fill="{DynamicResource AccentPrimary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock Text="{DynamicResource Str_Scan_Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppFg}"/>
+                        <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppFg}"/>
                     </StackPanel>
-                    <TextBlock Text="{DynamicResource Str_Scan_Subtitle}" FontSize="12" Foreground="{DynamicResource AppFgDim}" Margin="17,0,0,0"/>
+                    <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource AppFgDim}" Margin="17,0,0,0"/>
                 </StackPanel>
 
                 <Grid Grid.Row="1" Margin="0,0,0,6">
-                    <StackPanel Orientation="Horizontal">
+                    <Button Content="{DynamicResource Str_Open_Browse}"
+                            Command="{Binding DataContext.AddGameCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            Visibility="{Binding IsOpenPrograms, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Left" Height="26" Padding="10,0" MinWidth="110"/>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsLibraryScan, Converter={StaticResource BoolToVis}}">
                         <Button Content="{DynamicResource Str_Dl_All}"  Command="{Binding SelectAllCommand}"  Style="{StaticResource GhostButtonStyle}" Height="26" Padding="10,0" MinWidth="80" Margin="0,0,6,0"/>
                         <Button Content="{DynamicResource Str_Dl_None}" Command="{Binding SelectNoneCommand}" Style="{StaticResource GhostButtonStyle}" Height="26" Padding="10,0" MinWidth="80"/>
                     </StackPanel>
@@ -89,6 +93,8 @@
                                                 VerticalAlignment="Center">
                                             <TextBlock Text="{Binding StatusBadge}"
                                                        FontSize="10"
+                                                       MaxWidth="170"
+                                                       TextTrimming="CharacterEllipsis"
                                                        FontWeight="SemiBold"
                                                        Foreground="{DynamicResource AppFgDim}"/>
                                         </Border>

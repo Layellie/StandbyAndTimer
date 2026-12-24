@@ -58,7 +58,7 @@ Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 
 [Tasks]
 Name: "desktopicon";  Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart";    Description: "Launch on Windows startup (recommended)"; GroupDescription: "Startup:"; Flags: unchecked
+Name: "autostart";    Description: "{cm:AutoStartProgram,{#AppName}}"; GroupDescription: "{cm:AutoStartProgramGroupDescription}"; Flags: unchecked
 
 [InstallDelete]
 ; DLLs of the version being replaced (the app is a folder of files since

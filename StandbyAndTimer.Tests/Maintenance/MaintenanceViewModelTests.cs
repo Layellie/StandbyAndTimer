@@ -118,6 +118,70 @@ public class MaintenanceViewModelTests
         Assert.NotEqual("10 MB", vm.Rows[0].SizeText);
     }
 
+    // The scan saw no game, then one was started and CLEAN pressed.
+    [Fact]
+    public async Task A_game_started_after_the_scan_still_blocks_the_shader_cache()
+    {
+        var (vm, t, _, store) = Make(new FakeTarget("nvidia-shader", Mb(500), blockedWhileGameRuns: true), new FakeTarget("user-temp", Mb(10)));
+        vm.Initialize("nvidia-shader,user-temp");
+        await vm.RefreshAsync();
+        Assert.True(vm.Rows[0].CanClean);
+        vm.AnyGameRunning = () => true;
+
+        await vm.CleanSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, t[0].Cleaned);
+        Assert.True(vm.Rows[0].IsBlocked);
+        Assert.Equal("Str_Maint_BlockedGame", vm.Rows[0].Tip);
+        Assert.Equal("500 MB", vm.Rows[0].DisplayText);
+        Assert.Equal(1, t[1].Cleaned);
+        Assert.Equal("user-temp", Assert.Single(store.Load().Recent).TargetId);
+    }
+
+    // The row says "close the game first": once that is done it must work
+    // without a rescan, and it locks again when a game starts.
+    [Fact]
+    public async Task The_shader_cache_unlocks_when_the_game_closes()
+    {
+        var (vm, t, _, _) = Make(new FakeTarget("nvidia-shader", Mb(500), blockedWhileGameRuns: true), new FakeTarget("user-temp", Mb(10)));
+        bool running = true;
+        vm.AnyGameRunning = () => running;
+        vm.Initialize("nvidia-shader");
+        await vm.RefreshAsync();
+        Assert.False(vm.CleanSelectedCommand.CanExecute(null));
+
+        running = false;
+        vm.UpdateGameBlock();
+
+        Assert.False(vm.Rows[0].IsBlocked);
+        Assert.Equal("Str_CleanTip_nvidia-shader", vm.Rows[0].Tip);
+        Assert.True(vm.CleanSelectedCommand.CanExecute(null));
+        Assert.Equal(1, t[0].Scans);
+
+        running = true;
+        vm.UpdateGameBlock();
+
+        Assert.True(vm.Rows[0].IsBlocked);
+        Assert.Equal("Str_Maint_BlockedGame", vm.Rows[0].Tip);
+        Assert.False(vm.Rows[1].IsBlocked);
+        Assert.False(vm.CleanSelectedCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task When_the_game_blocks_everything_the_status_line_says_why()
+    {
+        var (vm, _, _, _) = Make(new FakeTarget("nvidia-shader", Mb(500), blockedWhileGameRuns: true));
+        vm.Initialize("nvidia-shader");
+        await vm.RefreshAsync();
+        vm.AnyGameRunning = () => true;
+        string? status = null;
+        vm.StatusRequested += (_, text) => status = text;
+
+        await vm.CleanSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal("Str_Maint_BlockedGame", status);
+    }
+
     [Fact]
     public async Task Shader_rows_are_blocked_while_a_game_runs()
     {
@@ -458,5 +522,24 @@ public class MaintenanceViewModelTests
         vm.Relabel();
 
         Assert.Equal("Str_Maint_BlockedGame", vm.Rows[0].Tip);
+    }
+}
+
+public class MaintenanceGameBlockWiringTests
+{
+    [Fact]
+    public async Task The_monitor_tick_unlocks_the_shader_cache()
+    {
+        var target = new FakeTarget("nvidia-shader", new CleanupScan(true, 1 << 20, 1), blockedWhileGameRuns: true);
+        var maintenance = new MaintenanceViewModel([target], new InMemoryCleanupStatsStore(), NullProxy.Of<ISystemInfoService>(),
+                                                   new FakeTools(), NullProxy.Of<IDownloadsService>(), new FakeLocalization());
+        var h = new Harness(maintenance: maintenance);
+        h.Main.ShowSnapshot(new MemorySnapshot(16_000, 1_000, 1_000, [@"C:\G\a.exe"]));
+        await maintenance.RefreshAsync();
+        Assert.True(maintenance.Rows[0].IsBlocked);
+
+        h.Main.ShowSnapshot(new MemorySnapshot(16_000, 1_000, 1_000));
+
+        Assert.False(maintenance.Rows[0].IsBlocked);
     }
 }

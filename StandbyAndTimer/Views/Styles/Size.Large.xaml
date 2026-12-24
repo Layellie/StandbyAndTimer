@@ -1,0 +1,44 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Spacing of the large window, 912x624: the same rows with more air between them.
+         Merged-dictionary slot 3, swapped by MainWindow.ApplyWindowSize; every size file holds the same keys. -->
+
+    <!-- SettingsGroupStyle and the rows of the Settings page -->
+    <Thickness x:Key="SizeGroupPadding">16,12</Thickness>
+    <Thickness x:Key="SizeSettingsRow">0,4</Thickness>
+    <Thickness x:Key="SizeHotkeyRow">0,9</Thickness>
+    <Thickness x:Key="SizeLanguageRow">0,2,0,6</Thickness>
+    <Thickness x:Key="SizeThemeRow">0,6,0,2</Thickness>
+
+    <!-- Maintenance page -->
+    <Thickness x:Key="SizeCleanupRow">0,5.5</Thickness>
+    <Thickness x:Key="SizeGamingRow">0,5</Thickness>
+    <Thickness x:Key="SizeGamingDivider">0,8,0,6</Thickness>
+    <Thickness x:Key="SizeMemoryRow">0,8,0,2</Thickness>
+
+    <!-- Status page: the two big numbers, and what stands on their baseline -->
+    <sys:Double x:Key="SizeTimerFont">56</sys:Double>
+    <sys:Double x:Key="SizeTimerLine">60</sys:Double>
+    <Thickness x:Key="SizeTimerUnit">6,0,0,10</Thickness>
+    <Thickness x:Key="SizeTimerRefresh">0,0,3,12</Thickness>
+    <sys:Double x:Key="SizeMemoryFont">36</sys:Double>
+    <Thickness x:Key="SizeMemoryUnit">6,0,0,7</Thickness>
+
+    <!-- Status page: standby purge card, top to bottom -->
+    <Thickness x:Key="SizePurgeTitle">0,0,0,12</Thickness>
+    <Thickness x:Key="SizePurgeIdle">0,0,0,12</Thickness>
+    <Thickness x:Key="SizePurgeInGames">0,0,0,18</Thickness>
+    <Thickness x:Key="SizePurgeAuto">0,0,0,14</Thickness>
+    <Thickness x:Key="SizePurgeStandby">0,0,0,10</Thickness>
+    <Thickness x:Key="SizePurgeFree">0,0,0,18</Thickness>
+    <Thickness x:Key="SizePurgeModes">0,18,0,0</Thickness>
+    <Thickness x:Key="SizePurgeDeep">0,16,0,0</Thickness>
+
+    <!-- Status page: Game Mode card -->
+    <Thickness x:Key="SizeGameRow">0,0,0,11</Thickness>
+    <Thickness x:Key="SizeGameRules">0,4,0,14</Thickness>
+
+</ResourceDictionary>

@@ -31,7 +31,9 @@ public sealed class FakeLocalization : ILocalizationService
 {
     public Language CurrentLanguage { get; set; } = Language.English;
     public void SetLanguage(Language lang) => CurrentLanguage = lang;
-    public string GetString(string key) => key;
+    /// <summary>Real texts for the keys a test reads the finished text of.</summary>
+    public Dictionary<string, string> Texts { get; } = [];
+    public string GetString(string key) => Texts.GetValueOrDefault(key, key);
     public event EventHandler? LanguageChanged { add { } remove { } }
 }
 
@@ -92,7 +94,8 @@ public sealed class Harness
 
     public Harness(AppSettings? toLoad = null, IStandbyPurgeService? purge = null,
                    IMemoryMonitorService? memory = null, IGameDetectionService? detection = null,
-                   IPurgeStatsStore? purgeStats = null, IAutoStartService? autoStart = null)
+                   IPurgeStatsStore? purgeStats = null, IAutoStartService? autoStart = null,
+                   MaintenanceViewModel? maintenance = null)
     {
         Store    = new FakeSettingsStore(toLoad);
         Settings = new SettingsViewModel(autoStart ?? NullProxy.Of<IAutoStartService>(), Loc, Store,
@@ -101,7 +104,7 @@ public sealed class Harness
         Main     = new MainViewModel(Timer, purge ?? NullProxy.Of<IStandbyPurgeService>(),
                                      memory ?? NullProxy.Of<IMemoryMonitorService>(), Store, Loc,
                                      detection ?? NullProxy.Of<IGameDetectionService>(), Settings,
-                                     purgeStats: purgeStats);
+                                     purgeStats: purgeStats, maintenance: maintenance);
         Main.NowMs = () => NowMs;
     }
 

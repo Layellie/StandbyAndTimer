@@ -167,7 +167,7 @@
 
     <!-- Game Mode toggle + executable list with drag-drop and add/remove/scan
          buttons. Binds to GameModeEnabled / Games / SelectedGame /
-         RemoveGameCommand / OpenInstalledGamesCommand / AddGameCommand on MainViewModel. -->
+         RemoveGameCommand / OpenInstalledGamesCommand / OpenAddGameCommand on MainViewModel. -->
     <Border Style="{StaticResource SectionBorderStyle}" Padding="16,14" Margin="0">
         <Grid>
             <Grid.RowDefinitions>
@@ -205,7 +205,7 @@
             </Grid>
 
             <!-- Quick filter + automatic most-played sort toggle. -->
-            <Grid Grid.Row="1" Margin="0,0,0,6">
+            <Grid Grid.Row="1" Margin="{DynamicResource SizeGameRow}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="5"/>
@@ -465,7 +465,7 @@
                  showing the defaults (High priority, auto purge on, no purge
                  once). Tooltips still open while greyed so the rules explain
                  themselves. -->
-            <StackPanel Grid.Row="3" Margin="0,0,0,8">
+            <StackPanel Grid.Row="3" Margin="{DynamicResource SizeGameRules}">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
                         <Style.Triggers>
@@ -477,7 +477,7 @@
                 </StackPanel.Style>
                 <!-- Priority is Game Mode's job: greyed while Game Mode is
                      off (the other rules work without it). -->
-                <Grid Margin="0,0,0,6"
+                <Grid Margin="{DynamicResource SizeGameRow}"
                       IsEnabled="{Binding GameModeEnabled}"
                       ToolTip="{DynamicResource Str_Game_PriorityTip}"
                       ToolTipService.ShowOnDisabled="True"
@@ -499,8 +499,8 @@
                           ToolTip="{DynamicResource Str_Game_AutoPurgeTip}"
                           ToolTipService.ShowOnDisabled="True"
                           Style="{StaticResource DarkCheckBoxStyle}"
-                          Margin="0,0,0,6"/>
-                <Grid Margin="0,0,0,6"
+                          Margin="{DynamicResource SizeGameRow}"/>
+                <Grid Margin="{DynamicResource SizeGameRow}"
                       ToolTip="{DynamicResource Str_Game_PurgeOnceTip}"
                       ToolTipService.ShowOnDisabled="True"
                       Background="Transparent">
@@ -546,7 +546,8 @@
                         Height="34"/>
                 <Button Grid.Column="4"
                         Content="{DynamicResource Str_Game_Add}"
-                        Command="{Binding AddGameCommand}"
+                        Command="{Binding OpenAddGameCommand}"
+                        ToolTip="{DynamicResource Str_Game_AddTip}"
                         Style="{StaticResource DarkButtonStyle}"
                         Padding="4,5"
                         Height="34"/>

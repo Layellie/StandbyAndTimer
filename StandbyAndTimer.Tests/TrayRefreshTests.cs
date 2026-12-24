@@ -26,6 +26,23 @@ public class TrayRefreshTests
         Assert.Equal(2, asked);
     }
 
+    // A menu text takes "&" as "the next letter is the shortcut key".
+    [Fact]
+    public Task A_game_name_keeps_its_ampersand_in_the_menu() => StaTask.Run(() =>
+    {
+        var tray = new TrayIconService(new FakeLocalization());
+        tray.Initialize(System.Drawing.SystemIcons.Application, activeIcon: null);
+        try
+        {
+            tray.Refresh(new Core.Models.TrayState(true, 0, ActiveGames: ["Ratchet & Clank"]));
+            var item = (System.Windows.Forms.ToolStripMenuItem)typeof(TrayIconService)
+                .GetField("_activeGameMenuItem", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tray)!;
+            Assert.Contains("Ratchet && Clank", item.Text);
+        }
+        finally { tray.Dispose(); }
+        return true;
+    });
+
     [Fact]
     public void The_very_first_move_asks_even_right_after_start()
     {

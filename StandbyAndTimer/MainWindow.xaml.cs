@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using StandbyAndTimer.Core.Models;
+using StandbyAndTimer.Services;
 using StandbyAndTimer.Services.Native;
 using StandbyAndTimer.ViewModels;
 
@@ -24,11 +26,83 @@ public partial class MainWindow : Window
     private double _savedLeft = double.NaN;
     private double _savedTop  = double.NaN;
 
-    public MainWindow(MainViewModel viewModel)
+    /// <param name="size">The saved size: the view model has not loaded the settings yet at start-up.</param>
+    public MainWindow(MainViewModel viewModel, WindowSize size = WindowSize.Compact)
     {
         InitializeComponent();
+        _wantedSize = size;
+        ApplyWindowSize();
         DataContext = viewModel;
         _vm = viewModel;
+        _vm.Settings.PropertyChanged += OnSettingsPropertyChanged;
+    }
+
+    private bool _closed;
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        _vm.Settings.PropertyChanged -= OnSettingsPropertyChanged;
+        base.OnClosed(e);
+    }
+
+    // ── Window size (Settings → Appearance) ──────────────────────────────────
+
+    // App.xaml: 0 styles, 1 palette (ThemeService), 2 strings (LocalizationService).
+    private const int SizeSlot = 3;
+    private WindowSize  _wantedSize;
+    private WindowSize? _shownSize;
+
+    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SettingsViewModel.SelectedWindowSize)) return;
+        _wantedSize = _vm.Settings.SelectedWindowSize;
+        ApplyWindowSize();
+        if (_shownSize != _wantedSize) _vm.Settings.ReportWindowSizeTooBig();
+    }
+
+    /// <summary>
+    /// Gives the window the wanted size and the spacing that goes with it, or
+    /// a smaller one where the screen has no room for it. A window that is already
+    /// placed grows around its middle and stays inside the work area.
+    /// </summary>
+    private void ApplyWindowSize()
+    {
+        Rect area = CurrentWorkArea();
+        WindowSize size = WindowSizes.Fitting(_wantedSize, area.Size);
+        if (size == _shownSize) return;
+        _shownSize = size;
+
+        // Compact is what App.xaml starts with: nothing to load then.
+        var slots = Application.Current.Resources.MergedDictionaries;
+        string file = $"Views/Styles/Size.{size}.xaml";
+        if (slots[SizeSlot].Source?.OriginalString.EndsWith(file, StringComparison.OrdinalIgnoreCase) != true)
+            slots[SizeSlot] = new ResourceDictionary { Source = new Uri($"/StandbyAndTimer;component/{file}", UriKind.Relative) };
+
+        var newSize = WindowSizes.Of(size);
+        if (!double.IsNaN(Width) && !double.IsNaN(Left) && !double.IsNaN(Top))
+        {
+            var corner = WindowSizes.Resized(new Rect(Left, Top, Width, Height), newSize, area);
+            Left = corner.X;
+            Top  = corner.Y;
+        }
+        Width  = newSize.Width;
+        Height = newSize.Height;
+    }
+
+    /// <summary>The work area (screen without the taskbar) the window is on, in WPF units.</summary>
+    private Rect CurrentWorkArea()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        var info = new NativeMethods.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+        if (hwnd == IntPtr.Zero ||
+            !NativeMethods.GetMonitorInfo(NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST), ref info))
+            return SystemParameters.WorkArea;   // not placed yet: the primary screen
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var work = info.rcWork;
+        return new Rect(work.Left / dpi.DpiScaleX, work.Top / dpi.DpiScaleY,
+                        (work.Right - work.Left) / dpi.DpiScaleX, (work.Bottom - work.Top) / dpi.DpiScaleY);
     }
 
     // ── Dark title bar (DWM) ──────────────────────────────────────────────────
@@ -94,8 +168,15 @@ public partial class MainWindow : Window
         e.Cancel = true;
         if (_vm.SystemSettings.CloseToTrayDirectly)
         {
-            HideOffscreen();
-            MinimizedToTrayOnClose?.Invoke(this, EventArgs.Empty);
+            // Later, not now: when the app exits (tray menu, update, sign-out)
+            // WPF raises Closing too and then closes the window anyway, and
+            // that asked for the "still running in the background" balloon.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_closed) return;
+                HideOffscreen();
+                MinimizedToTrayOnClose?.Invoke(this, EventArgs.Empty);
+            }));
             return;
         }
         CloseDialog.Show();
@@ -127,10 +208,11 @@ public partial class MainWindow : Window
         if (_offscreen) return;
         _offscreen = true;
 
-        if (IsVisible && WindowState == WindowState.Normal)
+        // Minimised, Left/Top are not where the window was: RestoreBounds is.
+        if (IsVisible && RestoreBounds is { IsEmpty: false } place)
         {
-            _savedLeft = Left;
-            _savedTop  = Top;
+            _savedLeft = place.Left;
+            _savedTop  = place.Top;
         }
 
         WindowState   = WindowState.Normal;
@@ -184,6 +266,7 @@ public partial class MainWindow : Window
 
     internal void ShowFromOffscreen()
     {
+        PlaceFromTray();
         _offscreen = false;
         // A drive may have been plugged in (or pulled) since the list was last seen.
         _ = _vm.RefreshMissingGamesAsync();
@@ -191,7 +274,19 @@ public partial class MainWindow : Window
 
         Opacity       = 1;
         ShowInTaskbar = true;
+        ApplyWindowSize();   // the resolution may have changed while hidden
 
+        // The window comes back in software rendering (HideOffscreen left it
+        // there) and takes the GPU once it is on screen: see UseGpu.
+        if (!IsVisible) ShowCloaked(onScreen: UseGpu);
+        else            UseGpu();
+        Activate();
+    }
+
+    /// <summary>Where it was before it went to the tray, or the middle of the screen. A window that is open stays where it is.</summary>
+    private void PlaceFromTray()
+    {
+        if (!_offscreen) return;
         if (!double.IsNaN(_savedLeft))
         {
             Left = _savedLeft;
@@ -200,15 +295,9 @@ public partial class MainWindow : Window
         else
         {
             var area = SystemParameters.WorkArea;
-            Left = (area.Width  - ActualWidth)  / 2;
-            Top  = (area.Height - ActualHeight) / 2;
+            Left = area.Left + (area.Width  - Width)  / 2;
+            Top  = area.Top  + (area.Height - Height) / 2;
         }
-
-        // The window comes back in software rendering (HideOffscreen left it
-        // there) and takes the GPU once it is on screen: see UseGpu.
-        if (!IsVisible) ShowCloaked(onScreen: UseGpu);
-        else            UseGpu();
-        Activate();
     }
 
     /// <summary>

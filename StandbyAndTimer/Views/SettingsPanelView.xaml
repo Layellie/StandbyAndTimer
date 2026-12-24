@@ -9,6 +9,7 @@
     <UserControl.Resources>
         <conv:LanguageDisplayConverter x:Key="LangConv"/>
         <conv:ThemeDisplayConverter    x:Key="ThemeConv"/>
+        <conv:WindowSizeDisplayConverter x:Key="SizeConv"/>
         <conv:ThemeSwatchConverter     x:Key="ThemeSwatchConv"/>
         <conv:IdleOffDisplayConverter  x:Key="IdleOffConv"/>
         <BooleanToVisibilityConverter  x:Key="BoolToVis"/>
@@ -214,7 +215,7 @@
              make the whole row hit-testable for the tooltip. -->
         <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsGroupStyle}">
             <StackPanel VerticalAlignment="Center">
-                <Grid Margin="0,1"
+                <Grid Margin="{DynamicResource SizeSettingsRow}"
                       Background="Transparent"
                       ToolTip="{DynamicResource Str_Settings_LaunchOnStartupDesc}">
                     <Grid.ColumnDefinitions>
@@ -230,7 +231,7 @@
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
 
-                <Grid Margin="0,1"
+                <Grid Margin="{DynamicResource SizeSettingsRow}"
                       Background="Transparent"
                       ToolTip="{DynamicResource Str_Settings_CheckUpdateOnStartupDesc}">
                     <Grid.ColumnDefinitions>
@@ -254,7 +255,7 @@
                 </Grid>
 
                 <!-- Turn the timer off on battery (laptops; no effect without a battery). -->
-                <Grid Margin="0,1"
+                <Grid Margin="{DynamicResource SizeSettingsRow}"
                       Background="Transparent"
                       ToolTip="{DynamicResource Str_Settings_TimerOffOnBatteryTip}">
                     <Grid.ColumnDefinitions>
@@ -272,7 +273,7 @@
 
                 <!-- Turn the timer off when idle: Off / 5 / 10 / 15 / Custom;
                      Custom shows a minutes box left of the picker. -->
-                <Grid Margin="0,1"
+                <Grid Margin="{DynamicResource SizeSettingsRow}"
                       Background="Transparent"
                       ToolTip="{DynamicResource Str_Settings_TimerIdleOffTip}">
                     <Grid.ColumnDefinitions>
@@ -316,7 +317,7 @@
             <!-- Rows centred in the card: it is stretched to the General card
                  height, so top-aligned rows would leave a gap underneath. -->
             <StackPanel VerticalAlignment="Center">
-                <Grid Margin="0,1">
+                <Grid Margin="{DynamicResource SizeSettingsRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -329,7 +330,7 @@
                               AutomationProperties.Name="{DynamicResource Str_Settings_NotifyOnPurge}"
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
-                <Grid Margin="0,1">
+                <Grid Margin="{DynamicResource SizeSettingsRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -344,7 +345,7 @@
                 </Grid>
                 <!-- Covers both game balloons: a game auto-added to the list,
                      and a listed game starting. -->
-                <Grid Margin="0,1"
+                <Grid Margin="{DynamicResource SizeSettingsRow}"
                       Background="Transparent"
                       ToolTip="{DynamicResource Str_Settings_NotifyOnGameTip}">
                     <Grid.ColumnDefinitions>
@@ -360,7 +361,7 @@
                               Style="{StaticResource ToggleSwitchStyle}"/>
                 </Grid>
                 <!-- The balloon after Auto maintenance cleaned by itself. -->
-                <Grid Margin="0,1"
+                <Grid Margin="{DynamicResource SizeSettingsRow}"
                       Background="Transparent"
                       ToolTip="{DynamicResource Str_Settings_NotifyOnAutoCleanTip}">
                     <Grid.ColumnDefinitions>
@@ -395,7 +396,7 @@
         </Grid>
         <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource SettingsGroupStyle}">
             <StackPanel VerticalAlignment="Center">
-                <Grid Margin="0,2,0,4">
+                <Grid Margin="{DynamicResource SizeLanguageRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="162"/>
@@ -418,16 +419,32 @@
                     </ComboBox>
                 </Grid>
 
-                <Grid Margin="0,4,0,2">
+                <Grid Margin="{DynamicResource SizeThemeRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="104"/>
+                        <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="162"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
                                Text="{DynamicResource Str_Settings_Theme}"
                                Style="{StaticResource SettingTitleStyle}"
                                VerticalAlignment="Center"/>
+                    <!-- Window size; MainWindow resizes itself as soon as it changes. -->
                     <ComboBox Grid.Column="1"
+                              ItemsSource="{Binding WindowSizeOptions}"
+                              SelectedItem="{Binding SelectedWindowSize}"
+                              ToolTip="{DynamicResource Str_Settings_SizeTip}"
+                              AutomationProperties.Name="{DynamicResource Str_Settings_Size}"
+                              Style="{StaticResource SettingsComboBoxStyle}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource SizeConv}}"
+                                           Foreground="{DynamicResource InputFg}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Grid.Column="3"
                               ItemsSource="{Binding ThemeOptions}"
                               SelectedItem="{Binding SelectedTheme}"
                               AutomationProperties.Name="{DynamicResource Str_Settings_Theme}"
@@ -576,7 +593,7 @@
         </Grid>
         <Border Grid.Row="5" Grid.Column="0" Style="{StaticResource SettingsGroupStyle}" Margin="0">
             <StackPanel>
-                <Grid Margin="0,1">
+                <Grid Margin="{DynamicResource SizeHotkeyRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -594,7 +611,7 @@
                             CommandParameter="purge"/>
                 </Grid>
 
-                <Grid Margin="0,1">
+                <Grid Margin="{DynamicResource SizeHotkeyRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -612,7 +629,7 @@
                             CommandParameter="timer"/>
                 </Grid>
 
-                <Grid Margin="0,1">
+                <Grid Margin="{DynamicResource SizeHotkeyRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>

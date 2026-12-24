@@ -26,6 +26,13 @@ internal sealed class CrashHandler
 {
     private IServiceProvider? _services;
 
+    // The crash window (UI thread only): open now, and the error it was last shown for.
+    internal const long SameErrorQuietMs = 30_000;
+    private bool    _reporterOpen;
+    private string? _lastError;
+    private long    _lastErrorMs;
+    internal Func<long> NowMs { get; set; } = () => Environment.TickCount64;   // tests set the clock
+
     internal void Install()
     {
         AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
@@ -58,10 +65,24 @@ internal sealed class CrashHandler
     /// left the timer off while the window still showed it as on. Only when
     /// the reporter itself cannot be shown does the default fatal path follow
     /// (false), and the timer is released first.
+    /// One window at a time: the app goes on behind it, and an error in the
+    /// once-a-second tick opened one more every second. The same error does
+    /// not reopen the window either until it has been quiet for
+    /// <see cref="SameErrorQuietMs"/>. Every error is in the log.
     /// </summary>
     internal bool HandleUiException(Exception exception, Action<string> showReporter)
     {
         Logger.Error("DispatcherUnhandledException", exception);
+
+        string error  = exception.GetType().FullName + exception.StackTrace;
+        long   now    = NowMs();
+        bool   repeat = error == _lastError && now - _lastErrorMs < SameErrorQuietMs;
+        if (_reporterOpen && error != _lastError) return true;   // the shown one stays the one that is remembered
+        _lastError   = error;
+        _lastErrorMs = now;
+        if (_reporterOpen || repeat) return true;
+
+        _reporterOpen = true;
         try
         {
             showReporter(FormatCrash(exception));
@@ -73,6 +94,7 @@ internal sealed class CrashHandler
             TryEmergencyRestore();
             return false;
         }
+        finally { _reporterOpen = false; }
     }
 
     private void OnUnobservedTaskException(object? sender, System.Threading.Tasks.UnobservedTaskExceptionEventArgs e)

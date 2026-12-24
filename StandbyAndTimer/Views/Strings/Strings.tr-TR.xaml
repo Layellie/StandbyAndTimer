@@ -74,6 +74,7 @@
     <!-- Oyun modu -->
     <sys:String x:Key="Str_Game_Mode">OYUN MODU</sys:String>
     <sys:String x:Key="Str_Game_Add">EKLE</sys:String>
+    <sys:String x:Key="Str_Game_AddTip">Şu an açık olan bir oyunu ekle ya da .exe dosyasını seç</sys:String>
     <sys:String x:Key="Str_Game_Del">SİL</sys:String>
     <sys:String x:Key="Str_Game_Scan">TARA</sys:String>
     <sys:String x:Key="Str_Game_ScanTip">Kurulu oyunlar için Steam ve Epic Games kütüphanelerini tara</sys:String>
@@ -115,7 +116,7 @@
     <sys:String x:Key="Str_Status_GameSortManualFromDrag">Sıra kaydedildi; otomatik en çok açılan sıralaması kapalı</sys:String>
     <sys:String x:Key="Str_Settings_ResetDefaults">Varsayılana dön</sys:String>
     <sys:String x:Key="Str_Settings_ResetConfirm">Emin misin? Tekrar bas</sys:String>
-    <sys:String x:Key="Str_Settings_ResetTip">Eşikleri, temizlik seçeneklerini, timer kilidini, bildirimleri, kısayolları, temayı ve başlangıç ayarını varsayılana döndürür. Oyun listen ve kuralları, dil ve bu PC'nin sistem ayarları korunur.</sys:String>
+    <sys:String x:Key="Str_Settings_ResetTip">Eşikleri, temizlik seçeneklerini, timer kilidini, bildirimleri, kısayolları, temayı, pencere boyutunu ve başlangıç ayarını varsayılana döndürür. Oyun listen ve kuralları, dil ve bu PC'nin sistem ayarları korunur.</sys:String>
     <sys:String x:Key="Str_Settings_ResetDone">Ayarlar varsayılana döndürüldü</sys:String>
     <sys:String x:Key="Str_Settings_ResetFailed">Ayarlar sıfırlanamadı; ayrıntı log'da</sys:String>
     <sys:String x:Key="Str_Game_AutoTag">OTO</sys:String>
@@ -133,6 +134,11 @@
     <sys:String x:Key="Str_Game_AutoPurgeTip">Kapalıysa bu oyun çalışırken otomatik temizlik durur. Butonla ya da kısayolla temizlemek yine çalışır.</sys:String>
     <sys:String x:Key="Str_Scan_Title">Kurulu oyunlar</sys:String>
     <sys:String x:Key="Str_Scan_Subtitle">Steam ve Epic Games kütüphanelerinde bulunan oyunlar; eklenecekleri seç</sys:String>
+    <sys:String x:Key="Str_Open_Title">Oyun ekle</sys:String>
+    <sys:String x:Key="Str_Open_Subtitle">Şu an açık olan programlar; önce oyunu aç, sonra buradan işaretle</sys:String>
+    <sys:String x:Key="Str_Open_Loading">Açık programlara bakılıyor…</sys:String>
+    <sys:String x:Key="Str_Open_Empty">Açık başka program yok. Oyunu başlatıp burayı yeniden aç ya da .exe dosyasını seç.</sys:String>
+    <sys:String x:Key="Str_Open_Browse">.exe seç…</sys:String>
     <sys:String x:Key="Str_Scan_Loading">Kütüphaneler taranıyor…</sys:String>
     <sys:String x:Key="Str_Scan_Empty">Kurulu Steam ya da Epic oyunu bulunamadı.</sys:String>
     <sys:String x:Key="Str_Scan_Selected">{0} seçili</sys:String>
@@ -149,6 +155,12 @@
     <sys:String x:Key="Str_Settings_LaunchOnStartup">Başlangıçta Başlat (Simge Durumunda)</sys:String>
     <sys:String x:Key="Str_Settings_Language">Dil</sys:String>
     <sys:String x:Key="Str_Settings_Theme">Tema</sys:String>
+    <sys:String x:Key="Str_Settings_Size">Pencere boyutu</sys:String>
+    <sys:String x:Key="Str_Settings_SizeTip">Pencere boyutu. Büyük olanlar aynı şeyleri aralarında daha çok boşlukla gösterir.</sys:String>
+    <sys:String x:Key="Str_Settings_SizeTooBig">Bu ekran o boyut için küçük; sığan en büyük boyut kullanılıyor</sys:String>
+    <sys:String x:Key="Str_Size_Compact">Kompakt</sys:String>
+    <sys:String x:Key="Str_Size_Medium">Orta</sys:String>
+    <sys:String x:Key="Str_Size_Large">Geniş</sys:String>
     <sys:String x:Key="Str_Theme_Dark">Koyu</sys:String>
     <sys:String x:Key="Str_Theme_Light">Açık</sys:String>
     <sys:String x:Key="Str_Theme_Black">Siyah</sys:String>
@@ -323,6 +335,10 @@
     <sys:String x:Key="Str_Status_GameAdded">Oyun eklendi</sys:String>
     <sys:String x:Key="Str_Status_GameExists">Bu oyun zaten listede</sys:String>
     <sys:String x:Key="Str_Status_GameRemoved">Oyun kaldırıldı</sys:String>
+    <sys:String x:Key="Str_Status_UndoRemove">Geri al: {0}</sys:String>
+    <sys:String x:Key="Str_Status_UndoRemoveTip">Kaldırılan oyunu adı ve kurallarıyla listeye geri koy</sys:String>
+    <sys:String x:Key="Str_Status_GameRestored">{0} listeye geri döndü</sys:String>
+    <sys:String x:Key="Str_Status_GamesAdded">{0} oyun eklendi</sys:String>
     <sys:String x:Key="Str_Status_UpdateAvailable">Güncelleme var</sys:String>
     <sys:String x:Key="Str_Status_UpdateAvailableTip">Sürüm notlarını görmek ve kurmak için tıkla</sys:String>
 
@@ -362,7 +378,7 @@
     <sys:String x:Key="Str_Help_Standby9">Standby bellek kartındaki çubuk soldan sağa Standby (vurgu rengi), Kullanılan (gri) ve Boş alanı tek bakışta gösterir; üzerine gelince tam değerler görünür. OTO TEMİZLE açıkken yüksek kontrastlı çentik serbest bellek eşiğini işaretler.</sys:String>
     <sys:String x:Key="Str_Help_GameTitle">OYUN MODU</sys:String>
     <sys:String x:Key="Str_Help_Game1">Oyun Modu açıkken listedeki bir oyun çalışınca ona o oyun için seçtiğin öncelik (varsayılan Yüksek) ve tüm CPU çekirdekleri verilir, Windows'un arka plan kısıtlaması (EcoQoS) kapatılır.</sys:String>
-    <sys:String x:Key="Str_Help_Game2">Oyun eklemek için EKLE'ye bas ya da .exe dosyasını listeye sürükle. Tam ekran çalışan bir oyunu uygulama kendisi de bulup OTO etiketiyle ekler; OTO bir oyunu silersen bir daha eklenmez. Oyunlar .exe adına göre tanınır.</sys:String>
+    <sys:String x:Key="Str_Help_Game2">Oyun eklemek için oyunu aç, EKLE'ye bas ve açık programların arasından işaretle; .exe dosyasını oradan seçebilir ya da listeye sürükleyebilirsin. Tam ekran çalışan bir oyunu uygulama kendisi de bulup OTO etiketiyle ekler; OTO bir oyunu silersen bir daha eklenmez. Bir oyunu yanlışlıkla sildiysen pencerenin altındaki Geri al, 10 saniye içinde oyunu kurallarıyla geri getirir. Oyunlar .exe adına göre tanınır.</sys:String>
     <sys:String x:Key="Str_Help_Game3">Listeden bir oyun seçince altındaki ayarlar sadece o oyun içindir. "Öncelik": Yüksek, Normalin üstü (Discord, OBS ve ses daha az sıkışır) ya da Dokunma (uygulama o oyuna hiç dokunmaz; Process Lasso gibi bir araç kullanıyorsan seç). Öncelik Oyun Modu'nun işidir, Oyun Modu kapalıyken soluk görünür; değişiklik oyunun bir sonraki açılışında geçerli olur. "Açıkken oto temizle" kapalıysa o oyun çalışırken otomatik temizlik durur.</sys:String>
     <sys:String x:Key="Str_Help_Game4">"Bir kez temizle": Açılınca seçersen oyun başlarken, RAM'e yüklenmeden önce; Kapanınca seçersen oyun kapanınca, geride bıraktığı önbellek için standby bir kez temizlenir. Eşik ayarlamadan, OTO TEMİZLE kapalıyken de çalışır. "Açıkken timer'ı aç": OYUNDA kilidiyle timer'ı yalnızca bu kutusu işaretli oyunlar açar.</sys:String>
     <sys:String x:Key="Str_Help_Game5">Listedeki bir oyuna çift tıklayınca oyun başlar. Uygulama yönetici olarak çalışsa da oyun senin normal yetkinle açılır (masaüstünden açmak gibi), böylece Steam overlay ve anti-cheat sorun çıkarmaz.</sys:String>
@@ -375,10 +391,10 @@
     <sys:String x:Key="Str_Help_MoreTitle">AYARLAR VE DİĞER</sys:String>
     <sys:String x:Key="Str_Help_More1">Başlangıçta başlat: Windows'a girince Görev Zamanlayıcı ile tepside açılır.</sys:String>
     <sys:String x:Key="Str_Help_More2">Güncellemeler: açılışta GitHub'da yeni sürüm aranır; ön sürümleri de almak için Beta seçeneğini açabilirsin. Güncelleme bildirimine veya sağ alttaki rozete tıklayınca Neler Yeni açılır; indirme sırasında istediğin an İptal edebilirsin. Her kurulum dosyası çalıştırılmadan önce SHA-256 ile doğrulanır.</sys:String>
-    <sys:String x:Key="Str_Help_More3">Ayarları dışa aktar / içe aktar: tüm ayarları ve oyun listesini bir dosyaya kaydeder; başka bir PC'ye taşımak ya da yedeklemek için. "Varsayılana dön" (GENEL'in yanında, iki kez bas) ayarları varsayılana döndürür, oyun listeni korur.</sys:String>
+    <sys:String x:Key="Str_Help_More3">Ayarları dışa aktar / içe aktar: tüm ayarları ve oyun listesini bir dosyaya kaydeder; başka bir PC'ye taşımak ya da yedeklemek için. Uygulama içinden güncellerken bir kopya kendiliğinden kaydedilir (son üçü saklanır): Log Klasörünü Aç → backups. "Varsayılana dön" (GENEL'in yanında, iki kez bas) ayarları varsayılana döndürür, oyun listeni korur.</sys:String>
     <sys:String x:Key="Str_Help_More4">Bir sorun olursa: Ayarlar → Log Klasörünü Aç. Uygulamayı kaldırınca ayarlar ve loglar da silinir.</sys:String>
     <sys:String x:Key="Str_Help_More5">Uygulama yönetici izniyle çalışır: timer, bellek temizliği ve oyun önceliği bunu gerektirir.</sys:String>
-    <sys:String x:Key="Str_Help_More6">Görünüm: Ayarlar → Tema altında 16 hazır tema (Koyu, Siyah, OLED Mint / Lime / Kızıl / Açık Kırmızı / Turuncu / Liberty Blue / Turkuaz, Gece Mavisi, Kızıl, Ametist, Kehribar, Nord, Açık, Beyaz), Özel (OLED veya Koyu zeminde istediğin HEX/RGB vurgu rengi, otomatik kontrastlı) ve Sistem seçeneği bulunur; tepsi menüsü ve aktif tepsi simgesi seçilen temaya otomatik uyar.</sys:String>
+    <sys:String x:Key="Str_Help_More6">Görünüm: Ayarlar → Tema altında 16 hazır tema (Koyu, Siyah, OLED Mint / Lime / Kızıl / Açık Kırmızı / Turuncu / Liberty Blue / Turkuaz, Gece Mavisi, Kızıl, Ametist, Kehribar, Nord, Açık, Beyaz), Özel (OLED veya Koyu zeminde istediğin HEX/RGB vurgu rengi, otomatik kontrastlı) ve Sistem seçeneği bulunur; tepsi menüsü ve aktif tepsi simgesi seçilen temaya otomatik uyar. Temanın solundaki kutu pencere boyutunu seçer: Kompakt, Orta veya Geniş.</sys:String>
 
     <!-- Tek instance uyarısı -->
     <sys:String x:Key="Str_AlreadyRunning" xml:space="preserve">Uygulama zaten arka planda çalışıyor.&#x0a;Sistem tepsisindeki simgeye bakın.</sys:String>
@@ -391,7 +407,7 @@
 
     <!-- İlk açılış sihirbazı -->
     <sys:String x:Key="Str_Wizard_Title">StandbyAndTimer'a hoş geldin</sys:String>
-    <sys:String x:Key="Str_Wizard_Body" xml:space="preserve">30 saniyelik mini tur:&#x0a;&#x0a;1. TIMER butonuna basıp sistem saatini 0.5 ms'ye ayarla: daha düşük input lag, daha pürüzsüz ses. Her açılışta kendiliğinden açılsın istersen Timer kartındaki KİLİTSİZ'e tıklayıp kilitle.&#x0a;&#x0a;2. OTO TEMİZLE kapalı gelir, çoğu kullanıcının buna ihtiyacı yok. Oyunların RAM dolunca takılıyorsa ÖNERİLEN'e basıp sınırları doldur ve aç.&#x0a;&#x0a;3. OYUN MODU, listesindeki oyunlara çalışırken Yüksek öncelik ve tüm işlemci çekirdeklerini verir. TARA, Steam ve Epic oyunlarını bulur; EKLE ile .exe'yi kendin seçersin. Tam ekran açtığın oyunlar OTO etiketiyle kendiliğinden eklenir.&#x0a;&#x0a;Her şey tepsiden çalışır: pencereyi kapatırken Arka Planda Çalıştır'ı seçersen uygulama çalışmaya devam eder.</sys:String>
+    <sys:String x:Key="Str_Wizard_Body" xml:space="preserve">30 saniyelik mini tur:&#x0a;&#x0a;1. TIMER butonuna basıp sistem saatini 0.5 ms'ye ayarla: daha düşük input lag, daha pürüzsüz ses. Her açılışta kendiliğinden açılsın istersen Timer kartındaki KİLİTSİZ'e tıklayıp kilitle.&#x0a;&#x0a;2. OTO TEMİZLE kapalı gelir, çoğu kullanıcının buna ihtiyacı yok. Oyunların RAM dolunca takılıyorsa ÖNERİLEN'e basıp sınırları doldur ve aç.&#x0a;&#x0a;3. OYUN MODU, listesindeki oyunlara çalışırken Yüksek öncelik ve tüm işlemci çekirdeklerini verir. TARA, Steam ve Epic oyunlarını bulur; EKLE, o an açık olan programları listeler. Tam ekran açtığın oyunlar OTO etiketiyle kendiliğinden eklenir.&#x0a;&#x0a;Her şey tepsiden çalışır: pencereyi kapatırken Arka Planda Çalıştır'ı seçersen uygulama çalışmaya devam eder.</sys:String>
     <sys:String x:Key="Str_Wizard_Finish">Anladım</sys:String>
 
     <!-- Çökme raporu -->
@@ -449,6 +465,7 @@
     <sys:String x:Key="Str_Settings_HotkeyUnsupported">Bu tuş desteklenmiyor. A–Z, 0–9 ya da F1–F24 kullan.</sys:String>
     <sys:String x:Key="Str_Settings_HotkeyDuplicate">Bu kısayol diğer işleme zaten atanmış.</sys:String>
     <sys:String x:Key="Str_Settings_HotkeyTaken">Bu kısayolu başka bir uygulama kullanıyor.</sys:String>
+    <sys:String x:Key="Str_Settings_HotkeysTaken">Başka uygulama kullanıyor: {0}</sys:String>
 
     <!-- Sekmeler + Ayarlar sayfası (yatay düzen) -->
     <sys:String x:Key="Str_Tab_Status">Durum</sys:String>

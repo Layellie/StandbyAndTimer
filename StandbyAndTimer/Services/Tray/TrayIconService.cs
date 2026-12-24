@@ -302,7 +302,8 @@ internal sealed class TrayIconService : ITrayIconService
             if (state.ActiveGames is { Count: > 0 } active)
             {
                 _activeGameMenuItem.Visible = true;
-                _activeGameMenuItem.Text = FormatActiveGameText(active);
+                // "&" marks the shortcut letter in a menu and is not shown.
+                _activeGameMenuItem.Text = FormatActiveGameText(active).Replace("&", "&&", StringComparison.Ordinal);
             }
             else
             {

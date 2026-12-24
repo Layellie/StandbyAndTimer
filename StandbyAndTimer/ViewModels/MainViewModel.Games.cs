@@ -218,7 +218,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     internal void AutoAddDetectedGame(string exePath)
     {
         if (string.IsNullOrWhiteSpace(exePath)) return;
-        if (IsGameAlreadyListed(exePath, includeIgnored: true)) return;
+        // Another exe of the same game folder counts as listed only while it
+        // runs. When it does not, it is a launcher or a tool SCAN took for the
+        // game, and the exe seen fullscreen is the one to boost.
+        if (Games.Any(g => IsSameExecutable(g.ExecutablePath, exePath)
+                           || (g.IsRunning && AreSameGameExecutable(g.ExecutablePath, exePath)))) return;
+        if (_ignoredGamePaths.Any(ig => AreSameGameExecutable(ig, exePath))) return;
 
         string name = Path.GetFileNameWithoutExtension(exePath);
         Games.Add(new GameEntry { DisplayName = name, ExecutablePath = exePath, AutoAdded = true });
@@ -308,6 +313,39 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Adding, starting and removing games ─────────────────────────────────
 
+    /// <summary>ADD: tick one of the open programs, or go on to the file dialog (AddGame).</summary>
+    [RelayCommand]
+    private async Task OpenAddGameAsync()
+    {
+        var dialog = new InstalledGamesViewModel(
+            ListOpenPrograms,
+            IsExeListed,
+            _localization,
+            OnOpenProgramsChosen,
+            openPrograms: true);
+        InstalledGamesDialog = dialog;
+        await dialog.LoadAsync();
+    }
+
+    // Only the exe itself counts, not another one of its folder: the list may
+    // hold a launcher, and this one was picked by hand.
+    private bool IsExeListed(InstalledGameCandidate c) =>
+        Games.Any(g => IsSameExecutable(g.ExecutablePath, c.ExecutablePath));
+
+    private void OnOpenProgramsChosen(IReadOnlyList<InstalledGameCandidate> candidates)
+    {
+        CloseInstalledGames();
+        int added = 0;
+        foreach (var c in candidates)
+        {
+            if (!File.Exists(c.ExecutablePath) || IsExeListed(c)) continue;
+            AddByHand(c.ExecutablePath);
+            added++;
+        }
+        if (added > 1)
+            StatusMessage = string.Format(CultureInfo.CurrentCulture, _localization.GetString("Str_Status_GamesAdded"), added);
+    }
+
     [RelayCommand]
     private void AddGame()
     {
@@ -317,6 +355,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Filter = _localization.GetString("Str_Game_FileDialogFilter")
         };
         if (dlg.ShowDialog() != true) return;
+        CloseInstalledGames();
         AddGameFromPath(dlg.FileName);
     }
 
@@ -324,6 +363,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     internal Func<string, bool> StartGame { get; set; } = GameLauncher.StartUnelevated;
     internal Func<string, bool> RevealGameInExplorer { get; set; } = DownloadsViewModel.OpenExplorerSelect;
     internal Func<CancellationToken, Task<IReadOnlyList<InstalledGameCandidate>>> ScanInstalledGames { get; set; } = InstalledGamesScanner.ScanAsync;
+    internal Func<CancellationToken, Task<IReadOnlyList<InstalledGameCandidate>>> ListOpenPrograms { get; set; } = OpenPrograms.ListAsync;
 
     /// <summary>Double-click on a listed game: start it, not elevated (see GameLauncher).</summary>
     public void LaunchGame(GameEntry game)
@@ -541,7 +581,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             StatusMessage = _localization.GetString("Str_Status_GameExists");
             return;
         }
+        AddByHand(path);
+    }
 
+    private void AddByHand(string path)
+    {
         Games.Add(new GameEntry
         {
             DisplayName    = Path.GetFileNameWithoutExtension(path),
@@ -578,12 +622,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (string.IsNullOrWhiteSpace(existingPath) || string.IsNullOrWhiteSpace(candidatePath))
             return false;
 
-        if (existingPath.Equals(candidatePath, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        string existingFile = Path.GetFileName(existingPath);
-        string candidateFile = Path.GetFileName(candidatePath);
-        if (!string.IsNullOrEmpty(existingFile) && existingFile.Equals(candidateFile, StringComparison.OrdinalIgnoreCase))
+        if (IsSameExecutable(existingPath, candidatePath))
             return true;
 
         if (!string.IsNullOrWhiteSpace(candidateInstallDir) && IsPathUnderDirectory(existingPath, candidateInstallDir))
@@ -595,6 +634,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return true;
 
         return false;
+    }
+
+    // The file name is enough: the monitor matches running games by it.
+    private static bool IsSameExecutable(string existingPath, string candidatePath)
+    {
+        string existingFile = Path.GetFileName(existingPath);
+        return existingPath.Equals(candidatePath, StringComparison.OrdinalIgnoreCase)
+            || (existingFile.Length > 0 && existingFile.Equals(Path.GetFileName(candidatePath), StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsPathUnderDirectory(string filePath, string dirPath)
@@ -626,20 +673,89 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (SelectedGame is null) return;
         // Removing an auto-added game means "this is not a game": remember it
         // so detection never adds it again. User-added games just go.
-        if (SelectedGame.AutoAdded)
-        {
-            _ignoredGamePaths.Add(SelectedGame.ExecutablePath);
-            SyncIgnoredGamesView();
-        }
-        Games.Remove(SelectedGame);
+        var  game      = SelectedGame;
+        bool dismissed = game.AutoAdded && _ignoredGamePaths.Add(game.ExecutablePath);
+        if (dismissed) SyncIgnoredGamesView();
+        var removed = new RemovedGame(game, Games.IndexOf(game), dismissed, _runningGames.ContainsKey(game.ExecutablePath));
+        Games.Remove(game);
         SelectedGame  = null;
         UpdateRunningIndicators();
         SyncMonitorGames();
         PersistSettings();
         StatusMessage = _localization.GetString("Str_Status_GameRemoved");
+        OfferUndo(removed);
     }
 
     private bool CanRemoveGame() => SelectedGame is not null;
+
+    // ── Undo of the last removal (status line, a few seconds) ───────────────
+
+    private sealed record RemovedGame(GameEntry Game, int Index, bool Dismissed, bool WasRunning);
+
+    private static readonly TimeSpan UndoTime = TimeSpan.FromSeconds(10);
+    private RemovedGame?             _removedGame;
+    private CancellationTokenSource? _undoCts;
+
+    /// <summary>The wait before the offer goes away (tests replace it).</summary>
+    internal Func<TimeSpan, CancellationToken, Task> UndoDelay { get; set; } = Task.Delay;
+    internal Task? UndoOfferEnded { get; private set; }
+
+    public bool   CanUndoRemove  => _removedGame is not null;
+    public string UndoRemoveText => _removedGame is { } r
+        ? string.Format(CultureInfo.CurrentCulture, _localization.GetString("Str_Status_UndoRemove"), r.Game.DisplayName)
+        : string.Empty;
+
+    private void OfferUndo(RemovedGame removed)
+    {
+        EndUndoOffer();
+        _undoCts = new CancellationTokenSource();
+        SetRemovedGame(removed);
+        UndoOfferEnded = EndUndoOfferLaterAsync(removed, _undoCts.Token);
+    }
+
+    private async Task EndUndoOfferLaterAsync(RemovedGame removed, CancellationToken token)
+    {
+        try { await UndoDelay(UndoTime, token).ConfigureAwait(true); }
+        catch (OperationCanceledException) { return; }
+        if (ReferenceEquals(_removedGame, removed)) EndUndoOffer();
+    }
+
+    private void EndUndoOffer()
+    {
+        _undoCts?.Cancel();
+        _undoCts?.Dispose();
+        _undoCts = null;
+        if (_removedGame is not null) SetRemovedGame(null);
+    }
+
+    private void SetRemovedGame(RemovedGame? removed)
+    {
+        _removedGame = removed;
+        OnPropertyChanged(nameof(CanUndoRemove));
+        OnPropertyChanged(nameof(UndoRemoveText));
+    }
+
+    [RelayCommand]
+    private void UndoRemoveGame()
+    {
+        if (_removedGame is not { } removed) return;
+        EndUndoOffer();
+        string path = removed.Game.ExecutablePath;
+        if (Games.Any(g => g.ExecutablePath.Equals(path, StringComparison.OrdinalIgnoreCase))) return;   // added again meanwhile
+
+        if (removed.Dismissed && _ignoredGamePaths.Remove(path)) SyncIgnoredGamesView();
+        // It ran when it was removed: the next tick must not take it for a new
+        // launch. If it closed meanwhile, it now counts as closed after the grace time.
+        if (removed.WasRunning) _runningGames[path] = NowMs();
+        Games.Insert(Math.Min(removed.Index, Games.Count), removed.Game);
+        SelectedGame = removed.Game;
+        UpdateRunningIndicators();
+        SyncMonitorGames();
+        PersistSettings();
+        StatusMessage = string.Format(CultureInfo.CurrentCulture,
+            _localization.GetString("Str_Status_GameRestored"), removed.Game.DisplayName);
+        Logger.Info($"Removed game taken back: {path}");
+    }
 
     // ── Game list filter, automatic most-played sort & manual drag-reorder ───
 

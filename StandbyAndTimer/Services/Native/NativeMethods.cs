@@ -256,6 +256,34 @@ internal static class NativeMethods
 
     // ── dwmapi.dll ───────────────────────────────────────────────────────────
 
+    // The open windows, for ADD (OpenPrograms).
+    internal delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    internal static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+    internal const uint GW_OWNER = 4;
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    internal static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+    internal const int GWL_EXSTYLE      = -20;
+    internal const int WS_EX_TOOLWINDOW = 0x80;
+
+    /// <summary>For another process's window this reads the stored title and sends no message, so a hung program cannot block it.</summary>
+    [DllImport("user32.dll", EntryPoint = "GetWindowTextW", CharSet = CharSet.Unicode)]
+    internal static extern int GetWindowText(IntPtr hWnd, [Out] char[] lpString, int nMaxCount);
+
+    [DllImport("dwmapi.dll")]
+    internal static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int attrValue, int attrSize);
+    internal const int DWMWA_CLOAKED = 14;
+
     /// <summary>
     /// Sets a DWM window attribute.
     /// Use attr=20 (DWMWA_USE_IMMERSIVE_DARK_MODE) with value=1 to force a dark title bar.

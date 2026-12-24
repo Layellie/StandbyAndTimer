@@ -11,6 +11,8 @@
                 <ResourceDictionary Source="Views/Styles/Palette.Dark.xaml"/>
                 <!-- Slot 2: active language strings (swapped by LocalizationService) -->
                 <ResourceDictionary Source="Views/Strings/Strings.en-US.xaml"/>
+                <!-- Slot 3: spacing of the chosen window size (swapped by MainWindow) -->
+                <ResourceDictionary Source="Views/Styles/Size.Compact.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

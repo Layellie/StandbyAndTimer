@@ -70,7 +70,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <StackPanel Grid.Row="0">
-                <Grid Margin="0,0,0,6" MinHeight="24">
+                <Grid Margin="{DynamicResource SizePurgeTitle}" MinHeight="24">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -113,7 +113,7 @@
                      input mirrors the Standby/Free limit input pattern
                      (Width=64, Height=26, FontSize=12) for visual symmetry; 64 rather than
                      78 so "Sadece boştayken" fits the ~238 px landscape column. -->
-                <Grid Margin="0,0,0,8" IsEnabled="{Binding AutoPurgeEnabled}">
+                <Grid Margin="{DynamicResource SizePurgeIdle}" IsEnabled="{Binding AutoPurgeEnabled}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="64"/>
@@ -139,11 +139,11 @@
                           IsEnabled="{Binding AutoPurgeEnabled}"
                           ToolTip="{DynamicResource Str_Purge_OnlyInGamesTip}"
                           Style="{StaticResource DarkCheckBoxStyle}"
-                          Margin="0,0,0,10"/>
+                          Margin="{DynamicResource SizePurgeInGames}"/>
 
                 <!-- AUTO PURGE master toggle — when off, both thresholds are
                      ignored and no automatic purge ever fires. -->
-                <Grid Margin="0,0,0,8">
+                <Grid Margin="{DynamicResource SizePurgeAuto}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -197,7 +197,7 @@
                     </CheckBox>
                 </Grid>
 
-                <Grid Margin="0,0,0,6" Background="Transparent" ToolTip="{Binding StandbyThresholdTip}">
+                <Grid Margin="{DynamicResource SizePurgeStandby}" Background="Transparent" ToolTip="{Binding StandbyThresholdTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="64"/>
@@ -216,7 +216,7 @@
                              Height="26" FontSize="12"/>
                 </Grid>
 
-                <Grid Margin="0,0,0,10" Background="Transparent" ToolTip="{Binding FreeThresholdTip}">
+                <Grid Margin="{DynamicResource SizePurgeFree}" Background="Transparent" ToolTip="{Binding FreeThresholdTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="64"/>
@@ -239,7 +239,7 @@
                      hotkey, tray), so it sits outside the AUTO PURGE group. -->
                 <Border BorderBrush="{DynamicResource SeparatorBrush}"
                         BorderThickness="0,1,0,0"
-                        Padding="0,10,0,0">
+                        Padding="{DynamicResource SizePurgeModes}">
                     <StackPanel>
                         <CheckBox Content="{DynamicResource Str_Purge_LightLabel}"
                                   IsChecked="{Binding LightPurge}"
@@ -256,7 +256,7 @@
                                   IsChecked="{Binding DeepPurge}"
                                   ToolTip="{DynamicResource Str_Purge_DeepTip}"
                                   Style="{StaticResource DarkCheckBoxStyle}"
-                                  Margin="0,8,0,0"/>
+                                  Margin="{DynamicResource SizePurgeDeep}"/>
                         <TextBlock Text="{DynamicResource Str_Purge_DeepDesc}"
                                    FontSize="11"
                                    TextWrapping="Wrap"

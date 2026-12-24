@@ -46,6 +46,34 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Empty(s.Games);
     }
 
+    // Windows allows ';' in names, and ';' separates the stored paths.
+    [Theory]
+    [InlineData("Steins;Gate", "Game")]
+    [InlineData("a; b;;c", "x;y")]
+    public void A_game_path_with_a_semicolon_survives(string folder, string name)
+    {
+        string dir = Directory.CreateDirectory(Path.Combine(_dir, folder)).FullName;
+        string odd = Path.Combine(dir, name + ".exe"), before = Exe("before"), after = Exe("after");
+        File.WriteAllBytes(odd, []);
+        GameEntry Game(string path) => new() { DisplayName = Path.GetFileNameWithoutExtension(path), ExecutablePath = path, PurgeOnStart = path == odd };
+
+        _service.Save(new AppSettings { Games = [Game(before), Game(odd), Game(after)], IgnoredGamePaths = [odd, after] });
+        var s = _service.Load();
+
+        Assert.Equal([before, odd, after], s.Games.Select(g => g.ExecutablePath));
+        Assert.Equal([false, true, false], s.Games.Select(g => g.PurgeOnStart));
+        Assert.Equal([odd, after], s.IgnoredGamePaths);
+    }
+
+    [Fact]
+    public void Extra_separators_in_a_stored_list_are_ignored()
+    {
+        string a = Exe("a"), b = Exe("b");
+        using (var key = Key()) key.SetValue("GamePaths", $";{a};; {b} ;");
+
+        Assert.Equal([a, b], _service.Load().Games.Select(g => g.ExecutablePath));
+    }
+
     [Fact]
     public void Everything_saved_loads_back()
     {
@@ -61,7 +89,7 @@ public sealed class SettingsServiceTests : IDisposable
             PurgeHotkey = "Ctrl+Shift+F9", NotifyOnPurge = false,
             TimerIdleOffEnabled = true, TimerIdleOffMinutes = 25,
             AutoPurgeCooldownEnabled = true, AutoPurgeCooldownSeconds = 120, CloseToTrayDirectly = true,
-            TimerOffOnBattery = true, NotifyOnAutoClean = false,
+            TimerOffOnBattery = true, NotifyOnAutoClean = false, WindowSize = WindowSize.Large,
             TimerTargetUnits = 10_000, IncludeBetaUpdates = true,
             AutoCleanEnabled = true, AutoCleanIntervalDays = 30,
             AutoCleanLastRunUtc = new DateTime(2026, 11, 2, 17, 0, 0, DateTimeKind.Utc),
@@ -97,6 +125,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.True(s.AutoPurgeCooldownEnabled);
         Assert.Equal(120, s.AutoPurgeCooldownSeconds);
         Assert.True(s.CloseToTrayDirectly);
+        Assert.Equal(WindowSize.Large, s.WindowSize);
         Assert.True(s.TimerOffOnBattery);
         Assert.False(s.NotifyOnAutoClean);
         Assert.True(s.AutoCleanEnabled);
@@ -267,6 +296,24 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void The_window_size_is_stored_only_when_it_is_not_the_default()
+    {
+        _service.Save(new AppSettings { WindowSize = WindowSize.Large });
+        using (var key = Key()) Assert.Equal("Large", key.GetValue("WindowSize"));
+
+        _service.Save(new AppSettings());
+        using (var key = Key()) Assert.Null(key.GetValue("WindowSize"));
+    }
+
+    [Fact]
+    public void An_unknown_window_size_loads_as_compact()
+    {
+        using (var key = Key()) key.SetValue("WindowSize", "Huge");
+
+        Assert.Equal(WindowSize.Compact, _service.Load().WindowSize);
+    }
+
+    [Fact]
     public void Settings_stored_by_2_4_0_survive_an_update_unchanged()
     {
         string cs2 = Exe("cs2");
@@ -299,6 +346,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(first.NotifyOnGameDetected);
         Assert.True(first.LightPurge);
         Assert.False(first.DeepPurge);   // not in a 2.4.0 key: off
+        Assert.Equal(WindowSize.Compact, first.WindowSize);   // nor this one: the size it always had
         Assert.Equal(TimerLockMode.Locked, first.TimerLock);
         Assert.Equal(25, first.TimerIdleOffMinutes);
         Assert.False(Assert.Single(first.Games).BoostPriority);

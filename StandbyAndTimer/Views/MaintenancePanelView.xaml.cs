@@ -65,6 +65,9 @@ public partial class MaintenancePanelView : UserControl
         }
     }
 
+    // In a menu text "_" marks the shortcut letter and is not shown: NV_Cache read NVCache.
+    private static string MenuText(string text) => text.Replace("_", "__", StringComparison.Ordinal);
+
     private static void AddLocationItems(ContextMenu menu, string openFolderText,
         IReadOnlyList<CleanupLocationAction> actions, MaintenanceViewModel vm)
     {
@@ -77,7 +80,7 @@ public partial class MaintenancePanelView : UserControl
         {
             menu.Items.Add(new MenuItem
             {
-                Header           = actions[0].Label,
+                Header           = MenuText(actions[0].Label),
                 Command          = vm.OpenLocationCommand,
                 CommandParameter = actions[0],
             });
@@ -89,7 +92,7 @@ public partial class MaintenancePanelView : UserControl
         {
             parent.Items.Add(new MenuItem
             {
-                Header           = action.Label,
+                Header           = MenuText(action.Label),
                 Command          = vm.OpenLocationCommand,
                 CommandParameter = action,
             });

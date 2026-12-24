@@ -48,7 +48,7 @@ internal sealed class GameDetectionService : IGameDetectionService
         // Productivity, creative apps and game launchers
         "photos", "claude", "notion", "figma", "obsidian", "acrobat", "acrord32",
         "excel", "winword", "mspub", "onenote", "blender", "photoshop", "premiere",
-        "afterfx", "resolve", "steamwebhelper", "epicgameslauncher", "battle.net",
+        "afterfx", "resolve", "clipchamp", "steamwebhelper", "epicgameslauncher", "battle.net",
         "riotclientux", "eadesktop", "upc",
     };
 

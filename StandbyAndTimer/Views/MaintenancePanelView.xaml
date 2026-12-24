@@ -17,7 +17,7 @@
             <Setter Property="TextTrimming"      Value="CharacterEllipsis"/>
         </Style>
         <Style x:Key="GamingRowStyle" TargetType="Grid">
-            <Setter Property="Margin"     Value="0,1"/>
+            <Setter Property="Margin"     Value="{DynamicResource SizeGamingRow}"/>
             <Setter Property="Background" Value="Transparent"/>   <!-- the whole row shows the tooltip -->
         </Style>
         <Style x:Key="GamingTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource SettingTitleStyle}">
@@ -112,7 +112,7 @@
                         <!-- Grouped cleanup row: tick (all / none / some),
                              size of the ticked items, Choose… lists them one by one. -->
                         <DataTemplate DataType="{x:Type vm:ShaderGroupViewModel}">
-                            <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tip}"
+                            <Grid Margin="{DynamicResource SizeCleanupRow}" Background="Transparent" ToolTip="{Binding Tip}"
                                   ContextMenuOpening="Row_ContextMenuOpening">
                                 <Grid.ContextMenu>
                                     <ContextMenu/>
@@ -154,7 +154,7 @@
                         <DataTemplate DataType="{x:Type vm:CleanupRowViewModel}">
                             <!-- Transparent background: the whole row shows the tooltip. -->
                             <!-- 2 px apart: eleven rows fit the fixed window (spec §9.2; 2.5 px was 11 px too tall). -->
-                            <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tip}"
+                            <Grid Margin="{DynamicResource SizeCleanupRow}" Background="Transparent" ToolTip="{Binding Tip}"
                                   ContextMenuOpening="Row_ContextMenuOpening">
                                 <Grid.ContextMenu>
                                     <ContextMenu/>
@@ -268,7 +268,7 @@
                                 Style="{StaticResource GhostButtonStyle}" Height="22" Padding="9,0" FontSize="11" MinWidth="68" VerticalAlignment="Center"/>
                     </Grid>
 
-                    <Grid Margin="0,2" Background="Transparent" ToolTip="{DynamicResource Str_Maint_AdjustTip}">
+                    <Grid Margin="{DynamicResource SizeMemoryRow}" Background="Transparent" ToolTip="{DynamicResource Str_Maint_AdjustTip}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -284,7 +284,7 @@
 
                     <!-- Gaming settings (spec §9.3): name, state + status tone, and Open for
                          Windows' own page. The app changes nothing here. -->
-                    <Border Height="1" Margin="0,3,0,3" Background="{DynamicResource SeparatorBrush}"/>
+                    <Border Height="1" Margin="{DynamicResource SizeGamingDivider}" Background="{DynamicResource SeparatorBrush}"/>
                     <Grid Style="{StaticResource GamingRowStyle}" ToolTip="{DynamicResource Str_Maint_PowerModeTip}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>

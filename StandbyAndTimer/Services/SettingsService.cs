@@ -58,6 +58,7 @@ internal sealed class SettingsService : ISettingsService
                 Theme                 = GetEnum(key, "Theme",    Theme.Dark),
                 CustomAccentHex       = CustomThemePalette.NormalizeHex(key.GetValue("CustomAccentHex")?.ToString()),
                 CustomThemePureBlack  = GetBool(key, "CustomThemePureBlack", defaultValue: true),
+                WindowSize            = GetEnum(key, "WindowSize", WindowSize.Compact),
                 UpdateCheckEnabled    = GetBool(key,     "UpdateCheckEnabled", defaultValue: true),
                 IncludeBetaUpdates    = GetBool(key,     "IncludeBetaUpdates"),
                 FirstRunCompleted     = GetBool(key,     "FirstRunCompleted"),
@@ -129,7 +130,7 @@ internal sealed class SettingsService : ISettingsService
                 .Where(g => KeepSavedGame(g.Path, _ => g.Exists, Directory.Exists))
                 .Select(g => GameAt(g.Path, missing: !g.Exists))
                 .ToList();
-            settings.IgnoredGamePaths = SplitPaths(key.GetValue("IgnoredGamePaths")).ToList();
+            settings.IgnoredGamePaths = SplitPaths(key.GetValue("IgnoredGamePaths"));
 
             _loadFailed = false;
             return settings;
@@ -196,6 +197,7 @@ internal sealed class SettingsService : ISettingsService
             TextOrNothing(key, "CustomAccentHex",
                 string.Equals(customHex, CustomThemePalette.DefaultHex, StringComparison.OrdinalIgnoreCase) ? null : customHex);
             FlagWhenOff(key, "CustomThemePureBlack", settings.CustomThemePureBlack);
+            TextOrNothing(key, "WindowSize", settings.WindowSize == WindowSize.Compact ? null : settings.WindowSize.ToString());
             FlagWhenOn(key, "CloseToTrayDirectly", settings.CloseToTrayDirectly);
 
             // ── Notifications and hotkeys ────────────────────────────────
@@ -303,9 +305,22 @@ internal sealed class SettingsService : ISettingsService
         return !string.IsNullOrEmpty(root) && Path.IsPathFullyQualified(path) && !driveExists(root);
     }
 
-    // ';'-separated exe path lists (paths cannot contain ';' on Windows).
-    private static string[] SplitPaths(object? raw) =>
-        (raw?.ToString() ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    // ';'-separated exe path lists. A folder or file name can contain ';' too
+    // ("Steins;Gate"): a part that is no full path of its own belongs to the
+    // unfinished path before it. The stored text stays what every version writes.
+    private static List<string> SplitPaths(object? raw)
+    {
+        var paths = new List<string>();
+        foreach (string part in (raw?.ToString() ?? string.Empty).Split(';'))
+        {
+            if (paths.Count > 0 && !Path.IsPathFullyQualified(part.Trim())
+                && !paths[^1].TrimEnd().EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                paths[^1] += ";" + part;
+            else if (!string.IsNullOrWhiteSpace(part))
+                paths.Add(part);
+        }
+        return paths.ConvertAll(p => p.Trim());
+    }
 
     private static Dictionary<string, string> ReadDisplayNames(object? raw)
     {

@@ -4,10 +4,44 @@
              FontFamily="{StaticResource AppFont}" FontSize="13">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- On the text itself: the app-wide TextBlock style wins over what a button passes down. -->
+        <Style x:Key="PillText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="pill"
+                                Background="{DynamicResource AccentSubtle}"
+                                BorderBrush="{DynamicResource AccentText}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                Padding="6,1"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="pill" Property="Background" Value="{DynamicResource HoverBg}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <!-- Bottom status strip under all tabs: live status message (left) +
-         optional update badge and clickable app version (right). -->
+         Undo for a removed game, update badge and clickable app version (right). -->
     <Border BorderBrush="{DynamicResource SeparatorBrush}"
             BorderThickness="0,1,0,0"
             Padding="2,8,2,0"
@@ -24,42 +58,25 @@
                        Foreground="{DynamicResource AppFgDim}"
                        VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <Button Command="{Binding UndoRemoveGameCommand}"
+                        AutomationProperties.Name="{Binding UndoRemoveText}"
+                        Visibility="{Binding CanUndoRemove, Converter={StaticResource BoolToVis}}"
+                        ToolTip="{DynamicResource Str_Status_UndoRemoveTip}"
+                        Style="{StaticResource PillButton}">
+                    <TextBlock Text="{Binding UndoRemoveText}" Style="{StaticResource PillText}" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
+                </Button>
                 <Button Command="{Binding Settings.OpenUpdateNotesCommand}"
                         AutomationProperties.Name="{DynamicResource Str_Status_UpdateAvailable}"
                         Visibility="{Binding Settings.UpdateAvailable, Converter={StaticResource BoolToVis}}"
                         ToolTip="{DynamicResource Str_Status_UpdateAvailableTip}"
-                        Cursor="Hand"
-                        Focusable="False"
-                        VerticalAlignment="Center"
-                        Margin="0,0,10,0">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="pill"
-                                    Background="{DynamicResource AccentSubtle}"
-                                    BorderBrush="{DynamicResource AccentText}"
-                                    BorderThickness="1"
-                                    CornerRadius="{StaticResource RadiusSmall}"
-                                    Padding="6,1"
-                                    SnapsToDevicePixels="True">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="5" Height="5"
-                                             Fill="{DynamicResource AccentText}"
-                                             VerticalAlignment="Center"
-                                             Margin="0,0,5,0"/>
-                                    <TextBlock Text="{DynamicResource Str_Status_UpdateAvailable}"
-                                               FontSize="10"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AccentText}"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="pill" Property="Background" Value="{DynamicResource HoverBg}"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
+                        Style="{StaticResource PillButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="5" Height="5"
+                                 Fill="{DynamicResource AccentText}"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,5,0"/>
+                        <TextBlock Text="{DynamicResource Str_Status_UpdateAvailable}" Style="{StaticResource PillText}"/>
+                    </StackPanel>
                 </Button>
                 <Button Command="{Binding ShowAboutCommand}"
                         AutomationProperties.Name="{DynamicResource Str_About_Title}"

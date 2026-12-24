@@ -51,6 +51,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustomThemeSelected))]
     private Theme    _selectedTheme    = Theme.Dark;
+    /// <summary>MainWindow follows this one (PropertyChanged) and resizes itself.</summary>
+    [ObservableProperty] private WindowSize _selectedWindowSize = WindowSize.Compact;
     [ObservableProperty] private bool     _isCustomThemeVisible;
     [ObservableProperty] private string   _customAccentHex      = CustomThemePalette.DefaultHex;
     [ObservableProperty] private string   _customAccentHexInput = CustomThemePalette.DefaultHex;
@@ -172,6 +174,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public event EventHandler<AppSettings>? SettingsImported;
 
     public Language[] LanguageOptions { get; } = [Language.English, Language.Turkish];
+    public WindowSize[] WindowSizeOptions { get; } = [WindowSize.Compact, WindowSize.Medium, WindowSize.Large];
     public Theme[]    ThemeOptions    { get; } =
     [
         Theme.Dark, Theme.Black,
@@ -197,6 +200,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     // Set by MainViewModel after Initialize so Export/Import can serialize a snapshot.
+    // Where an in-app update keeps a copy of the settings; tests set their own.
+    internal string BackupDirectory { get; set; } = SettingsBackup.Folder;
     internal Func<AppSettings>? SnapshotProvider { get; set; }
 
     // Set by App once the hotkey service is attached to the window. App owns
@@ -228,7 +233,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         string purgeHotkey, string timerHotkey, string autoPurgeHotkey,
         bool timerIdleOffEnabled = false, int timerIdleOffMinutes = 10, bool timerOffOnBattery = false,
         bool notifyOnAutoClean = true, bool includeBetaUpdates = false,
-        string? customAccentHex = null, bool customThemePureBlack = true)
+        string? customAccentHex = null, bool customThemePureBlack = true,
+        WindowSize windowSize = WindowSize.Compact)
     {
         using (new InitScope(v => _isInitializing = v))
         {
@@ -242,6 +248,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             IncludeBetaUpdates   = includeBetaUpdates;
             _updateService.IncludePreReleases = includeBetaUpdates;
             SelectedTheme        = theme;
+            SelectedWindowSize   = windowSize;
             SyncCustomColorFromHex(CustomThemePalette.NormalizeHex(customAccentHex));
             CustomThemePureBlack = customThemePureBlack;
             CustomThemePalette.Configure(CustomAccentHex, CustomThemePureBlack);
@@ -317,6 +324,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     // still-in-flight read that returns later won't overwrite RecentLogs.
     partial void OnIsOpenChanged(bool value)
     {
+        // The program that held a hotkey may be closed by now: try again, so
+        // the warning shown is true.
+        if (value && _refusedHotkeys.Count > 0 && RecordingHotkeyId is null) RegisterAll();
+
         if (value) _ = LoadLogTailAsync();
         else       System.Threading.Interlocked.Increment(ref _logReadTicket);
 
@@ -427,38 +438,69 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         RecordingHotkeyId = null;
-        if (RegisterHotkey(id, text))
+        bool accepted = RegisterHotkey(id, text);
+        if (accepted)
         {
             // Property change → OnXHotkeyTextChanged → SettingsChanged →
             // MainViewModel.PersistSettings writes it to the registry.
             SetHotkeyText(id, text);
-            HotkeyError = string.Empty;
             Logger.Info($"Hotkey '{id}' rebound to {text}");
         }
         else
         {
-            HotkeyError = _localization.GetString("Str_Settings_HotkeyTaken");
             Logger.Warn($"Hotkey '{id}': {text} refused by RegisterHotKey, keeping previous binding");
         }
         RegisterAll();
+        // About the combo just pressed, so it goes over what RegisterAll says.
+        if (!accepted) HotkeyError = _localization.GetString("Str_Settings_HotkeyTaken");
     }
+
+    /// <summary>
+    /// The first registration at start-up, before Initialize has filled the
+    /// texts. A hotkey another program holds is named in the Hotkeys group;
+    /// it used to be a log line only, and Settings showed the dead hotkey as
+    /// if it worked.
+    /// </summary>
+    internal void RegisterSavedHotkeys(AppSettings saved) => RegisterEach(
+    [
+        (HotkeyIdPurge,     saved.PurgeHotkey),
+        (HotkeyIdTimer,     saved.TimerHotkey),
+        (HotkeyIdAutoPurge, saved.AutoPurgeHotkey),
+    ]);
 
     // Re-registers whatever the texts currently hold. Register replaces an
     // existing registration for the same id, so this is safe to call after
-    // a successful rebind or an import too. Returns false if any failed
-    // (true when no registrar is attached yet: nothing to re-apply).
-    private bool RegisterAll()
+    // a successful rebind or an import too.
+    private void RegisterAll() => RegisterEach(HotkeyIds.Select(id => (id, HotkeyText(id))));
+
+    // The hotkeys that did not register the last time, as shown to the user.
+    private List<string> _refusedHotkeys = [];
+
+    // Registers each one and says which were refused (HotkeyError is empty
+    // when all of them work). No registrar attached yet: nothing to do.
+    private void RegisterEach(IEnumerable<(string Id, string Text)> hotkeys)
     {
-        if (RegisterHotkey is null) return true;
-        bool ok = true;
-        foreach (string id in HotkeyIds)
+        if (RegisterHotkey is null) return;
+        var refused = new List<string>();
+        foreach (var (id, text) in hotkeys)
         {
-            string text = HotkeyText(id);
             if (RegisterHotkey(id, text)) continue;
-            ok = false;
+            refused.Add(text);
             Logger.Warn($"Hotkey '{id}': could not register {text}");
         }
-        return ok;
+        _refusedHotkeys = refused;
+        ShowRefusedHotkeys();
+    }
+
+    private void ShowRefusedHotkeys()
+    {
+        // A saved text that is no hotkey at all is refused too, but not
+        // because of another program.
+        var taken = _refusedHotkeys.Where(t => HotkeyBinding.Parse(t) is not null).ToList();
+        HotkeyError =
+            taken.Count > 0           ? string.Format(CultureInfo.CurrentCulture, _localization.GetString("Str_Settings_HotkeysTaken"), string.Join(", ", taken))
+          : _refusedHotkeys.Count > 0 ? _localization.GetString("Str_Settings_HotkeyUnsupported")
+          :                             string.Empty;
     }
 
     partial void OnPurgeHotkeyTextChanged(string value)
@@ -507,6 +549,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (_isInitializing) return;
         _localization.SetLanguage(value);
+        if (_refusedHotkeys.Count > 0 && RecordingHotkeyId is null) ShowRefusedHotkeys();
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -573,6 +616,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_isInitializing) return;
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    partial void OnSelectedWindowSizeChanged(WindowSize value)
+    {
+        if (_isInitializing) return;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>MainWindow: this screen has no room for the chosen size; a smaller one is shown.</summary>
+    internal void ReportWindowSizeTooBig() => UpdateStatus = _localization.GetString("Str_Settings_SizeTooBig");
 
     partial void OnSelectedThemeChanged(Theme value)
     {
@@ -778,6 +830,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void ImportSettings()
     {
         var dlg = new OpenFileDialog { Filter = "JSON (*.json)|*.json" };
+        // The copies made before in-app updates: one click away at the left,
+        // and where the dialog starts for someone who never picked a folder.
+        if (Directory.Exists(BackupDirectory))
+        {
+            dlg.DefaultDirectory = BackupDirectory;
+            dlg.CustomPlaces.Add(new FileDialogCustomPlace(BackupDirectory));
+        }
         if (dlg.ShowDialog() != true) return;
 
         try
@@ -820,6 +879,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             {
                 SelectedLanguage = imported.Language;
                 SelectedTheme    = imported.Theme;
+                SelectedWindowSize = imported.WindowSize;
             }
         }
 
@@ -833,9 +893,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         // The import set the hotkey texts through Initialize (no change
         // events), so the global registrations still held the old combos.
-        HotkeyError = RegisterAll()
-            ? string.Empty
-            : _localization.GetString("Str_Settings_HotkeyTaken");
+        RegisterAll();
 
         UpdateStatus = _localization.GetString("Str_Settings_ImportOk");
 
@@ -981,6 +1039,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             await _updateService
                 .DownloadAsync(_pendingAssetUrl!, targetPath, _pendingSha256!, progress, cts.Token)
                 .ConfigureAwait(true);
+
+            if (SnapshotProvider is not null)
+                SettingsBackup.Write(SnapshotProvider(), UpdateService.CurrentVersion(), BackupDirectory);
 
             UpdateStatus = _localization.GetString("Str_Settings_LaunchingInstaller");
 
