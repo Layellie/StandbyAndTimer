@@ -69,12 +69,6 @@ If the values differ, delete the file and download it again from this page.
 
 Windows 10 (21H1 or later) or Windows 11, 64 bit, administrator rights. You do not need to install .NET; the installer includes everything.
 
-Once the package is approved on winget you can also install it with:
-
-```powershell
-winget install Layellie.StandbyAndTimer
-```
-
 ## Versions
 
 Release notes for every version are on the [Releases page](https://github.com/Layellie/StandbyAndTimer/releases). The app checks for updates on launch and can install them for you. The original WinForms version is kept as [`v1.0.0`](https://github.com/Layellie/StandbyAndTimer/releases/tag/v1.0.0) on the [`winforms-archive`](https://github.com/Layellie/StandbyAndTimer/tree/winforms-archive) branch.
@@ -155,12 +149,6 @@ Değerler farklıysa dosyayı silip bu sayfadan yeniden indirin.
 ## Gereksinimler
 
 Windows 10 (21H1 ve sonrası) ya da Windows 11, 64 bit, yönetici yetkisi. .NET kurmanıza gerek yoktur; kurulum dosyası gereken her şeyi içerir.
-
-Paket winget'te onaylandığında şu komutla da kurabilirsiniz:
-
-```powershell
-winget install Layellie.StandbyAndTimer
-```
 
 ## Sürümler
 

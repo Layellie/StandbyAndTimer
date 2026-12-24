@@ -12,6 +12,14 @@ internal static class TestLogSetup
 
     [ModuleInitializer]
     internal static void Init() => Environment.SetEnvironmentVariable(Logger.LogDirVariable, Dir);
+
+    // Other tests log in parallel: read while they may be appending.
+    internal static string ReadLog()
+    {
+        using var stream = new FileStream(Logger.LogFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
 }
 
 public class TestLogSetupTests
@@ -22,9 +30,6 @@ public class TestLogSetupTests
         Logger.Info("test log redirect check");
 
         Assert.StartsWith(TestLogSetup.Dir, Logger.LogFilePath, StringComparison.OrdinalIgnoreCase);
-        // Other tests log in parallel: read while they may be appending.
-        using var stream = new FileStream(Logger.LogFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(stream);
-        Assert.Contains("test log redirect check", reader.ReadToEnd());
+        Assert.Contains("test log redirect check", TestLogSetup.ReadLog());
     }
 }

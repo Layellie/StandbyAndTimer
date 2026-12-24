@@ -143,7 +143,7 @@ internal sealed class AutoStartService : IAutoStartService
     // all surface as `false` so the caller can show the user a failure status
     // — previously the result was swallowed and a failed AutoStart toggle
     // would silently leave the UI checkbox ON with no scheduled task behind it.
-    private static Task<bool> RunSchtasksAsync(string args) => Task.Run(() =>
+    internal static Task<bool> RunSchtasksAsync(string args) => Task.Run(() =>
     {
         try
         {
@@ -155,9 +155,12 @@ internal sealed class AutoStartService : IAutoStartService
                 CreateNoWindow = true
             };
             using var p = Process.Start(psi);
-            if (p is null) return false;
-            if (!p.WaitForExit(5_000)) return false;
-            return p.ExitCode == 0;
+            string? failure = p is null ? "did not start"
+                : !p.WaitForExit(5_000) ? "no answer within 5 s"
+                : p.ExitCode != 0 ? $"exit code {p.ExitCode}"
+                : null;
+            if (failure is not null) Logger.Warn($"schtasks ({args}): {failure}");
+            return failure is null;
         }
         catch (Exception ex)
         {

@@ -8,7 +8,7 @@ namespace StandbyAndTimer.Tests;
 // are on them, in both languages.
 public class WelcomeTextTests
 {
-    private static Dictionary<string, string> Strings(string culture)
+    internal static Dictionary<string, string> Strings(string culture)
     {
         string dir = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(dir, "StandbyAndTimer.slnx")))
