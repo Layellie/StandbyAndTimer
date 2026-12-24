@@ -33,7 +33,7 @@
                     <TextBlock Text="{Binding ClearableUnit}"
                                FontSize="13"
                                VerticalAlignment="Bottom"
-                               Margin="5,0,0,5"
+                               Margin="{DynamicResource SizeMemoryUnit}"
                                Foreground="{DynamicResource AppFgDim}"/>
                 </StackPanel>
 

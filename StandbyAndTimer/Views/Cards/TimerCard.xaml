@@ -163,7 +163,7 @@
                                FontWeight="Light"
                                Foreground="{DynamicResource AppFgDim}"
                                VerticalAlignment="Bottom"
-                               Margin="5,0,0,8"/>
+                               Margin="{DynamicResource SizeTimerUnit}"/>
                 </StackPanel>
                 <!-- The primary display's refresh rate (spec §10.3), on the
                      value's baseline; slight right inset aligns the glyph with
@@ -173,7 +173,7 @@
                            Foreground="{DynamicResource AppFgDim}"
                            HorizontalAlignment="Right"
                            VerticalAlignment="Bottom"
-                           Margin="0,0,3,9"
+                           Margin="{DynamicResource SizeTimerRefresh}"
                            ToolTip="{DynamicResource Str_Card_RefreshTip}"/>
             </Grid>
 

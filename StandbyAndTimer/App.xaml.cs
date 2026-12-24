@@ -107,7 +107,7 @@ public partial class App : Application
         // 5. The window (hidden with "-hidden": the auto-start), the tray,
         //    the listener for second launches, the hotkeys.
         bool startHidden = e.Args.Contains("-hidden");
-        CreateWindow(startHidden);
+        CreateWindow(startHidden, saved.WindowSize);
         ShowWindowAndTray(startHidden);
         StartShowWindowListener(_showWindowSignal!, _showWindowSignalCts!.Token);
         RegisterHotkeys(saved);
@@ -122,20 +122,23 @@ public partial class App : Application
             _ = WarmUpWindowAsync(viewModelReady);
     }
 
-    // After Windows' own start-up rush, and never while a listed game runs.
+    // After Windows' own start-up rush, and never over a fullscreen game. Not
+    // "while a listed game runs": a listed program that always runs (an
+    // overlay, a launcher) put it off for good.
     private static readonly TimeSpan WarmUpDelay = TimeSpan.FromSeconds(30);
 
     private async Task WarmUpWindowAsync(Task viewModelReady)
     {
         try
         {
+            var detection = _services!.GetRequiredService<IGameDetectionService>();
             await viewModelReady.ConfigureAwait(true);
             do
             {
                 await Task.Delay(WarmUpDelay).ConfigureAwait(true);
                 if (_mainWindow is null || _mainWindow.HasBeenShown) return;
             }
-            while (_viewModel!.GameSessionActive);
+            while (detection.GameInFront);
             await Dispatcher.InvokeAsync(_mainWindow.WarmUp, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -259,7 +262,7 @@ public partial class App : Application
         tray.BalloonClicked   += OnTrayBalloonClicked;
     }
 
-    private void CreateWindow(bool startHidden)
+    private void CreateWindow(bool startHidden, WindowSize size)
     {
         // Started hidden (auto-start): no GPU until the window is first
         // shown (MainWindow.UseGpu, once it is on screen). Otherwise WPF
@@ -273,7 +276,7 @@ public partial class App : Application
         // Window / taskbar icon: none set, so WPF takes the exe's own icon
         // (every size, no decoding); Icon="/app_icon.ico" decoded all eight
         // images first (~65 ms measured).
-        _mainWindow = new MainWindow(_viewModel!);
+        _mainWindow = new MainWindow(_viewModel!, size);
         _mainWindow.MinimizedToTrayOnClose += OnMinimizedToTrayOnClose;
         // The saved theme was applied before ThemeChanged was subscribed, so
         // hand the tray its starting palette explicitly.
@@ -345,16 +348,11 @@ public partial class App : Application
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
 
-        RegisterHotkeyFromSetting(hotkeys, SettingsViewModel.HotkeyIdPurge, savedSettings.PurgeHotkey,
-            HandlerFor(SettingsViewModel.HotkeyIdPurge));
-        RegisterHotkeyFromSetting(hotkeys, SettingsViewModel.HotkeyIdTimer, savedSettings.TimerHotkey,
-            HandlerFor(SettingsViewModel.HotkeyIdTimer));
-        RegisterHotkeyFromSetting(hotkeys, SettingsViewModel.HotkeyIdAutoPurge, savedSettings.AutoPurgeHotkey,
-            HandlerFor(SettingsViewModel.HotkeyIdAutoPurge));
-
-        // Settings → Hotkeys rebinding goes through the same registration path.
+        // Start-up and Settings → Hotkeys use the same registration path;
+        // Settings names the ones another program holds.
         vm.Settings.RegisterHotkey   = (id, text) => RegisterHotkeyFromSetting(hotkeys, id, text, HandlerFor(id));
         vm.Settings.UnregisterHotkey = hotkeys.Unregister;
+        vm.Settings.RegisterSavedHotkeys(savedSettings);
         Mark("hotkeys registered");
     }
 

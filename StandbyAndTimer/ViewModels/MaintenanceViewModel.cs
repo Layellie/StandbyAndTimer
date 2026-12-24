@@ -415,6 +415,23 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
 
     [RelayCommand(CanExecute = nameof(CanRescan))] private Task RescanAsync() => RefreshAsync();
 
+    /// <summary>A listed game started or closed: locks or unlocks the rows that wait for it, without a scan.</summary>
+    internal void UpdateGameBlock()
+    {
+        if (IsCleaning) return;   // the clean asks before each row and rescans at its end
+        bool gameRunning = AnyGameRunning();
+        foreach (var row in Rows)
+        {
+            bool blocked = gameRunning && row.Target.BlockedWhileGameRuns;
+            if (row.IsBlocked == blocked) continue;
+            row.IsBlocked = blocked;
+            row.Tip = RowTip(row);
+        }
+    }
+
+    private string RowTip(CleanupRowViewModel row) =>
+        _loc.GetString(row.IsBlocked ? "Str_Maint_BlockedGame" : "Str_CleanTip_" + row.Id);
+
     internal async Task RefreshAsync(bool keepResults = false)
     {
         _scanCts?.Cancel();
@@ -455,7 +472,7 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
             row.Scan = null;
             row.SizeText = _loc.GetString("Str_Maint_ReadError");
         }
-        row.Tip = _loc.GetString(row.IsBlocked ? "Str_Maint_BlockedGame" : "Str_CleanTip_" + row.Id);
+        row.Tip = RowTip(row);
     }
 
     private async Task ScanDownloadsAsync(CancellationToken ct)
@@ -550,10 +567,20 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
         _scanCts?.Cancel();
         var stats = Stats;
         long total = 0;
+        bool cleanedAny = false;
         try
         {
             foreach (var row in rows)
             {
+                // Asked again here: a game may have been started since the scan.
+                if (row.Target.BlockedWhileGameRuns && AnyGameRunning())
+                {
+                    row.IsBlocked = true;
+                    row.Tip = RowTip(row);
+                    Logger.Info($"Cleanup {row.Id}: skipped, a game runs");
+                    continue;
+                }
+                cleanedAny = true;
                 row.LastResult = null;
                 row.ResultText = _loc.GetString("Str_Maint_Cleaning");
                 try
@@ -574,7 +601,9 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
             }
             _store.Save(stats);
             RefreshHistory();
-            StatusRequested?.Invoke(this, string.Format(CultureInfo.CurrentCulture, _loc.GetString(doneKey), SizeText(total)));
+            StatusRequested?.Invoke(this, cleanedAny
+                ? string.Format(CultureInfo.CurrentCulture, _loc.GetString(doneKey), SizeText(total))
+                : _loc.GetString("Str_Maint_BlockedGame"));
         }
         finally { IsCleaning = false; }
         // Rescan only while the tab is shown: selecting it again scans anyway,
@@ -658,17 +687,14 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
     public event EventHandler<long>? AutoCleaned;
 
     /// <summary>
-    /// Runs the safe cleanups when they are due, once. Skipped while a game
-    /// runs or a clean is already going (it is due again at the next start).
+    /// Runs the safe cleanups when they are due, once. Skipped while a clean
+    /// is already going (it is due again at the next start). The caller waits
+    /// for a fullscreen game; shader caches, which a running game uses, are
+    /// not part of this.
     /// </summary>
     internal async Task<bool> RunAutoIfDueAsync()
     {
         if (IsCleaning || !IsAutoDueNow) return false;
-        if (AnyGameRunning())
-        {
-            Logger.Info("Auto maintenance: a game runs, waiting for the next start");
-            return false;
-        }
 
         var rows = CleanupTargetIds.AutoSafe.Select(id => Rows.FirstOrDefault(r => r.Id == id)).OfType<CleanupRowViewModel>().ToList();
         Logger.Info($"Auto maintenance: cleaning {rows.Count} safe item(s)");

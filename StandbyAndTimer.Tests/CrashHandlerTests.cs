@@ -54,6 +54,51 @@ public class CrashHandlerTests
         Assert.Equal(1, timer.Disposals);
     }
 
+    private static Exception Thrown(string message)
+    {
+        try { throw new InvalidOperationException(message); }
+        catch (InvalidOperationException ex) { return ex; }
+    }
+
+    // The window is modal but the app goes on behind it: an error in the
+    // once-a-second tick opened one more window every second.
+    [Fact]
+    public void An_error_while_the_window_is_open_opens_no_second_one()
+    {
+        var (handler, timer) = Build();
+        int windows = 0;
+
+        bool handled = handler.HandleUiException(Thrown("first"), _ =>
+        {
+            windows++;
+            Assert.True(handler.HandleUiException(Thrown("second"), _ => windows++));
+        });
+
+        Assert.True(handled);
+        Assert.Equal(1, windows);
+        Assert.Equal(0, timer.Disposals);
+    }
+
+    [Fact]
+    public void An_error_that_keeps_coming_back_does_not_reopen_the_window_just_closed()
+    {
+        var (handler, _) = Build();
+        long now = 1_000_000;
+        handler.NowMs = () => now;
+        int windows = 0;
+
+        for (int second = 0; second < 120; second++, now += 1000)
+            Assert.True(handler.HandleUiException(Thrown("tick"), _ => windows++));
+        Assert.Equal(1, windows);
+
+        handler.HandleUiException(new InvalidOperationException("another one"), _ => windows++);
+        Assert.Equal(2, windows);
+
+        now += CrashHandler.SameErrorQuietMs;   // quiet for a while, then again: worth telling
+        handler.HandleUiException(Thrown("tick"), _ => windows++);
+        Assert.Equal(3, windows);
+    }
+
     // The crash text goes into a public GitHub issue: it must say which
     // version crashed and must not carry the account name.
     [Fact]

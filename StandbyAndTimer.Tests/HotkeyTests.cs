@@ -1,4 +1,7 @@
+using System.Windows.Interop;
 using StandbyAndTimer.Core.Models;
+using StandbyAndTimer.Services;
+using StandbyAndTimer.Services.Maintenance;
 using StandbyAndTimer.ViewModels;
 
 namespace StandbyAndTimer.Tests;
@@ -34,6 +37,7 @@ public class HotkeyRebindTests
     {
         _h.Settings.RegisterHotkey   = (id, text) => { _calls.Add($"reg {id}={text}"); return !_taken.Contains(text); };
         _h.Settings.UnregisterHotkey = id => _calls.Add($"unreg {id}");
+        _h.Loc.Texts["Str_Settings_HotkeysTaken"] = "taken: {0}";
     }
 
     private SettingsViewModel S => _h.Settings;
@@ -110,7 +114,99 @@ public class HotkeyRebindTests
 
         Assert.Contains("reg purge=Ctrl+Alt+F9", _calls);
         Assert.Contains("reg timer=Ctrl+Alt+K", _calls);
-        Assert.Equal("Str_Settings_HotkeyTaken", S.HotkeyError);
+        Assert.Equal("taken: Ctrl+Alt+K", S.HotkeyError);
+    }
+
+    // ── A saved hotkey another program already holds ─────────────────────────
+
+    [Fact]
+    public void A_hotkey_taken_at_start_up_is_named_in_the_settings()
+    {
+        S.RegisterSavedHotkeys(new AppSettings { PurgeHotkey = "Ctrl+Alt+F9", TimerHotkey = "Ctrl+Alt+K" });
+
+        Assert.Equal(["reg purge=Ctrl+Alt+F9", "reg timer=Ctrl+Alt+K", "reg autopurge=Ctrl+Alt+O"], _calls);
+        Assert.Equal("taken: Ctrl+Alt+K", S.HotkeyError);
+        Assert.Empty(_h.Store.Saved);
+    }
+
+    [Fact]
+    public void Several_taken_hotkeys_are_all_named()
+    {
+        _taken.Add("Ctrl+Alt+P");
+
+        S.RegisterSavedHotkeys(new AppSettings { TimerHotkey = "Ctrl+Alt+K" });
+
+        Assert.Equal("taken: Ctrl+Alt+P, Ctrl+Alt+K", S.HotkeyError);
+    }
+
+    [Fact]
+    public void Free_hotkeys_at_start_up_show_no_error()
+    {
+        S.RegisterSavedHotkeys(new AppSettings());
+
+        Assert.Empty(S.HotkeyError);
+    }
+
+    [Fact]
+    public void An_unreadable_saved_hotkey_is_not_blamed_on_another_program()
+    {
+        _taken.Add("nonsense");   // the app's registrar refuses what it cannot read
+
+        S.RegisterSavedHotkeys(new AppSettings { PurgeHotkey = "nonsense" });
+
+        Assert.Equal("Str_Settings_HotkeyUnsupported", S.HotkeyError);
+    }
+
+    [Fact]
+    public void Opening_the_settings_tries_a_taken_hotkey_again()
+    {
+        _taken.Add("Ctrl+Alt+P");
+        S.RegisterSavedHotkeys(new AppSettings());
+        _taken.Remove("Ctrl+Alt+P");   // the other program was closed
+        _calls.Clear();
+
+        S.IsOpen = true;
+
+        Assert.Contains("reg purge=Ctrl+Alt+P", _calls);
+        Assert.Empty(S.HotkeyError);
+    }
+
+    [Fact]
+    public void Opening_the_settings_leaves_working_hotkeys_alone()
+    {
+        S.RegisterSavedHotkeys(new AppSettings());
+        _calls.Clear();
+
+        S.IsOpen = true;
+
+        Assert.Empty(_calls);
+    }
+
+    [Fact]
+    public void The_warning_survives_a_cancelled_recording_and_goes_with_a_new_combo()
+    {
+        _taken.Add("Ctrl+Alt+P");
+        S.RegisterSavedHotkeys(new AppSettings());
+
+        S.StartHotkeyRecordingCommand.Execute("timer");
+        S.CancelHotkeyRecording();
+        Assert.Equal("taken: Ctrl+Alt+P", S.HotkeyError);
+
+        S.StartHotkeyRecordingCommand.Execute("purge");
+        S.CompleteHotkeyRecording(Ctrl | Shift, 0x74); // F5
+        Assert.Empty(S.HotkeyError);
+    }
+
+    [Fact]
+    public void The_warning_follows_the_language()
+    {
+        _taken.Add("Ctrl+Alt+P");
+        S.RegisterSavedHotkeys(new AppSettings());
+        _h.Loc.Texts["Str_Settings_HotkeysTaken"] = "dolu: {0}";
+
+        S.SelectedLanguage = S.SelectedLanguage == Language.Turkish ? Language.English : Language.Turkish;
+
+        Assert.Equal("dolu: Ctrl+Alt+P", S.HotkeyError);
     }
 
     [Fact]
@@ -124,4 +220,30 @@ public class HotkeyRebindTests
         _h.Main.ToggleAutoPurgeCommand.Execute(null);
         Assert.Equal(before, _h.Main.AutoPurgeEnabled);
     }
+}
+
+/// <summary>The real RegisterHotKey, with a combination nobody uses.</summary>
+public class HotkeyConflictTests
+{
+    [Fact]
+    public Task A_combo_another_window_holds_is_refused_until_it_is_let_go() => StaTask.Run(() =>
+    {
+        var combo = HotkeyBinding.Parse("Ctrl+Alt+Shift+F24")!;
+        using var otherWindow = MessageOnlyWindow();
+        using var ourWindow   = MessageOnlyWindow();
+        using var other = new HotkeyService();
+        using var ours  = new HotkeyService();
+        other.AttachTo(otherWindow.Handle);
+        ours.AttachTo(ourWindow.Handle);
+        Assert.True(other.Register("other", combo, () => { }));
+
+        Assert.False(ours.Register("purge", combo, () => { }));
+
+        other.Unregister("other");
+        Assert.True(ours.Register("purge", combo, () => { }));
+        return true;
+    });
+
+    private static HwndSource MessageOnlyWindow() =>
+        new(new HwndSourceParameters("hotkey test") { ParentWindow = new IntPtr(-3) }); // HWND_MESSAGE
 }

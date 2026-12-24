@@ -27,6 +27,8 @@ public sealed class AppSettings
     // Custom theme accent colour (#RRGGBB) and base surface (true = OLED #000000, false = Dark #0E0F11).
     public string      CustomAccentHex       { get; set; } = "#2563EB";
     public bool        CustomThemePureBlack  { get; set; } = true;
+    // The main window's size. Compact is the size every version up to 3.0.15 had.
+    public WindowSize  WindowSize            { get; set; }
     public bool        UpdateCheckEnabled    { get; set; } = true;
     // Optional pre-release / beta update channel (off by default).
     public bool        IncludeBetaUpdates    { get; set; }

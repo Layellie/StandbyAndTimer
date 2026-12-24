@@ -34,6 +34,7 @@ internal sealed record DiagnosticsInfo
     public IReadOnlyList<GameEntry> Games   { get; init; } = [];
     public string        Language           { get; init; } = "";
     public string        Theme              { get; init; } = "";
+    public string        WindowSize         { get; init; } = "";
     public bool          IncludeBetaUpdates { get; init; }
     public GamingInfo?   GamingHealth       { get; init; }
 }
@@ -61,7 +62,7 @@ internal static partial class DiagnosticsReport
         sb.AppendLine(inv, $"StandbyAndTimer {appVersion}");
         sb.AppendLine(windows);
         sb.AppendLine(inv, $"{runtime}, administrator: {YesNo(elevated)}");
-        sb.AppendLine(inv, $"Language / theme: {s.Language} / {s.Theme}");
+        sb.AppendLine(inv, $"Language / theme / window: {s.Language} / {s.Theme} / {s.WindowSize}");
         sb.AppendLine(inv, $"Update channel: {(s.IncludeBetaUpdates ? "beta" : "stable")}");
         sb.AppendLine();
 

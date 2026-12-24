@@ -6,8 +6,6 @@
         xmlns:overlays="clr-namespace:StandbyAndTimer.Views.Overlays"
         xmlns:conv="clr-namespace:StandbyAndTimer.Views.Converters"
         Title="StandbyAndTimer"
-        Width="760"
-        Height="520"
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -17,7 +15,8 @@
         FontSize="13"
         UseLayoutRounding="True">
 
-    <!-- UseLayoutRounding: snap every layout slot to whole pixels so centered
+    <!-- Width and Height come from WindowSizes (ApplyWindowSize in the code-behind).
+         UseLayoutRounding: snap every layout slot to whole pixels so centered
          content never lands on half pixels. (It did NOT fix the faint lines
          inside the number inputs; those were anti-aliased ScrollViewer clip
          edges, fixed with RenderOptions.EdgeMode in the templates.)

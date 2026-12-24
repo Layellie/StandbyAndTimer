@@ -48,8 +48,11 @@ internal sealed class GameDetectionService : IGameDetectionService
         // Productivity, creative apps and game launchers
         "photos", "claude", "notion", "figma", "obsidian", "acrobat", "acrord32",
         "excel", "winword", "mspub", "onenote", "blender", "photoshop", "premiere",
-        "afterfx", "resolve", "steamwebhelper", "epicgameslauncher", "battle.net",
+        "afterfx", "resolve", "clipchamp", "steamwebhelper", "epicgameslauncher", "battle.net",
         "riotclientux", "eadesktop", "upc",
+        // In-game overlays: they cover the monitor and always run ("nvidia share"
+        // is the GeForce Experience one, before the NVIDIA app)
+        "nvidia overlay", "nvidia share",
     };
 
     /// <summary>
@@ -136,6 +139,25 @@ internal sealed class GameDetectionService : IGameDetectionService
         GameDetected?.Invoke(this, exePath);
         Logger.Info($"GameDetection: fullscreen process detected — {exePath}");
     }
+
+    public bool GameInFront
+    {
+        get
+        {
+            IntPtr hwnd = NativeMethods.GetForegroundWindow();
+            if (hwnd == IntPtr.Zero || !IsFullscreen(hwnd)) return false;
+            _ = NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
+            return pid != 0 && MayBeGame(ImagePath(pid));
+        }
+    }
+
+    /// <summary>
+    /// Whether a fullscreen window's program may be a game: not one of the
+    /// ignored names (the bare desktop covers the monitor too). An unreadable
+    /// path counts as a game, some protected games refuse the question.
+    /// </summary>
+    internal static bool MayBeGame(string? exePath) =>
+        exePath is null || !IsIgnoredProcess(RunningGames.ShortName(Path.GetFileName(exePath)));
 
     /// <summary>
     /// One poll that found process <paramref name="pid"/> fullscreen in front.

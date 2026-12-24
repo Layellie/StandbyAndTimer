@@ -90,4 +90,28 @@ public class AutoStartTaskTests
         Assert.ThrowsAny<Exception>(() =>
             AutoStartService.Validate(fresh.Replace("<Priority>4</Priority>", "<Priority>99</Priority>")));
     }
+
+    // The status line sends the user to the log, so the reason has to be there.
+    [Fact]
+    public async Task A_failed_schtasks_call_leaves_its_reason_in_the_log()
+    {
+        string noSuchTask = $"StandbyAndTimer.Tests.{Guid.NewGuid():N}";
+
+        Assert.False(await AutoStartService.RunSchtasksAsync($"/query /tn \"{noSuchTask}\""));
+
+        Assert.Contains(TestLogSetup.ReadLog().Split('\n'), l => l.Contains(noSuchTask) && l.Contains("exit code 1"));
+    }
+
+    [Theory]
+    [InlineData("en-US", "details in the log")]
+    [InlineData("tr-TR", "ayrıntı log'da")]
+    public void The_failure_texts_name_no_tool_and_point_to_the_log(string culture, string pointer)
+    {
+        var s = WelcomeTextTests.Strings(culture);
+        foreach (string key in new[] { "Str_Settings_AutoStartFailedOn", "Str_Settings_AutoStartFailedOff" })
+        {
+            Assert.DoesNotContain("schtasks", s[key]);
+            Assert.EndsWith(pointer, s[key]);
+        }
+    }
 }

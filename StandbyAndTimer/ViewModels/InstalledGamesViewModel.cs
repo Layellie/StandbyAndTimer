@@ -29,8 +29,8 @@ public sealed partial class InstalledGameRow : ObservableObject
 }
 
 /// <summary>
-/// Modal picker that scans Steam and Epic libraries for installed games and
-/// adds the ticked ones to the Game Mode list.
+/// Modal picker of SCAN (installed Steam and Epic games) and ADD (programs
+/// open right now); adds the ticked ones to the Game Mode list.
 /// </summary>
 public sealed partial class InstalledGamesViewModel : ObservableObject, IDisposable
 {
@@ -44,8 +44,10 @@ public sealed partial class InstalledGamesViewModel : ObservableObject, IDisposa
         Func<CancellationToken, Task<IReadOnlyList<InstalledGameCandidate>>> scanner,
         Func<InstalledGameCandidate, bool> isAlreadyListed,
         ILocalizationService loc,
-        Action<IReadOnlyList<InstalledGameCandidate>> onAdd)
+        Action<IReadOnlyList<InstalledGameCandidate>> onAdd,
+        bool openPrograms = false)
     {
+        IsOpenPrograms   = openPrograms;
         _scanner         = scanner;
         _isAlreadyListed = isAlreadyListed;
         _loc             = loc;
@@ -63,6 +65,13 @@ public sealed partial class InstalledGamesViewModel : ObservableObject, IDisposa
 
     public ObservableCollection<InstalledGameRow> Items { get; } = [];
 
+    /// <summary>ADD: the list holds the programs open right now, not the Steam / Epic libraries (SCAN).</summary>
+    public bool   IsOpenPrograms { get; }
+    public bool   IsLibraryScan  => !IsOpenPrograms;
+    public string Title    => _loc.GetString(IsOpenPrograms ? "Str_Open_Title"    : "Str_Scan_Title");
+    public string Subtitle => _loc.GetString(IsOpenPrograms ? "Str_Open_Subtitle" : "Str_Scan_Subtitle");
+    private string EmptyText => _loc.GetString(IsOpenPrograms ? "Str_Open_Empty"  : "Str_Scan_Empty");
+
     [ObservableProperty] private bool   _isLoading;
     [ObservableProperty] private string _message = "";
     [ObservableProperty] private string _selectedText = "";
@@ -70,7 +79,7 @@ public sealed partial class InstalledGamesViewModel : ObservableObject, IDisposa
     internal async Task LoadAsync()
     {
         IsLoading = true;
-        Message   = _loc.GetString("Str_Scan_Loading");
+        Message   = _loc.GetString(IsOpenPrograms ? "Str_Open_Loading" : "Str_Scan_Loading");
         foreach (var r in Items) r.PropertyChanged -= OnRowChanged;
         Items.Clear();
         try
@@ -80,16 +89,17 @@ public sealed partial class InstalledGamesViewModel : ObservableObject, IDisposa
             {
                 if (_isAlreadyListed(c)) continue;
                 var row = new InstalledGameRow(c, alreadyAdded: false, c.Source);
+                if (IsOpenPrograms) row.IsChecked = false;   // most open programs are no games
                 row.PropertyChanged += OnRowChanged;
                 Items.Add(row);
             }
-            Message = Items.Count == 0 ? _loc.GetString("Str_Scan_Empty") : "";
+            Message = Items.Count == 0 ? EmptyText : "";
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             Logger.Warn($"InstalledGamesViewModel.LoadAsync: {ex.Message}");
-            Message = _loc.GetString("Str_Scan_Empty");
+            Message = EmptyText;
         }
         finally
         {

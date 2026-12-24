@@ -74,6 +74,7 @@
     <!-- Game mode -->
     <sys:String x:Key="Str_Game_Mode">GAME MODE</sys:String>
     <sys:String x:Key="Str_Game_Add">ADD</sys:String>
+    <sys:String x:Key="Str_Game_AddTip">Add a game that is open right now, or pick its .exe</sys:String>
     <sys:String x:Key="Str_Game_Del">DEL</sys:String>
     <sys:String x:Key="Str_Game_Scan">SCAN</sys:String>
     <sys:String x:Key="Str_Game_ScanTip">Scan Steam and Epic Games libraries for installed games</sys:String>
@@ -115,7 +116,7 @@
     <sys:String x:Key="Str_Status_GameSortManualFromDrag">Order saved; automatic most-played sort is off</sys:String>
     <sys:String x:Key="Str_Settings_ResetDefaults">Reset defaults</sys:String>
     <sys:String x:Key="Str_Settings_ResetConfirm">Sure? Press again</sys:String>
-    <sys:String x:Key="Str_Settings_ResetTip">Puts thresholds, purge options, timer lock, notifications, hotkeys, theme and startup back to their defaults. Your game list and its rules, the language and this PC's system settings are kept.</sys:String>
+    <sys:String x:Key="Str_Settings_ResetTip">Puts thresholds, purge options, timer lock, notifications, hotkeys, theme, window size and startup back to their defaults. Your game list and its rules, the language and this PC's system settings are kept.</sys:String>
     <sys:String x:Key="Str_Settings_ResetDone">Settings reset to defaults</sys:String>
     <sys:String x:Key="Str_Settings_ResetFailed">Could not reset the settings; details in the log</sys:String>
     <sys:String x:Key="Str_Game_AutoTag">AUTO</sys:String>
@@ -133,6 +134,11 @@
     <sys:String x:Key="Str_Game_AutoPurgeTip">When off, automatic purges pause while this game runs. The purge button and the hotkey still work.</sys:String>
     <sys:String x:Key="Str_Scan_Title">Installed games</sys:String>
     <sys:String x:Key="Str_Scan_Subtitle">Found in your Steam and Epic Games libraries; tick the ones to add</sys:String>
+    <sys:String x:Key="Str_Open_Title">Add a game</sys:String>
+    <sys:String x:Key="Str_Open_Subtitle">Programs open right now; start the game first, then tick it here</sys:String>
+    <sys:String x:Key="Str_Open_Loading">Looking for open programs…</sys:String>
+    <sys:String x:Key="Str_Open_Empty">No other program is open. Start the game and open this again, or pick its .exe.</sys:String>
+    <sys:String x:Key="Str_Open_Browse">Pick an .exe…</sys:String>
     <sys:String x:Key="Str_Scan_Loading">Scanning libraries…</sys:String>
     <sys:String x:Key="Str_Scan_Empty">No installed Steam or Epic games found.</sys:String>
     <sys:String x:Key="Str_Scan_Selected">{0} selected</sys:String>
@@ -149,6 +155,12 @@
     <sys:String x:Key="Str_Settings_LaunchOnStartup">Launch on Startup (Minimized)</sys:String>
     <sys:String x:Key="Str_Settings_Language">Language</sys:String>
     <sys:String x:Key="Str_Settings_Theme">Theme</sys:String>
+    <sys:String x:Key="Str_Settings_Size">Window size</sys:String>
+    <sys:String x:Key="Str_Settings_SizeTip">Window size. The bigger ones show the same things with more room between them.</sys:String>
+    <sys:String x:Key="Str_Settings_SizeTooBig">This screen is too small for that size; the biggest one that fits is used</sys:String>
+    <sys:String x:Key="Str_Size_Compact">Compact</sys:String>
+    <sys:String x:Key="Str_Size_Medium">Medium</sys:String>
+    <sys:String x:Key="Str_Size_Large">Large</sys:String>
     <sys:String x:Key="Str_Theme_Dark">Dark</sys:String>
     <sys:String x:Key="Str_Theme_Light">Light</sys:String>
     <sys:String x:Key="Str_Theme_Black">Black</sys:String>
@@ -198,8 +210,8 @@
     <sys:String x:Key="Str_Settings_ExportOk">Settings exported</sys:String>
     <sys:String x:Key="Str_Settings_ImportOk">Settings imported</sys:String>
     <sys:String x:Key="Str_Settings_ImportFail">Import failed</sys:String>
-    <sys:String x:Key="Str_Settings_AutoStartFailedOn">Could not enable auto-start (schtasks failed)</sys:String>
-    <sys:String x:Key="Str_Settings_AutoStartFailedOff">Could not disable auto-start (schtasks failed)</sys:String>
+    <sys:String x:Key="Str_Settings_AutoStartFailedOn">Could not enable auto-start; details in the log</sys:String>
+    <sys:String x:Key="Str_Settings_AutoStartFailedOff">Could not disable auto-start; details in the log</sys:String>
     <sys:String x:Key="Str_Settings_BackupSection">BACKUP &amp; MAINTENANCE</sys:String>
     <sys:String x:Key="Str_Settings_OpenLog">Open Log Folder</sys:String>
 
@@ -323,6 +335,10 @@
     <sys:String x:Key="Str_Status_GameAdded">Game added</sys:String>
     <sys:String x:Key="Str_Status_GameExists">Game is already in the list</sys:String>
     <sys:String x:Key="Str_Status_GameRemoved">Game removed</sys:String>
+    <sys:String x:Key="Str_Status_UndoRemove">Undo: {0}</sys:String>
+    <sys:String x:Key="Str_Status_UndoRemoveTip">Put the removed game back in the list with its name and rules</sys:String>
+    <sys:String x:Key="Str_Status_GameRestored">{0} is back in the list</sys:String>
+    <sys:String x:Key="Str_Status_GamesAdded">{0} games added</sys:String>
     <sys:String x:Key="Str_Status_UpdateAvailable">Update available</sys:String>
     <sys:String x:Key="Str_Status_UpdateAvailableTip">Click to view release notes and install</sys:String>
 
@@ -362,7 +378,7 @@
     <sys:String x:Key="Str_Help_Standby9">The bar on the Standby memory card shows Standby (accent, anchored left), In-use (grey) and Free (track) at a glance; hover it for exact numbers. While AUTO PURGE is on, the high-contrast notch marks your free-memory threshold.</sys:String>
     <sys:String x:Key="Str_Help_GameTitle">GAME MODE</sys:String>
     <sys:String x:Key="Str_Help_Game1">With Game Mode on, a listed game that runs gets the priority you picked for it (High by default) and all CPU cores, and Windows' background throttling (EcoQoS) is switched off for it.</sys:String>
-    <sys:String x:Key="Str_Help_Game2">To add a game, press ADD or drag its .exe onto the list. The app also finds games running fullscreen and adds them with an AUTO tag; delete an AUTO game and it is never added again. Games are recognised by their .exe name.</sys:String>
+    <sys:String x:Key="Str_Help_Game2">To add a game, start it, press ADD and tick it among the open programs; you can also pick its .exe there or drag the .exe onto the list. The app also finds games running fullscreen and adds them with an AUTO tag; delete an AUTO game and it is never added again. Removed a game by mistake? Undo at the bottom of the window puts it back for 10 seconds, with its rules. Games are recognised by their .exe name.</sys:String>
     <sys:String x:Key="Str_Help_Game3">Select a game in the list and the rules below apply to that game only. "Priority": High, Above normal (Discord, OBS and audio are squeezed less) or Don't change (the app leaves the game alone; pick it if you use a tool such as Process Lasso). Priority is Game Mode's job, so it is greyed while Game Mode is off; a change applies the next time the game starts. With "Auto purge while it runs" off, automatic purges pause while that game runs.</sys:String>
     <sys:String x:Key="Str_Help_Game4">"Purge once": At start purges the standby list once when that game starts, before it fills RAM; At exit purges once when it closes, freeing the cache it left behind. No thresholds to set; works with AUTO PURGE off. "Timer on while it runs": with the IN GAME lock, only the games that have it ticked turn the timer on.</sys:String>
     <sys:String x:Key="Str_Help_Game5">Double-click a game in the list to start it. Even though the app runs as administrator, the game starts with your normal rights (like opening it from the desktop), so the Steam overlay and anti-cheat are not affected.</sys:String>
@@ -375,10 +391,10 @@
     <sys:String x:Key="Str_Help_MoreTitle">SETTINGS AND MORE</sys:String>
     <sys:String x:Key="Str_Help_More1">Launch on startup: starts in the tray through Task Scheduler when you sign in to Windows.</sys:String>
     <sys:String x:Key="Str_Help_More2">Updates: the app checks GitHub on launch; enable Beta next to the toggle to include pre-releases. Click the update notification or bottom-right badge to view What's New, and cancel an in-progress download anytime. Every installer is verified with SHA-256 before running.</sys:String>
-    <sys:String x:Key="Str_Help_More3">Export / Import Settings saves every setting and the game list to a file, to move them to another PC or keep a backup. "Reset defaults" (next to GENERAL, press twice) puts the settings back to the defaults and keeps your game list.</sys:String>
+    <sys:String x:Key="Str_Help_More3">Export / Import Settings saves every setting and the game list to a file, to move them to another PC or keep a backup. Before an update from inside the app, a copy is saved by itself (the last three are kept): Open Log Folder → backups. "Reset defaults" (next to GENERAL, press twice) puts the settings back to the defaults and keeps your game list.</sys:String>
     <sys:String x:Key="Str_Help_More4">If something goes wrong: Settings → Open Log Folder. Uninstalling also removes the settings and the logs.</sys:String>
     <sys:String x:Key="Str_Help_More5">The app runs as administrator: the timer, the memory purge and game priority need it.</sys:String>
-    <sys:String x:Key="Str_Help_More6">Appearance: Settings → Theme offers 16 curated themes (Dark, Black, OLED Mint / Lime / Red / Scarlet / Orange / Liberty Blue / Cyan, Midnight, Crimson, Amethyst, Amber, Nord, Light, White), Custom (pick any HEX/RGB accent on OLED or Dark with automatic contrast), and System; the tray menu and active tray icon follow the selected theme automatically.</sys:String>
+    <sys:String x:Key="Str_Help_More6">Appearance: Settings → Theme offers 16 curated themes (Dark, Black, OLED Mint / Lime / Red / Scarlet / Orange / Liberty Blue / Cyan, Midnight, Crimson, Amethyst, Amber, Nord, Light, White), Custom (pick any HEX/RGB accent on OLED or Dark with automatic contrast), and System; the tray menu and active tray icon follow the selected theme automatically. The box left of the theme sets the window size: Compact, Medium or Large.</sys:String>
 
     <!-- Single instance guard -->
     <sys:String x:Key="Str_AlreadyRunning" xml:space="preserve">Application is already running in the background.&#x0a;Look for the icon in the system tray.</sys:String>
@@ -391,7 +407,7 @@
 
     <!-- First-run wizard -->
     <sys:String x:Key="Str_Wizard_Title">Welcome to StandbyAndTimer</sys:String>
-    <sys:String x:Key="Str_Wizard_Body" xml:space="preserve">Quick 30-second tour:&#x0a;&#x0a;1. Press TIMER to set the system clock to 0.5 ms: lower input lag, smoother audio. To have it turn on at every start, click UNLOCKED on the Timer card to lock it.&#x0a;&#x0a;2. AUTO PURGE is off by default and most people don't need it. If your games stutter when RAM fills up, press RECOMMENDED to fill in the limits and turn it on.&#x0a;&#x0a;3. GAME MODE gives the games in its list High priority and all CPU cores while they run. SCAN finds your Steam and Epic games, ADD picks an .exe yourself. Games you play fullscreen are added on their own, tagged AUTO.&#x0a;&#x0a;Everything runs from the tray: when you close the window, pick Run in Background and the app keeps working.</sys:String>
+    <sys:String x:Key="Str_Wizard_Body" xml:space="preserve">Quick 30-second tour:&#x0a;&#x0a;1. Press TIMER to set the system clock to 0.5 ms: lower input lag, smoother audio. To have it turn on at every start, click UNLOCKED on the Timer card to lock it.&#x0a;&#x0a;2. AUTO PURGE is off by default and most people don't need it. If your games stutter when RAM fills up, press RECOMMENDED to fill in the limits and turn it on.&#x0a;&#x0a;3. GAME MODE gives the games in its list High priority and all CPU cores while they run. SCAN finds your Steam and Epic games, ADD lists the programs open right now. Games you play fullscreen are added on their own, tagged AUTO.&#x0a;&#x0a;Everything runs from the tray: when you close the window, pick Run in Background and the app keeps working.</sys:String>
     <sys:String x:Key="Str_Wizard_Finish">Got it</sys:String>
 
     <!-- Crash reporter -->
@@ -449,6 +465,7 @@
     <sys:String x:Key="Str_Settings_HotkeyUnsupported">Key not supported. Use A–Z, 0–9 or F1–F24.</sys:String>
     <sys:String x:Key="Str_Settings_HotkeyDuplicate">Already assigned to the other action.</sys:String>
     <sys:String x:Key="Str_Settings_HotkeyTaken">In use by another application.</sys:String>
+    <sys:String x:Key="Str_Settings_HotkeysTaken">In use by another app: {0}</sys:String>
 
     <!-- Tabs + Settings page (landscape layout) -->
     <sys:String x:Key="Str_Tab_Status">Status</sys:String>
@@ -560,7 +577,7 @@
     <sys:String x:Key="Str_Auto_ReviewTitle">REVIEW FIRST</sys:String>
     <sys:String x:Key="Str_Auto_ReviewHint">Your call: these can matter to you.</sys:String>
     <sys:String x:Key="Str_Auto_Enable">Run the safe cleanup by itself</sys:String>
-    <sys:String x:Key="Str_Auto_EnableTip">At the first start of the app after the chosen number of days, the SAFE items are cleaned. Nothing runs in the background, a running game moves it to the next start, and shader caches are never part of it.</sys:String>
+    <sys:String x:Key="Str_Auto_EnableTip">At the first start of the app after the chosen number of days, the SAFE items are cleaned. Nothing runs in the background, it waits while a fullscreen game is in front, and shader caches are never part of it.</sys:String>
     <sys:String x:Key="Str_Auto_Every_1">Every day</sys:String>
     <sys:String x:Key="Str_Auto_Every_7">Every week</sys:String>
     <sys:String x:Key="Str_Auto_Every_14">Every 2 weeks</sys:String>
@@ -569,7 +586,7 @@
     <sys:String x:Key="Str_Status_AutoCleanDone">Auto maintenance cleaned {0}</sys:String>
     <sys:String x:Key="Str_Tray_NotifyAutoCleanTitle">Auto maintenance</sys:String>
     <sys:String x:Key="Str_Tray_NotifyAutoCleanBody">Cleaned {0} of safe leftovers</sys:String>
-    <sys:String x:Key="Str_HelpM_Auto">Auto maintenance (next to Rescan): the SAFE section (temporary files, logs, crash reports, Delivery Optimization, Windows Update leftovers) is ticked, the REVIEW FIRST section (Recycle Bin, previous Windows, driver installers, system dumps) is yours to tick. Shader caches are left out on purpose: a game would rebuild them the next time it starts. Optionally the SAFE section runs by itself the first time the app starts after the days you choose (never while a game runs, never in the background).</sys:String>
+    <sys:String x:Key="Str_HelpM_Auto">Auto maintenance (next to Rescan): the SAFE section (temporary files, logs, crash reports, Delivery Optimization, Windows Update leftovers) is ticked, the REVIEW FIRST section (Recycle Bin, previous Windows, driver installers, system dumps) is yours to tick. Shader caches are left out on purpose: a game would rebuild them the next time it starts. Optionally the SAFE section runs by itself the first time the app starts after the days you choose (it waits while a fullscreen game is in front; nothing keeps running in the background).</sys:String>
     <sys:String x:Key="Str_Maint_PowerPlan">Power plan</sys:String>
     <sys:String x:Key="Str_Maint_PowerUnknown">unknown</sys:String>
     <sys:String x:Key="Str_Maint_Change">Change</sys:String>

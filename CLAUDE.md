@@ -31,6 +31,10 @@ dotnet test StandbyAndTimer.Tests/StandbyAndTimer.Tests.csproj -c Release
 # UI renders + view checks after XAML/style/string changes (PNGs in ui-render-out/)
 dotnet run --project tools/UiRender -c Release
 
+# The same in another window size; --only runs a part of it (Dark, Black, Light, White, rest), so
+# parts can run at the same time, each with its own output folder as the first argument
+dotnet run --project tools/UiRender -c Release -- ui-render-out/large --size Large --only Dark
+
 # Which dialog or list draws a grey keyboard-focus frame (needs the screen; fails on any)
 dotnet run --project tools/UiRender -c Release -- --focus
 
@@ -53,7 +57,7 @@ Core/                       ← contracts, no platform code
                               IMemoryMonitorService, IProcessOptimizationService, IGameDetectionService,
                               ISettingsService, IUpdateService, IThemeService, ILocalizationService,
                               IHotkeyService, ITrayIconService, IIdleMonitor, IGlobalTimerSetting, ...)
-  Models/                   ← AppSettings, GameEntry, MemorySnapshot (record), Theme, TimerLockMode, ...
+  Models/                   ← AppSettings, GameEntry, MemorySnapshot (record), Theme, WindowSize, TimerLockMode, ...
 
 Services/                   ← implementations; the only layer that touches Win32
   Native/NativeMethods.cs   ← every DllImport (ntdll, kernel32, user32, avrt, advapi32)
@@ -63,6 +67,9 @@ Services/                   ← implementations; the only layer that touches Win
   StandbyPurgeService       ← NtSetSystemInformation(80), full or light (low-priority) purge
   ProcessOptimizationService← High or Above normal priority / all cores / EcoQoS opt-out for running boost games
   GameDetectionService      ← 3 s poll: fullscreen foreground exe → auto-added game
+  OpenPrograms              ← programs with a window open now, for ADD; asked when the dialog opens
+  SettingsBackup            ← copy of the settings before an in-app update ({data folder}\backups, last
+                              three versions, the Export format)
   OtherTools                ← programs doing the app's jobs (ISLC, timer tools); named once per
                               session on the status line when the window is shown, never polled
   SettingsService           ← HKCU\SOFTWARE\StandbyAndTimer R/W; never saves after a failed load
@@ -73,6 +80,8 @@ Services/                   ← implementations; the only layer that touches Win
   UpdateService             ← GitHub releases/latest, SHA-256 verified download to {app}\updates
   Tray/                     ← WinForms NotifyIcon + themed ContextMenuStrip (TrayMenuPalette)
   ThemeService / LocalizationService ← swap ResourceDictionary slot 1 (palette) / slot 2 (strings)
+  WindowSizes               ← Compact 760x520 / Medium 836x572 / Large 912x624, which one fits the
+                              screen, where a resized window goes; MainWindow swaps slot 3
   Maintenance/              ← Maintenance tab: ICleanupTarget rows (folder targets, Recycle Bin),
                               SafeFolderCleaner (the only code that deletes files: never follows
                               links, skips files in use), Downloads, power plan / page files,
@@ -94,7 +103,8 @@ ViewModels/
                               history, Windows tools; DownloadsViewModel lives while its dialog is open
 
 Views/
-  Styles/Theme.xaml         ← control styles; Palette.{Dark,Black,Light,White}.xaml hold the colours
+  Styles/Theme.xaml         ← control styles; Palette.{Dark,Black,Light,White}.xaml hold the colours;
+                              Size.{Compact,Medium,Large}.xaml the spacing of each window size
   Strings/Strings.{en-US,tr-TR}.xaml ← every UI string, both languages
   Cards/, Overlays/         ← status-page cards, title bar, modal dialogs (About guide, wizard,
                               System settings, close confirmation)
@@ -117,9 +127,10 @@ App.xaml.cs                 ← single instance, DI, tray, hotkeys, notification
 - The app is published as a **folder** (exe + DLLs, `PublishProfile=win-x64`), not as a single-file bundle (it was one up to 3.0.8). A bundle is processed by the host before any code runs (measured: visible start-up 1266 ms as a bundle, 624 ms as a folder) and it unpacks its native DLLs to `%TEMP%\.net`, a user-writable folder this elevated app then loaded them from. Inno Setup packs the folder into one setup exe; `[InstallDelete]` removes the previous version's DLLs. Only the en and tr .NET resource folders are published (`SatelliteResourceLanguages`): 271 files instead of 475.
 - Rendering: a hidden start (`-hidden`, Windows start-up) runs in software so Direct3D is never set up while the app only sits in the tray. Every show from the tray draws its first frame in software and takes the GPU once the window is on screen (`MainWindow.UseGpu`, called by `ShowCloaked`); setting the GPU up before the show kept the window back (measured, open from tray: 277 ms -> 175 ms). A visible start keeps the GPU from the beginning (software first gave nothing there). Hidden again, the window gives the GPU back (`HideOffscreen`).
 - Only the status page is built with the window. The Maintenance and Settings tabs are built while selected (`ContentTemplate`), and every dialog is built when opened and dropped when closed (a `ContentControl` whose `DataTrigger` sets `Content` + template only while the flag is true). A new dialog follows the same pattern; UiRender fails if the guide is built while closed. The purge history file is read the same way, on first use (its dialog or a purge): read in the constructor, its first JSON read cost ~40 ms of start-up.
-- A hidden start prepares the window once, 30 s after start-up and never while a listed game runs (`MainWindow.WarmUp`: a cloaked show and hide, no focus, no taskbar button), so the first open from the tray does not load and lay out everything (measured 114 -> 32 ms with a warm file cache; about a second in a real log before). It costs about 5 MB of tray memory until the first open, which used to cost the same.
+- A hidden start prepares the window once, 30 s after start-up and never over a fullscreen game (`IGameDetectionService.GameInFront`, asked every 30 s until it is done; not "while a listed game runs", which a listed overlay or launcher that always runs put off for good; `MainWindow.WarmUp`: a cloaked show and hide, no focus, no taskbar button), so the first open from the tray does not load and lay out everything (measured 114 -> 32 ms with a warm file cache; about a second in a real log before). It costs about 5 MB of tray memory until the first open, which used to cost the same.
+- The unattended auto maintenance follows the same rule: looked at once at start-up, it waits in 30 s steps while `GameInFront` is true and then cleans (`MainViewModel.RunAutoMaintenanceAsync`).
 - Hiding to the tray ends with one compacting, aggressive GC and the working-set trim (`MainWindow.TrimWorkingSet`, 7-16 ms once per hide): the heap's committed memory goes 16.5 -> 5 MB and tray private memory after a show about 71 -> 59 MB (measured; the comment there has the numbers).
-- Settings-page layout is fixed (760x520, no ScrollViewer): run UiRender after any XAML change; it fails on anything clipped or outside its card.
+- The pages have a fixed layout without a ScrollViewer in three window sizes (Settings → Appearance; Compact is the default and the size of every version before the setting existed). Spacing that differs per size is a `Size…` key used with `DynamicResource`, defined in all three `Size.*.xaml` files (a test checks it). Where the screen has no room for the chosen size, the biggest one that fits is shown and the setting stays. Run UiRender in all three sizes after any XAML change; it fails on anything clipped or outside its card.
 
 ## NuGet Packages
 

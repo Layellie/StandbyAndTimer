@@ -81,6 +81,7 @@ internal static class InstalledGamesScanner
         "klist",
         "ktab",
         "rmiregistry",
+        "vconsole",   // Source 2 developer console, bigger than cs2.exe next to it
     ];
 
     private static readonly string[] IgnoredEpicFolderNames =
@@ -333,14 +334,19 @@ internal static class InstalledGamesScanner
             if (!Directory.Exists(installLoc))
                 return null;
 
-            // Prefer the best game binary (e.g. Shipping exe if LaunchExecutable is an anti-cheat bootstrapper),
-            // falling back to LaunchExecutable if it exists and is not an anti-cheat launcher.
+            // The exe Epic starts, unless it is an anti-cheat launcher or only
+            // starts an Unreal game's real one (*-Shipping.exe): that one runs
+            // while the game is played.
             string? directExe = !string.IsNullOrWhiteSpace(launchExe)
                 ? Path.GetFullPath(Path.Combine(installLoc, launchExe.Replace('/', '\\')))
                 : null;
 
             if (directExe is not null && File.Exists(directExe) && !IsIgnoredExecutable(Path.GetFileNameWithoutExtension(directExe)))
-                return new InstalledGameCandidate(name, directExe, "Epic", installLoc);
+            {
+                string game = IsShipping(directExe) ? directExe
+                    : FindBestExecutable(installLoc, name, Path.GetFileName(installLoc), IsShipping) ?? directExe;
+                return new InstalledGameCandidate(name, game, "Epic", installLoc);
+            }
 
             string? best = FindBestExecutable(installLoc, name, Path.GetFileName(installLoc));
             if (best is not null)
@@ -360,38 +366,44 @@ internal static class InstalledGamesScanner
         }
     }
 
-    internal static string? FindBestExecutable(string rootDir, string gameName, string folderName)
+    private static bool IsShipping(string exePath) =>
+        Path.GetFileNameWithoutExtension(exePath).EndsWith("-Shipping", StringComparison.OrdinalIgnoreCase);
+
+    /// <param name="only">Considers just the exes this accepts (null: all).</param>
+    internal static string? FindBestExecutable(string rootDir, string gameName, string folderName, Func<string, bool>? only = null)
     {
         var candidates = new List<FileInfo>();
         CollectExecutables(new DirectoryInfo(rootDir), depth: 0, maxDepth: 4, candidates);
         if (candidates.Count == 0) return null;
 
         var filtered = candidates
-            .Where(f => !IsIgnoredExecutable(Path.GetFileNameWithoutExtension(f.Name)))
+            .Where(f => !IsIgnoredExecutable(Path.GetFileNameWithoutExtension(f.Name)) && only?.Invoke(f.FullName) != false)
             .ToList();
         if (filtered.Count == 0) return null;
 
         string normGame = NormalizeAlphaNum(gameName);
         string normFolder = NormalizeAlphaNum(folderName);
+        string initials = Initials(gameName);
 
-        // Score: Unreal *-Shipping.exe or exact/substring name match gets a bonus, plus file size in MB.
+        // Score: Unreal *-Shipping.exe, a Unity game's exe or a name match gets a bonus, plus file size in MB.
         return filtered
-            .OrderByDescending(f => ScoreExecutable(f, normGame, normFolder))
+            .OrderByDescending(f => ScoreExecutable(f, normGame, normFolder, initials))
             .ThenByDescending(f => f.Length)
             .First()
             .FullName;
     }
 
-    private static double ScoreExecutable(FileInfo f, string normGame, string normFolder)
+    private static double ScoreExecutable(FileInfo f, string normGame, string normFolder, string initials)
     {
         string stem = Path.GetFileNameWithoutExtension(f.Name);
         string normStem = NormalizeAlphaNum(stem);
         double score = f.Length / (1024.0 * 1024.0); // size in MB
 
-        if (stem.EndsWith("-Shipping", StringComparison.OrdinalIgnoreCase))
+        if (IsShipping(f.Name) || Directory.Exists(UnityDataFolder(f)))
             score += 500;
         if (normStem.Length > 0 && (normStem.Equals(normGame, StringComparison.OrdinalIgnoreCase)
-                                 || normStem.Equals(normFolder, StringComparison.OrdinalIgnoreCase)))
+                                 || normStem.Equals(normFolder, StringComparison.OrdinalIgnoreCase)
+                                 || (initials.Length >= 3 && normStem.Equals(initials, StringComparison.OrdinalIgnoreCase))))
             score += 300;
         else if (normStem.Length >= 4
               && ((normGame.Length > 0 && (normGame.Contains(normStem, StringComparison.OrdinalIgnoreCase)
@@ -403,6 +415,20 @@ internal static class InstalledGamesScanner
             score -= 200;
 
         return score;
+    }
+
+    /// <summary>A Unity game is "Name.exe" next to its folder "Name_Data".</summary>
+    private static string UnityDataFolder(FileInfo exe) =>
+        Path.Combine(exe.DirectoryName!, Path.GetFileNameWithoutExtension(exe.Name) + "_Data");
+
+    /// <summary>First letter of each word, numbers whole: "Counter-Strike 2" -> "CS2".</summary>
+    private static string Initials(string name)
+    {
+        var sb = new StringBuilder();
+        for (int i = 0; i < name.Length; i++)
+            if (char.IsDigit(name[i]) || (char.IsLetter(name[i]) && (i == 0 || !char.IsLetterOrDigit(name[i - 1]))))
+                sb.Append(name[i]);
+        return sb.ToString();
     }
 
     private static string NormalizeAlphaNum(string s) =>

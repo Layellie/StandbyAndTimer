@@ -8,6 +8,9 @@ public interface IGameDetectionService : IDisposable
     /// <summary>Updated by MainViewModel whenever the Games list or the dismissed list mutates; the service skips these exes.</summary>
     IReadOnlySet<string> KnownGamePaths { get; set; }
 
+    /// <summary>Whether a fullscreen program that may be a game is in front right now. Reads it when asked, also while detection is stopped.</summary>
+    bool GameInFront { get; }
+
     Task StartAsync(CancellationToken ct);
     Task StopAsync();
 }

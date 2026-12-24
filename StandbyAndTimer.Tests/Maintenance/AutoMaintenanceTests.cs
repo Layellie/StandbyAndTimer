@@ -102,11 +102,10 @@ public class AutoMaintenanceTests
     // ── Running by itself ─────────────────────────────────────────────────
 
     private static async Task<(MaintenanceViewModel vm, Dictionary<string, FakeTarget> t, int changes)> Armed(
-        DateTime lastRun, int days = 7, bool enabled = true, bool gameRunning = false)
+        DateTime lastRun, int days = 7, bool enabled = true)
     {
         var (vm, t, _) = Make();
         vm.InitializeAuto(enabled, days, lastRun.ToUniversalTime());
-        vm.AnyGameRunning = () => gameRunning;
         int changes = 0;
         vm.SettingsChanged += (_, _) => changes++;
         await vm.RunAutoIfDueAsync();
@@ -125,13 +124,12 @@ public class AutoMaintenanceTests
     }
 
     [Theory]
-    [InlineData(false, 8, false)]   // switched off
-    [InlineData(true, 3, false)]    // 3 of 7 days
-    [InlineData(true, 8, true)]     // a game runs: wait for the next start
-    public async Task Otherwise_nothing_is_cleaned_and_the_last_run_stays(bool enabled, int daysAgo, bool gameRunning)
+    [InlineData(false, 8)]   // switched off
+    [InlineData(true, 3)]    // 3 of 7 days
+    public async Task Otherwise_nothing_is_cleaned_and_the_last_run_stays(bool enabled, int daysAgo)
     {
         var last = Today.AddDays(-daysAgo);
-        var (vm, t, _) = await Armed(last, enabled: enabled, gameRunning: gameRunning);
+        var (vm, t, _) = await Armed(last, enabled: enabled);
 
         Assert.All(t.Values, target => Assert.Equal(0, target.Cleaned));
         Assert.Equal(last, vm.AutoCleanLastRun);
@@ -199,7 +197,8 @@ public class AutoMaintenanceTests
 
     // ── Persistence and start-up ──────────────────────────────────────────
 
-    private static (MainViewModel main, MaintenanceViewModel m, FakeSettingsStore store) MakeMain(AppSettings? settings = null)
+    private static (MainViewModel main, MaintenanceViewModel m, FakeSettingsStore store) MakeMain(
+        AppSettings? settings = null, IGameDetectionService? detection = null)
     {
         var store = new FakeSettingsStore(settings);
         var loc = new FakeLocalization();
@@ -209,7 +208,7 @@ public class AutoMaintenanceTests
         var m = new MaintenanceViewModel(targets, new InMemoryCleanupStatsStore(), NullProxy.Of<ISystemInfoService>(),
                                          new FakeTools(), NullProxy.Of<IDownloadsService>(), loc) { Now = () => Today };
         var main = new MainViewModel(new FakeTimer(), NullProxy.Of<IStandbyPurgeService>(), NullProxy.Of<IMemoryMonitorService>(),
-                                     store, loc, NullProxy.Of<IGameDetectionService>(), s, maintenance: m);
+                                     store, loc, detection ?? NullProxy.Of<IGameDetectionService>(), s, maintenance: m);
         return (main, m, store);
     }
 
@@ -258,6 +257,80 @@ public class AutoMaintenanceTests
 
         Assert.Equal(Today, m.AutoCleanLastRun);
         Assert.All(m.Rows, r => Assert.Equal(1, ((FakeTarget)r.Target).Cleaned));
+    }
+
+    // Seen on a real PC: a listed overlay that always runs counted as "a game
+    // runs", so the cleanup was put off at every start and never came.
+    [Fact]
+    public async Task A_listed_program_that_always_runs_does_not_hold_it_back()
+    {
+        var (main, m, _) = MakeMain(DueSettings());
+        main.AutoMaintenanceDelay = (_, _) => Task.CompletedTask;
+        m.AnyGameRunning = () => true;
+
+        await main.InitializeAsync();
+        await main.AutoMaintenanceTask!;
+
+        Assert.Equal(Today, m.AutoCleanLastRun);
+        Assert.All(m.Rows, r => Assert.Equal(1, ((FakeTarget)r.Target).Cleaned));
+    }
+
+    [Fact]
+    public async Task A_fullscreen_game_in_front_puts_it_off_until_the_game_is_gone()
+    {
+        var detection = new FakeDetection { GameInFront = true };
+        var (main, m, _) = MakeMain(DueSettings(), detection);
+        int waits = 0;
+        var cleanedWhileInFront = new List<int>();
+        main.AutoMaintenanceDelay = (_, _) =>
+        {
+            cleanedWhileInFront.Add(m.Rows.Sum(r => ((FakeTarget)r.Target).Cleaned));
+            if (++waits == 3) detection.GameInFront = false;   // the game closed before the third look
+            return Task.CompletedTask;
+        };
+
+        await main.InitializeAsync();
+        await main.AutoMaintenanceTask!;
+
+        Assert.Equal([0, 0, 0], cleanedWhileInFront);
+        Assert.Equal(Today, m.AutoCleanLastRun);
+        Assert.All(m.Rows, r => Assert.Equal(1, ((FakeTarget)r.Target).Cleaned));
+    }
+
+    [Fact]
+    public async Task Switching_it_off_while_it_waits_for_the_game_ends_the_wait()
+    {
+        var detection = new FakeDetection { GameInFront = true };
+        var (main, m, _) = MakeMain(DueSettings(), detection);
+        int waits = 0;
+        main.AutoMaintenanceDelay = (_, _) =>
+        {
+            if (++waits == 2) m.AutoCleanEnabled = false;
+            if (waits > 5) throw new InvalidOperationException("still waiting");
+            return Task.CompletedTask;
+        };
+
+        await main.InitializeAsync();
+        await main.AutoMaintenanceTask!;
+
+        Assert.Equal(2, waits);
+        Assert.All(m.Rows, r => Assert.Equal(0, ((FakeTarget)r.Target).Cleaned));
+    }
+
+    private static AppSettings DueSettings() => new()
+    {
+        FirstRunCompleted = true, AutoCleanEnabled = true, AutoCleanIntervalDays = 7,
+        AutoCleanLastRunUtc = Today.AddDays(-8).ToUniversalTime(),
+    };
+
+    private sealed class FakeDetection : IGameDetectionService
+    {
+        public event EventHandler<string>? GameDetected { add { } remove { } }
+        public IReadOnlySet<string> KnownGamePaths { get; set; } = new HashSet<string>();
+        public bool GameInFront { get; set; }
+        public Task StartAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task StopAsync() => Task.CompletedTask;
+        public void Dispose() { }
     }
 
     [Fact]
