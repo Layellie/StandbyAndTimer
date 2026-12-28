@@ -640,6 +640,7 @@ public sealed class NewFeaturesTests : IDisposable
     [InlineData("spotify")]
     [InlineData("telegram")]
     [InlineData("windowsterminal")]
+    [InlineData("Sidewatt")]
     [InlineData("YanPanel")]
     public void GameDetection_ignores_common_fullscreen_desktop_apps(string procName) =>
         Assert.True(GameDetectionService.IsIgnoredProcess(procName));
