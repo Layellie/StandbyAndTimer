@@ -54,7 +54,8 @@ internal sealed class GameDetectionService : IGameDetectionService
         // is the GeForce Experience one, before the NVIDIA app)
         "nvidia overlay", "nvidia share",
         // Status panel for a vertical second screen; it can be sized to the whole monitor
-        "yanpanel",
+        // (YanPanel was its first name)
+        "sidewatt", "yanpanel",
     };
 
     /// <summary>
