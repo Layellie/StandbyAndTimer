@@ -788,10 +788,12 @@ public sealed partial class MaintenanceViewModel : ObservableObject, IDisposable
 
     // ── Downloads dialog ─────────────────────────────────────────────────────
 
+    internal DownloadsViewModel NewDownloads() => new(_downloads, _loc, OnDownloadsMoved);
+
     [RelayCommand]
     private async Task OpenDownloadsAsync()
     {
-        var dialog = new DownloadsViewModel(_downloads, _loc, OnDownloadsMoved);
+        var dialog = NewDownloads();
         DownloadsDialog = dialog;
         await dialog.LoadAsync();
     }

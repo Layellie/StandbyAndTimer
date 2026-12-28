@@ -39,6 +39,7 @@ public partial class App : Application
     private MainViewModel?          _viewModel;
     private MainWindow?             _mainWindow;
     private EventWaitHandle?        _showWindowSignal;
+    private ControlPipeServer?      _controlPipe;
     private CancellationTokenSource? _showWindowSignalCts;
 
     // Cached latest AppSettings snapshot. Used by the balloon handlers
@@ -114,6 +115,7 @@ public partial class App : Application
 
         // 6. The rest runs while the window is already up.
         Task viewModelReady = InitializeViewModelAsync(startHidden);
+        _ = StartControlPipeAsync(viewModelReady);
         if (saved.UpdateCheckEnabled)
             _ = SilentUpdateCheckAsync();
         DeleteOldInstallersInBackground();
@@ -144,6 +146,24 @@ public partial class App : Application
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.Error("WarmUpWindowAsync", ex);
+        }
+    }
+
+    // Once the saved settings are loaded: a request before that would be
+    // overwritten by them.
+    private async Task StartControlPipeAsync(Task viewModelReady)
+    {
+        try
+        {
+            await viewModelReady.ConfigureAwait(true);
+            if (Dispatcher.HasShutdownStarted) return;
+            _controlPipe = new ControlPipeServer(AppConstants.ControlPipeName,
+                request => Dispatcher.InvokeAsync(() => _viewModel!.HandleControlAsync(request)).Task.Unwrap());
+            _controlPipe.Start();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("StartControlPipeAsync", ex);
         }
     }
 
@@ -392,6 +412,9 @@ public partial class App : Application
 
         if (_themeService is not null)
             _themeService.ThemeChanged -= OnThemeChanged;
+
+        // First: no request may reach a view model that is shutting down.
+        _controlPipe?.Dispose();
 
         if (_viewModel is not null)
         {

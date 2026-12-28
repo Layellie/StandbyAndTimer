@@ -172,14 +172,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // the running session alone and only affects the next start. App
     // auto-start is a separate setting.
     [RelayCommand]
-    private async Task ToggleTimerLockAsync()
+    private Task ToggleTimerLockAsync() => SetTimerLockAsync(TimerLock switch
     {
-        TimerLock = TimerLock switch
-        {
-            TimerLockMode.Unlocked => TimerLockMode.Locked,
-            TimerLockMode.Locked   => TimerLockMode.InGame,
-            _                      => TimerLockMode.Unlocked,
-        };
+        TimerLockMode.Unlocked => TimerLockMode.Locked,
+        TimerLockMode.Locked   => TimerLockMode.InGame,
+        _                      => TimerLockMode.Unlocked,
+    });
+
+    private async Task SetTimerLockAsync(TimerLockMode mode)
+    {
+        TimerLock = mode;
         _timerStartedForGame = false;
 
         switch (TimerLock)
