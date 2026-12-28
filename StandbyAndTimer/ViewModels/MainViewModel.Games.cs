@@ -277,19 +277,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>One menu over the game's two switches: purge once at start and / or at exit.</summary>
     public PurgeOnceOption SelectedGamePurgeOnce
     {
-        get => SelectedGame is not { } g ? PurgeOnceOption.Off
-             : (g.PurgeOnStart, g.PurgeOnExit) switch
-               {
-                   (true, true)  => PurgeOnceOption.Both,
-                   (true, false) => PurgeOnceOption.AtStart,
-                   (false, true) => PurgeOnceOption.AtExit,
-                   _             => PurgeOnceOption.Off,
-               };
-        set => SetSelectedGameRule(g =>
-        {
-            g.PurgeOnStart = value is PurgeOnceOption.AtStart or PurgeOnceOption.Both;
-            g.PurgeOnExit  = value is PurgeOnceOption.AtExit  or PurgeOnceOption.Both;
-        });
+        get => SelectedGame is { } g ? PurgeOnceOf(g) : PurgeOnceOption.Off;
+        set => SetSelectedGameRule(g => SetPurgeOnce(g, value));
+    }
+
+    private static PurgeOnceOption PurgeOnceOf(GameEntry g) => (g.PurgeOnStart, g.PurgeOnExit) switch
+    {
+        (true, true)  => PurgeOnceOption.Both,
+        (true, false) => PurgeOnceOption.AtStart,
+        (false, true) => PurgeOnceOption.AtExit,
+        _             => PurgeOnceOption.Off,
+    };
+
+    private static void SetPurgeOnce(GameEntry g, PurgeOnceOption value)
+    {
+        g.PurgeOnStart = value is PurgeOnceOption.AtStart or PurgeOnceOption.Both;
+        g.PurgeOnExit  = value is PurgeOnceOption.AtExit  or PurgeOnceOption.Both;
     }
 
     /// <summary>The IN GAME lock turns the timer on while this game runs (applied at the next monitor tick).</summary>
@@ -301,8 +304,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void SetSelectedGameRule(Action<GameEntry> apply)
     {
-        if (SelectedGame is null) return;
-        apply(SelectedGame);
+        if (SelectedGame is not null) SetGameRule(SelectedGame, apply);
+    }
+
+    private void SetGameRule(GameEntry game, Action<GameEntry> apply)
+    {
+        apply(game);
         OnPropertyChanged(nameof(SelectedGamePriority));
         OnPropertyChanged(nameof(SelectedGameAutoPurge));
         OnPropertyChanged(nameof(SelectedGamePurgeOnce));
@@ -433,11 +440,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             IsRenameGameVisible = false;
             return;
         }
-        string trimmed = (RenameGameInput ?? string.Empty).Trim();
-        string next = trimmed.Length > 0 ? trimmed : target.DefaultDisplayName;
-        target.DisplayName  = next;
         _renamingGame       = null;
         IsRenameGameVisible = false;
+        RenameGame(target, RenameGameInput);
+    }
+
+    private void RenameGame(GameEntry target, string? name)
+    {
+        string trimmed = (name ?? string.Empty).Trim();
+        string next = trimmed.Length > 0 ? trimmed : target.DefaultDisplayName;
+        target.DisplayName = next;
         _gamesView?.Refresh();
         OnPropertyChanged(nameof(HasNoGameSearchMatches));
         UpdateRunningIndicators();

@@ -21,6 +21,10 @@ internal static class AppConstants
     // launches reach the right process.
     internal const string ShowWindowSignalName = @"Global\StandbyAndTimer_ShowWindow_v1";
 
+    // Named pipe other programs of the same user talk to (ControlPipeServer).
+    // _v1: bump it when an old client could misread the new protocol.
+    internal const string ControlPipeName = "StandbyAndTimer_Control_v1";
+
     // Task Scheduler name — used by AutoStartService for create, upgrade and
     // delete, and by the installer (Setup.iss). Must match exactly; a typo would orphan the scheduled task.
     internal const string AutoStartTaskName = "StandbyAndTimer_AutoStart";

@@ -44,6 +44,7 @@ StandbyAndTimer.slnx
 │   │   ├── SettingsService.cs               ← HKCU\SOFTWARE\StandbyAndTimer kalıcılığı
 │   │   ├── PurgeStatsStore.cs               ← purge-history.json kalıcılığı
 │   │   ├── UpdateService.cs                 ← GitHub Releases kontrolü + SHA-256 doğrulamalı güncelleme
+│   │   ├── ControlPipeServer.cs / ControlProtocol.cs / ControlPage.cs ← Aynı kullanıcının başka programı için adlı boru: durum, tepsi menüsündeki anahtarlar ve satır satır ayar sayfaları (satırlar: MainViewModel.ControlPages.cs)
 │   │   ├── ThemeService.cs / LocalizationService.cs ← Canlı ResourceDictionary değişimi
 │   │   ├── Tray/                            ← WinForms NotifyIcon + temalı ContextMenuStrip (TrayMenuPalette)
 │   │   └── Maintenance/                     ← Bakım sekmesi servisleri (SafeFolderCleaner, FolderCleanupTarget,
@@ -111,5 +112,6 @@ Arka Plan İş Parçacıkları
 
 - **DLL Planting Koruması:** Uygulama başlangıcında `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)` çağrılarak yönetici yetkili sürecin çalışma dizininden sahte DLL yüklemesi engellenir.
 - **Güvenli Dosya Temizliği (`SafeFolderCleaner`):** Bakım sekmesindeki temizleyici hiçbir zaman sembolik bağları veya junction noktalarını (`FileAttributes.ReparsePoint`) takip etmez; yalnızca izin verilen kök klasörlerin içini temizler ve kullanımdaki dosyaları sessizce atlar.
+- **Dışarıdan Denetim (`ControlPipeServer`):** Boru yalnızca aynı kullanıcıya ve yöneticilere açıktır, ağdan gelen bağlantı reddedilir. Sayfadaki her satır kendi işiyle birlikte tanımlanır; istek yalnızca o sayfada duran, açık bir satıra ve satırın kabul ettiği bir değere uyuyorsa yapılır. Hiçbir istek dosya yolu ya da komut satırı taşımaz: oyunlar kimlikle anılır, dosya penceresini uygulama kendisi açar. Dosya silen, HKLM'ye yazan ya da yetkili süreç başlatan satırlar yalnızca istemci de yönetici olarak çalışıyorsa açıktır; bu, istemcinin jetonundan (`RunAsClient`) okunur. 1 KB'tan uzun, bozuk veya 2 saniyede tamamlanmayan istek düşürülür.
 - **SHA-256 Doğrulamalı Güncelleme (`UpdateService`):** İndirilen kurulum paketi, yazma/yeniden adlandırma kilitli bir dosya tanıtıcısı (`FileShare.Read`) üzerinden SHA-256 özet kontrolünden geçirilir ve kilit tutulurken başlatılır (TOCTOU koruması).
 - **Gizli Başlangıçta Sıfır GPU Yükü:** `-hidden` argümanıyla (Windows başlangıcında) açıldığında pencere ilk kez gösterilene kadar `RenderMode.SoftwareOnly` kullanılır; Direct3D iş parçacıkları ve GPU belleği tepside boşuna tutulmaz.

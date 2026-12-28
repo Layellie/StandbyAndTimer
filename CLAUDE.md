@@ -77,6 +77,11 @@ Services/                   ← implementations; the only layer that touches Win
                               (normal priority, also on battery, no time limit); a task made with
                               schtasks (3.0.13 and older, the installer) is upgraded at start-up
   GlobalTimerSetting        ← HKLM ...\kernel\GlobalTimerResolutionRequests (Windows 11, read at boot)
+  ControlPipeServer         ← named pipe for another program of the same user (YanPanel): state, the tray
+                              menu's switches and the settings as pages of rows (ControlPage); one line of JSON
+                              each way (ControlProtocol). MainViewModel.ControlPages.cs describes each row with its
+                              action: a new setting in the window needs a row there. Rows that delete files, write
+                              HKLM or start something elevated are Admin: the client's own token is checked
   UpdateService             ← GitHub releases/latest, SHA-256 verified download to {app}\updates
   Tray/                     ← WinForms NotifyIcon + themed ContextMenuStrip (TrayMenuPalette)
   ThemeService / LocalizationService ← swap ResourceDictionary slot 1 (palette) / slot 2 (strings)

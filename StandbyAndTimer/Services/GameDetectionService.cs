@@ -53,6 +53,8 @@ internal sealed class GameDetectionService : IGameDetectionService
         // In-game overlays: they cover the monitor and always run ("nvidia share"
         // is the GeForce Experience one, before the NVIDIA app)
         "nvidia overlay", "nvidia share",
+        // Status panel for a vertical second screen; it can be sized to the whole monitor
+        "yanpanel",
     };
 
     /// <summary>
